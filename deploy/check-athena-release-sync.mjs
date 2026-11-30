@@ -1,11 +1,11 @@
 // deploy/sync-athena-release.mjs 시험(GitHub Actions · 손으로: node deploy/check-athena-release-sync.mjs) — 네트워크 없이
 // 지금 사이트 파일을 임시 폴더에 복사하고 가짜 GitHub 응답(공개 저장소 · 소스 태그 · 태그별 docs/site-release-notes.json)으로 맞춰 본다. 실제 사이트 파일은 건드리지 않는다.
-//   다음 패치(앞 2줄 · 뒤 3줄 → 새 1줄) · 새 minor(지난 태그에 파일 없음 → 그 minor 줄 전부) · 최대 5줄(밀린 옛 줄은 페이지 · 사전에서 뺌) · 지난 판 파일에 미리 들어간 다음 minor 줄 · 새 줄 없음 · 사이트에 이미 있는 줄 · 파일 없음 · 파일 이상 · 같은 버전 · 낮은 버전 · 입력이 latest 보다 높음 · 이스케이프
+//   다음 패치(앞 2줄 · 뒤 3줄 → 새 1줄) · 새 minor(지난 태그에 파일 없음 → 그 minor 줄 전부) · 최대 MAX_LINES 줄(밀린 옛 줄은 페이지 · 사전에서 뺌) · 지난 판 파일에 미리 들어간 다음 minor 줄 · 새 줄 없음 · 사이트에 이미 있는 줄 · 파일 없음 · 파일 이상 · 같은 버전 · 낮은 버전 · 입력이 latest 보다 높음 · 이스케이프
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { REPO_ROOT, sync, parseRangeStart, formatRange, validateNotes, newNoteItems } from './sync-athena-release.mjs';
+import { REPO_ROOT, MAX_LINES, sync, parseRangeStart, formatRange, validateNotes, newNoteItems } from './sync-athena-release.mjs';
 
 const LANGS = ['ko', 'ja', 'zh'];
 const FILES = ['athena/download/index.html', 'athena/releases/index.html', ...LANGS.map((lang) => `athena/assets/i18n/${lang}.js`)];
@@ -139,7 +139,7 @@ const titleOf = (version) => `<div class="v"><b>v${version}</b><span `;
   const firstGroup = topGroup(releases);
   expect(firstGroup.includes(titleOf(next)), '다음 패치: 제목이 새 버전');
   expect(!releases.includes(titleOf(between)) && !releases.includes(titleOf(currentVersion)), '다음 패치: 옛 버전 제목이 남았다');
-  expect(lineCount(firstGroup) === Math.min(lineCount(originalTop) + 1, 5), `다음 패치: 줄이 ${lineCount(firstGroup)}개 — 기존 + 새 1줄(최대 5)이어야`);
+  expect(lineCount(firstGroup) === Math.min(lineCount(originalTop) + 1, MAX_LINES), `다음 패치: 줄이 ${lineCount(firstGroup)}개 — 기존 + 새 1줄(최대 ${MAX_LINES})이어야`);
   expect(!releases.includes('Old line one.'), '다음 패치: 지난 줄이 다시 붙었다');
   expect(firstGroup.includes('<span class="tag fix" data-t="r.fix">Fixed</span>'), '다음 패치: fixed → fix 태그');
   expect(firstGroup.includes('Fixed &lt;b&gt;&quot;quotes&quot;&lt;/b&gt; &amp; tags.'), '다음 패치: 영어 글 이스케이프');
@@ -177,26 +177,28 @@ const titleOf = (version) => `<div class="v"><b>v${version}</b><span `;
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-// ---- 최대 5줄 — 새 줄과 옛 줄을 태그 순(같은 태그는 새 줄 먼저)으로 세워 5개만 · 밀린 옛 줄은 페이지 · 사전에서 뺀다 ----
+// ---- 최대 줄 — 새 줄과 옛 줄을 태그 순(같은 태그는 새 줄 먼저)으로 세워 MAX_LINES 개만 · 밀린 옛 줄은 페이지 · 사전에서 뺀다 ----
 {
   const first = `${nextMinor}.0`;
   const patch = `${nextMinor}.1`;
-  const { root, failure } = await run('최대 5줄', { latest: first, tags: [first], notes: { [first]: { [nextMinor]: NEW_MINOR_LINES } } });
-  expect(!failure, `최대 5줄: 새 minor 실패 ${failure?.message}`);
+  const { root, failure } = await run('최대 줄', { latest: first, tags: [first], notes: { [first]: { [nextMinor]: NEW_MINOR_LINES } } });
+  expect(!failure, `최대 줄: 새 minor 실패 ${failure?.message}`);
   const patchLines = [line('new', 'P new one.'), line('new', 'P new two.'), line('improved', 'P improved.'), line('fixed', 'P fix one.'), line('fixed', 'P fix two.')];
-  const second = await run('최대 5줄 다음 패치', { root, latest: patch, tags: [patch, first], notes: { [first]: { [nextMinor]: NEW_MINOR_LINES }, [patch]: { [nextMinor]: [...NEW_MINOR_LINES, ...patchLines] } } });
-  expect(!second.failure && second.result?.changed, `최대 5줄: 다음 패치 실패 ${second.failure?.message}`);
+  const second = await run('최대 줄 다음 패치', { root, latest: patch, tags: [patch, first], notes: { [first]: { [nextMinor]: NEW_MINOR_LINES }, [patch]: { [nextMinor]: [...NEW_MINOR_LINES, ...patchLines] } } });
+  expect(!second.failure && second.result?.changed, `최대 줄: 다음 패치 실패 ${second.failure?.message}`);
   const group = topGroup(read(root, 'athena/releases/index.html'));
-  expect(lineCount(group) === 5, `최대 5줄: 줄이 ${lineCount(group)}개`);
-  const order = ['P new one.', 'P new two.', 'A new thing.', 'P improved.', 'P fix one.'].map((text) => group.indexOf(`>${text}</span>`));
-  expect(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `최대 5줄: 순서가 틀렸다 — ${order.join(',')}`);
-  expect(!group.includes('A fix in the new minor.') && !group.includes('P fix two.'), '최대 5줄: 밀린 줄이 남았다');
+  expect(lineCount(group) === MAX_LINES, `최대 줄: 줄이 ${lineCount(group)}개(${MAX_LINES}개여야)`);
+  // 태그 순으로 선 전체 줄 — 앞 MAX_LINES 개만 남고 나머지는 밀린다
+  const ranked = ['P new one.', 'P new two.', 'A new thing.', 'P improved.', 'P fix one.', 'P fix two.'];
+  const order = ranked.slice(0, MAX_LINES).map((text) => group.indexOf(`>${text}</span>`));
+  expect(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `최대 줄: 순서가 틀렸다 — ${order.join(',')}`);
+  expect(!group.includes('A fix in the new minor.') && ranked.slice(MAX_LINES).every((text) => !group.includes(`>${text}</span>`)), '최대 줄: 밀린 줄이 남았다');
   for (const lang of LANGS) {
     const values = Object.values(dict(root, lang));
-    expect(!values.includes(`A fix in the new minor. ${lang}`), `최대 5줄: ${lang} 사전에 밀린 옛 줄이 남았다`);
-    expect(!values.includes(`P fix two. ${lang}`), `최대 5줄: ${lang} 사전에 싣지 않은 줄이 들어갔다`);
+    expect(!values.includes(`A fix in the new minor. ${lang}`), `최대 줄: ${lang} 사전에 밀린 옛 줄이 남았다`);
+    expect(!values.includes(`P fix two. ${lang}`), `최대 줄: ${lang} 사전에 싣지 않은 줄이 들어갔다`);
   }
-  keysCovered(root, '최대 5줄');
+  keysCovered(root, '최대 줄');
   fs.rmSync(root, { recursive: true, force: true });
 }
 
@@ -221,7 +223,7 @@ const titleOf = (version) => `<div class="v"><b>v${version}</b><span `;
   expect(!failure && result?.changed, `이미 있는 줄: 실패 ${failure?.message}`);
   const releases = read(root, 'athena/releases/index.html');
   expect(releases.includes('>Only new.</span>'), '이미 있는 줄: 새 줄이 없다');
-  expect(lineCount(topGroup(releases)) === Math.min(lineCount(originalTop) + 1, 5), '이미 있는 줄: 사이트에 있는 줄을 다시 붙였다');
+  expect(lineCount(topGroup(releases)) === Math.min(lineCount(originalTop) + 1, MAX_LINES), '이미 있는 줄: 사이트에 있는 줄을 다시 붙였다');
   fs.rmSync(root, { recursive: true, force: true });
 }
 

@@ -71,7 +71,9 @@
 <!-- 판마다 요약(2026-10-29 바꿈 — CHANGELOG 를 그대로 옮기지 않는다). 원문은 athena-studio CHANGELOG.md(= GitHub Release 본문)와 각 태그의 커밋.
      묶음 하나 = 공개판 하나. 버전은 왼쪽 칸 한 곳만(2026-11-08 — 오른쪽 제목 · 범위 줄 없음)
      ① 왼쪽 칸 .v 에 그 묶음의 마지막 공개 버전 vX.Y.Z(큰 글자 · 번역하지 않는다 = 링크 태그)와 날짜 r.d<판>(작게) · 오른쪽 ul 에 주요 줄만(r.<판>k… · 2026-11-08 추림)
-        — 판마다 최대 5줄 · 새 기능 먼저 → 사용자가 체감하는 개선 → 큰 수정. 내부 정리 · 작은 문구 · 표시 미세 조정은 싣지 않는다. 태그 New/Improved/Fixed/Security · 그 순서
+        — 큰 것만 · 판마다 대략 1~3줄(2026-11-30). 남김: 새 기능 · 손님이 눈으로 알아챌 큰 개선 · 손님이 실제로 겪었을 큰 버그 수정(앱이 안 켜짐 · 연결 끊김 · 알림 안 옴 · 데이터 잘못 보임) · 보안 패치.
+          뺌: 작은 표시 수정 · 드문 경우 수정 · 내부 동작(현황판 계획서 줄 · 개발판 전용 · 에이전트 규칙 · 문서). 같은 판의 비슷한 줄은 있는 줄 중 하나만 고른다(문구는 새로 쓰지 않는다).
+          줄이 0개가 될 판은 가장 큰 줄 1개를 남긴다(지운 줄은 GitHub Release 에 그대로). 태그 New/Improved/Fixed/Security · 그 순서
         — 같은 줄(영어 글이 같은 것)이 여러 판에 걸치면 처음 나온 판에만 둔다
      ② 끝에 그 판 GitHub Release(athena-studio-releases releases/tag/vX.Y.Z) 링크 한 줄(r.<판>m · "GitHub에서 전체 보기" — 버전 번호 · 남은 줄 수를 적지 않는다).
      상세 버전은 최신 순 · 한 버전 안은 New → Improved → Fixed. 실린 항목이 없는 버전은 제목도 두지 않는다.
@@ -101,7 +103,6 @@
     <div class="rel"><div class="v"><b>v0.71.7</b><span data-t="r.d71">2026 年 11 月 21–25 日</span></div><div>
       <ul>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.71k2">スマホのサーバー詳細の表示が遅い問題を修正 — 前回の値をすぐ表示し裏で再読み込み</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.71k1">スマホのマージ詳細で変更ファイルが 100 件で切れる問題を修正 — すべて表示</span></li>
       </ul>
       <p class="rel-more" data-t="r.71m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.71.7">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -119,7 +120,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.68.11</b><span data-t="r.d68">2026 年 11 月 20–21 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.68k1">暗号化したスマホプッシュ通知に送信元ペインを追加 — スマホアプリが通知タップでそのペインを開ける</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.68k3">スマホが Wi-Fi 接続中に届かなかったプッシュ通知を修正 — その接続が切れたときに再送</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.68k2">スマホプッシュ通知が固定文言のみで届く問題を修正 — アプリ内で暗号化が常に失敗</span></li>
       </ul>
@@ -133,8 +133,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.66.4</b><span data-t="r.d66">2026 年 11 月 19 日</span></div><div>
       <ul>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.66k4">エージェントのターミナルリンクが警告だけで開かない問題を修正 — ブラウザで開く</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.66k3">スマホのコード変更量カードで dev マージの二重計上を修正 — 基準ブランチ外の PR を除外</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.66k2">アップデートでアプリを再起動したあとスマホ · iPad アプリの接続が切れる問題を修正 — relay アドレスを保持</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.66k1">スマホのコード変更量カードで手動マージ · 直接 push が抜ける問題を修正 — git 履歴から読む</span></li>
       </ul>
@@ -143,16 +141,13 @@
     <div class="rel"><div class="v"><b>v0.65.2</b><span data-t="r.d65">2026 年 11 月 19 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.65k1">ターミナル検索を追加 — ペインで ⌘F を押すと画面 · スクロールバックの文字を検索</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.65k2">メニューバーパネルが閉じていても動き続け、待機中に CPU を使っていた問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.65m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.65.2">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.64.7</b><span data-t="r.d64">2026 年 11 月 19 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.64k5">シミュレータタブで Android 画面をリアルタイム表示 — 1 秒ごとの画像の代わりに動画</span></li>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.64k2">シミュレータタブを別ウィンドウに切り離す機能を追加 — iOS · Android 操作も可</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.64k1">サイドブラウザを別ウィンドウに切り離す機能を追加 — 閉じるとタブがサイドパネルに戻る</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.64k4">切り離したウィンドウに Web · シミュレータタブがなかった問題を修正 — 切り替えてもページ · デバイスはそのまま</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.64k3">サイドブラウザがターミナルを狭めていた問題を修正 — Explorer の位置に開く</span></li>
       </ul>
       <p class="rel-more" data-t="r.64m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.64.7">すべての変更を GitHub で見る</a></p>
@@ -173,15 +168,12 @@
     <div class="rel"><div class="v"><b>v0.61.4</b><span data-t="r.d61">2026 年 11 月 14 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.61k1">ペインタイトルの横にセッション累計トークンを表示 — 入出力とキャッシュ</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.61k2">スマホでのテスト中に重いコマンドが待ったまま止まる問題を修正 — 同時に 3 つ、Expo 開発サーバーが枠を解放</span></li>
       </ul>
       <p class="rel-more" data-t="r.61m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.61.4">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.60.32</b><span data-t="r.d60">2026 年 11 月 8–13 日</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.60k1">SSH サーバー登録を簡素化 — [登録] ひとつ、編集メニューから、既存 Host を選択</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.60k2">登録したサーバーをサイドバーのリポジトリ一覧に表示 — 登録直後の分析は任意</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.60k3">パッチ更新のたびに同じ更新内容が出る問題を修正 — 前の版以降の変更のみ</span></li>
       </ul>
       <p class="rel-more" data-t="r.60m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.60.32">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -200,15 +192,12 @@
     <div class="rel"><div class="v"><b>v0.55.4</b><span data-t="r.d55">2026 年 11 月 7–8 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.55k1">Mac アプリのバックグラウンド自動アップデート(終了時にインストール)</span></li>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.55k2">Codex セッションの圧縮対策に対応 — 圧縮前に記録リマインド、圧縮後に会話記録を案内</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.55k3">圧縮リマインドを実際の圧縮地点の 70% に変更(Claude・Codex)</span></li>
       </ul>
       <p class="rel-more" data-t="r.55m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.55.4">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.53.7</b><span data-t="r.d53">2026 年 11 月 6–7 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.53k1">Claude セッションに自動圧縮ウィンドウ 80% 時点の圧縮リマインドを追加</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.53k2">圧縮後にアテナリードが進行中の計画書と関連イシューを再読込</span></li>
       </ul>
       <p class="rel-more" data-t="r.53m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.53.7">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -220,9 +209,7 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.51.38</b><span data-t="r.d51">2026 年 11 月 3–5 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.51k20">メニューバーパネルに 3 日間の作業時間グラフを追加</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.51k21">メニューバーパネルに 7 日間のトークン使用量バーを追加(Claude・Codex)</span></li>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.51k2">サービス図を復活 — /diagram スキル(Codex は $diagram)</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.51k3">PR なしでマージするリポジトリの広範囲変更にマージ前自動レビューを追加</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.51k1">Work で Codex の承認リクエストに応答 — コマンド・ファイル変更・権限・選択式の質問</span></li>
       </ul>
@@ -232,35 +219,25 @@
       <ul>
       <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.50k1">ボード指標タブで平均時間を強調 — タスク・PR・レビュー・検証(タイムライン削除)</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.50k3">エージェント指示が現在のレビュー・マージ設定に従わない問題を修正</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.50k2">決定コンソールが古いペイン ID に送信する問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.50m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.50.3">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.49.3</b><span data-t="r.d49">2026年11月3日</span></div><div>
       <ul>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.49k2">Agent Monitor に Codex code-mode のツール呼び出し要約を表示</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.49k4">ビジーでスキップした本体のコアアップデートを自動再試行</span></li>
       <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.49k1">ボード指標タブにチャートを追加 — 完了時間・作業状態・検証結果・完了推移</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.49k5">再接続後のペインのスクロール入力を修正(マウストラッキングモード含む)</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.49k6">アテナに届かないメッセージが Work の質問になる問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.49m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.49.3">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.48.4</b><span data-t="r.d48">2026 年 11 月 3 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.48k1">学習レビューでガード提案を追加 — フック・検証スクリプト・テスト(ボードの 🔧 カード)</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.48k3">表示中のペインの権限プロンプトは macOS 通知を省略</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.48k2">繰り返しのレビュー指摘にチェック追加箇所を提案</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.48k5">関連ペインが開いたまま計画書を自動完了する問題を修正</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.48k6">最初の指示前にエージェントが完了通知を送る問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.48m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.48.4">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.47.52</b><span data-t="r.d47">2026 年 11 月 1–3 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.47k38">Athena フォルダーで起動した Codex をチームリードとして実行 — Claude と同じルール</span></li>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.47k29">リポジトリのワークスペースでエージェント・レビュアーを Codex ペインとして実行</span></li>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.47k22">ペインのヘッダーを同じタブの別のペインへドラッグして移動 — 配置プレビュー・Esc で取消</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.47k21">全体検証・マージを GitHub Actions に引き渡し — ボードカードに状態表示</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.47k1">アプリ・コアのアップデートでペインを維持 — 新しいコードに切り替え</span></li>
       </ul>
@@ -270,26 +247,20 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.46k1">リポジトリのルール文書をエージェントセッションに全文読み込み — パックで追加・除外</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.46k2">小さな PR に ⚡ ファストパスを追加 — レビュアー 1 人・レビュー 1 ラウンド</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.46k3">ボード指標タブに段階別時間・レビューラウンド・マージあたりの修正数を表示</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.46k4">PR の base が変わった後も自動マージが進む問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.46m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.46.4">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.42.2</b><span data-t="r.d42">2026 年 10 月 31 日</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.42k1">ウィンドウ表示後にバックグラウンドでコアアップデートを実行</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.42k3">ペイン分割・クローズ時に隣のターミナルサイズを推測で変える問題を修正</span></li>
       <li><span class="tag sec" data-t="r.sec">セキュリティパッチ</span><span data-t="r.42k4">Electron を 44.10.0 に更新 — 内蔵 Node をセキュリティリリース <a href="https://nodejs.org/en/blog/release/v24.22.1" target="_blank" rel="noopener">24.22.1</a> に</span></li>
       </ul>
       <p class="rel-more" data-t="r.42m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.42.0">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.40.3</b><span data-t="r.d40">2026 年 10 月 30 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.40k1">自動 PR オフのリポジトリは直接マージ — PR・レビューなしで検証通過後にマージ</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.40k5">リポジトリ別の PR・自動レビュー・マージ設定 — マージは自動・Work で先に確認・手動から選択</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.40k2">委任エージェントのターン終了時にアテナへ自動通知</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.40k3">ビルド・テストなど重いコマンドを 2 つ同時実行 — 2 枠目はメモリに余裕があるときのみ</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.40k4">エージェントの質問が Work ポップアップから消える問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.40m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.40.3">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -297,18 +268,12 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.32k1">アプリ内コアアップデートポップアップ — バージョン・変更内容・結果</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.32k2">アテナ自体のバグを個人情報を隠した GitHub イシュー下書きに</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.32k4">エージェントペインを MCP サーバーなしで起動 — 応答ごとのトークンを削減</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.32k3">同じリポジトリのアイドルなエージェントペインを再利用</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.32k6">コミットガードが複数行メッセージ・<code>~</code>・変数パスをブロックする問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.32m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.32.4">すべての変更を GitHub で見る</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.28.7</b><span data-t="r.d28">2026 年 10 月 29 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.28k1">エージェントペインの質問を Work のリクエストとして表示</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.28k2">アテナペインへの報告を 1 ステップで配信 — ペインがなければリクエストとして保管</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.28k6">メニューポップアップがサイドブラウザに隠れる問題を修正</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.28k4">Work から開いた決定コンソールが外部ブラウザで開く問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.28m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.28.7">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -316,7 +281,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.25k2">追加したテストが変更なしでも通る場合に警告(red-check)</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.25k1">Finder からペインにファイルをドラッグしてパスを貼り付け</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span><span data-t="r.25k3">パックの <code>models</code> 設定 — 軽いタスクは軽量モデル、再レビューは強力なモデル</span> <span class="tag by">by Regan</span></span></li>
       </ul>
       <p class="rel-more" data-t="r.25m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.25.1">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -324,7 +288,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.19k1">ワークスペース一覧・Explorer・モニターのサイズ調整(端をドラッグ)</span></li>
       <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.19k3">スタート画面後に Work・設定ボタンが無効のままになる問題を修正</span></li>
-      <li><span class="tag fix" data-t="r.fix">修正</span><span data-t="r.19k2">左ペインのスクロールバーが境界のドラッグを妨げる問題を修正</span></li>
       </ul>
       <p class="rel-more" data-t="r.19m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.19.2">すべての変更を GitHub で見る</a></p>
     </div></div>
@@ -332,7 +295,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.17k2">リポジトリの GitHub イシュー監視 — 新しいイシューを作業として取り込み</span></li>
       <li><span class="tag new" data-t="r.new">新機能</span><span data-t="r.17k1">設定(⚙)からアプリ内アップデート — 失敗時は現在のバージョンを維持</span></li>
-      <li><span class="tag imp" data-t="r.imp">改善</span><span data-t="r.17k3">Work の通知は判断が必要なものだけ — 自動レビューの状況はアテナペインへ</span></li>
       </ul>
       <p class="rel-more" data-t="r.17m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.17.6">すべての変更を GitHub で見る</a></p>
     </div></div>

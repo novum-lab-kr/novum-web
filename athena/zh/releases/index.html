@@ -71,7 +71,9 @@
 <!-- 판마다 요약(2026-10-29 바꿈 — CHANGELOG 를 그대로 옮기지 않는다). 원문은 athena-studio CHANGELOG.md(= GitHub Release 본문)와 각 태그의 커밋.
      묶음 하나 = 공개판 하나. 버전은 왼쪽 칸 한 곳만(2026-11-08 — 오른쪽 제목 · 범위 줄 없음)
      ① 왼쪽 칸 .v 에 그 묶음의 마지막 공개 버전 vX.Y.Z(큰 글자 · 번역하지 않는다 = 링크 태그)와 날짜 r.d<판>(작게) · 오른쪽 ul 에 주요 줄만(r.<판>k… · 2026-11-08 추림)
-        — 판마다 최대 5줄 · 새 기능 먼저 → 사용자가 체감하는 개선 → 큰 수정. 내부 정리 · 작은 문구 · 표시 미세 조정은 싣지 않는다. 태그 New/Improved/Fixed/Security · 그 순서
+        — 큰 것만 · 판마다 대략 1~3줄(2026-11-30). 남김: 새 기능 · 손님이 눈으로 알아챌 큰 개선 · 손님이 실제로 겪었을 큰 버그 수정(앱이 안 켜짐 · 연결 끊김 · 알림 안 옴 · 데이터 잘못 보임) · 보안 패치.
+          뺌: 작은 표시 수정 · 드문 경우 수정 · 내부 동작(현황판 계획서 줄 · 개발판 전용 · 에이전트 규칙 · 문서). 같은 판의 비슷한 줄은 있는 줄 중 하나만 고른다(문구는 새로 쓰지 않는다).
+          줄이 0개가 될 판은 가장 큰 줄 1개를 남긴다(지운 줄은 GitHub Release 에 그대로). 태그 New/Improved/Fixed/Security · 그 순서
         — 같은 줄(영어 글이 같은 것)이 여러 판에 걸치면 처음 나온 판에만 둔다
      ② 끝에 그 판 GitHub Release(athena-studio-releases releases/tag/vX.Y.Z) 링크 한 줄(r.<판>m · "GitHub에서 전체 보기" — 버전 번호 · 남은 줄 수를 적지 않는다).
      상세 버전은 최신 순 · 한 버전 안은 New → Improved → Fixed. 실린 항목이 없는 버전은 제목도 두지 않는다.
@@ -101,7 +103,6 @@
     <div class="rel"><div class="v"><b>v0.71.7</b><span data-t="r.d71">2026 年 11 月 21–25 日</span></div><div>
       <ul>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.71k2">修复手机服务器详情加载缓慢 — 立即显示上次的值并在后台刷新</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.71k1">修复手机合并详情的变更文件在 100 个处被截断 — 现在全部显示</span></li>
       </ul>
       <p class="rel-more" data-t="r.71m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.71.7">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -119,7 +120,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.68.11</b><span data-t="r.d68">2026 年 11 月 20–21 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.68k1">加密的手机推送通知新增发送窗格 — 手机应用可在点按通知时打开该窗格</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.68k3">修复手机通过 Wi-Fi 连接期间漏发的推送通知 — 该连接断开时重新发送</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.68k2">修复手机推送通知只显示固定文案的问题 — 应用内加密总是失败</span></li>
       </ul>
@@ -133,8 +133,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.66.4</b><span data-t="r.d66">2026 年 11 月 19 日</span></div><div>
       <ul>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.66k4">修复智能体终端链接只弹出警告而无法打开的问题 — 在浏览器中打开</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.66k3">修复手机代码变化量卡片重复计算 dev 合并的问题 — 排除基准分支以外的 PR</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.66k2">修复更新后重启应用时手机 · iPad 应用断开连接的问题 — 保留 relay 地址</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.66k1">修复手机代码变化量卡片漏掉手动合并 · 直接 push 的问题 — 从每个仓库的 git 记录读取</span></li>
       </ul>
@@ -143,16 +141,13 @@
     <div class="rel"><div class="v"><b>v0.65.2</b><span data-t="r.d65">2026 年 11 月 19 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.65k1">新增终端查找 — 在窗格中按 ⌘F 查找屏幕和回滚内容中的文字</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.65k2">修复菜单栏面板关闭时仍在播放动画、空闲时占用 CPU 的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.65m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.65.2">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.64.7</b><span data-t="r.d64">2026 年 11 月 19 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.64k5">模拟器标签实时显示 Android 屏幕 — 用视频代替每秒截图</span></li>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.64k2">新增将模拟器标签页拆分为独立窗口 — 可在其中点按 iOS · Android</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.64k1">新增将侧边浏览器拆分为独立窗口 — 关闭后标签页回到侧边栏</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.64k4">修复拆分窗口缺少 Web · 模拟器标签的问题 — 切换时页面和设备保持不变</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.64k3">修复侧边浏览器挤压终端的问题 — 改为在 Explorer 位置打开</span></li>
       </ul>
       <p class="rel-more" data-t="r.64m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.64.7">在 GitHub 上查看全部变化</a></p>
@@ -173,15 +168,12 @@
     <div class="rel"><div class="v"><b>v0.61.4</b><span data-t="r.d61">2026 年 11 月 14 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.61k1">窗格标题旁新增会话累计 Token 显示 — 输入输出与缓存</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.61k2">修复手机测试时重型命令一直卡在等待的问题 — 同时 3 个，Expo 开发服务器会释放占位</span></li>
       </ul>
       <p class="rel-more" data-t="r.61m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.61.4">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.60.32</b><span data-t="r.d60">2026 年 11 月 8–13 日</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.60k1">简化 SSH 服务器注册 — 一个 [注册]，编辑菜单入口，可选现有 Host</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.60k2">已注册服务器显示在侧边栏仓库列表 — 注册后立即分析为可选</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.60k3">修复补丁更新每次显示相同更新说明的问题 — 仅显示上个版本后的变更</span></li>
       </ul>
       <p class="rel-more" data-t="r.60m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.60.32">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -200,15 +192,12 @@
     <div class="rel"><div class="v"><b>v0.55.4</b><span data-t="r.d55">2026 年 11 月 7–8 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.55k1">Mac 应用后台自动更新（退出时安装）</span></li>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.55k2">Codex 会话支持压缩准备 — 压缩前提醒记录，压缩后指引完整对话记录</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.55k3">压缩提醒改为实际压缩点的 70%（Claude · Codex）</span></li>
       </ul>
       <p class="rel-more" data-t="r.55m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.55.4">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.53.7</b><span data-t="r.d53">2026 年 11 月 6–7 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.53k1">Claude 会话新增自动压缩窗口 80% 时的压缩提醒</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.53k2">压缩后 Athena 负责人重新读取进行中的计划和关联 Issue</span></li>
       </ul>
       <p class="rel-more" data-t="r.53m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.53.7">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -220,9 +209,7 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.51.38</b><span data-t="r.d51">2026 年 11 月 3–5 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.51k20">菜单栏面板新增 3 天工作时长山形图</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.51k21">菜单栏面板新增 7 天 Token 用量柱状图（Claude · Codex）</span></li>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.51k2">恢复服务图 — /diagram 技能（Codex 为 $diagram）</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.51k3">无 PR 合并的仓库在大范围变更时新增合并前自动审查</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.51k1">在 Work 中回复 Codex 审批请求 — 命令、文件变更、权限、选择题</span></li>
       </ul>
@@ -232,35 +219,25 @@
       <ul>
       <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.50k1">看板指标页突出平均耗时 — 任务、PR、审查、验证（移除时间线）</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.50k3">修复代理指令未遵循当前审查和合并设置的问题</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.50k2">修复决策控制台向过时窗格 ID 发送的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.50m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.50.3">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.49.3</b><span data-t="r.d49">2026 年 11 月 3 日</span></div><div>
       <ul>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.49k2">Agent Monitor 显示 Codex code-mode 工具调用摘要</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.49k4">自动重试因忙碌跳过的本体核心更新</span></li>
       <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.49k1">看板指标页新增图表 — 完成时间、工作状态、验证结果、完成趋势</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.49k5">修复重连后窗格滚动输入（含鼠标跟踪模式）</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.49k6">修复无法投递给 Athena 的消息在 Work 中生成问题的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.49m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.49.3">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.48.4</b><span data-t="r.d48">2026 年 11 月 3 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.48k1">学习审查新增防护建议 — 钩子、验证脚本、测试（看板 🔧 卡片）</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.48k3">正在查看的窗格的权限提示不再发送 macOS 通知</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.48k2">重复审查问题时建议添加检查的位置</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.48k5">修复关联窗格仍打开时自动完成计划的问题</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.48k6">修复代理在收到首条指令前发送完成通知的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.48m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.48.4">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.47.52</b><span data-t="r.d47">2026 年 11 月 1–3 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.47k38">在 Athena 文件夹启动的 Codex 作为团队负责人运行 — 与 Claude 规则相同</span></li>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.47k29">在仓库工作区以 Codex 窗格运行代理和审查者</span></li>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.47k22">将窗格标题拖到同一标签页的其他窗格上移动 — 显示放置预览，Esc 取消</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.47k21">支持将完整验证和合并交给 GitHub Actions — 看板卡片显示状态</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.47k1">应用和核心更新时保留窗格 — 切换到新代码</span></li>
       </ul>
@@ -270,26 +247,20 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.46k1">将仓库规则文档全文加载到代理会话 — 可在包中添加或排除</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.46k2">小型 PR 新增 ⚡ 快速通道 — 一个审查者、一轮审查</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.46k3">看板指标页显示各阶段耗时、审查轮次和每次合并的修复数</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.46k4">修复 PR base 变更后仍自动合并的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.46m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.46.4">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.42.2</b><span data-t="r.d42">2026 年 10 月 31 日</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.42k1">窗口打开后在后台运行核心更新</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.42k3">修复拆分或关闭窗格时按估算调整相邻终端大小的问题</span></li>
       <li><span class="tag sec" data-t="r.sec">安全补丁</span><span data-t="r.42k4">Electron 升级到 44.10.0 — 内置 Node 为安全版本 <a href="https://nodejs.org/en/blog/release/v24.22.1" target="_blank" rel="noopener">24.22.1</a></span></li>
       </ul>
       <p class="rel-more" data-t="r.42m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.42.0">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.40.3</b><span data-t="r.d40">2026 年 10 月 30 日</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.40k1">关闭自动 PR 的仓库直接合并 — 无 PR 和审查，验证通过后合并</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.40k5">按仓库设置 PR、自动审查和合并 — 合并可选自动、先在 Work 确认或手动</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.40k2">委派代理完成一轮时自动通知 Athena</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.40k3">构建、测试等重型命令可同时运行两个 — 第二个槽位仅在内存空闲时开放</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.40k4">修复代理问题从 Work 弹窗消失的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.40m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.40.3">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -297,18 +268,12 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.32k1">应用内核心更新弹窗 — 版本、更新内容、结果</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.32k2">Athena 自身的 Bug 生成隐藏隐私信息的 GitHub Issue 草稿</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.32k4">代理窗格不加载 MCP 服务器启动 — 每次回复更省 Token</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.32k3">复用同一仓库的空闲代理窗格</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.32k6">修复提交守卫阻止多行消息及 <code>~</code> 或变量路径的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.32m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.32.4">在 GitHub 上查看全部变化</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.28.7</b><span data-t="r.d28">2026 年 10 月 29 日</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.28k1">代理窗格的问题显示为 Work 中的请求</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.28k2">向 Athena 窗格的报告一步送达 — 找不到窗格时保留为请求</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.28k6">修复菜单弹窗被侧边浏览器遮挡的问题</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.28k4">修复从 Work 打开的决策控制台在外部浏览器打开的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.28m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.28.7">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -316,7 +281,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.25k2">新增测试在无变更时也能通过时发出警告（red-check）</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.25k1">从 Finder 拖动文件到窗格以粘贴路径</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span><span data-t="r.25k3">包级 <code>models</code> 设置 — 轻量任务用轻量模型，复审用更强模型</span> <span class="tag by">by Regan</span></span></li>
       </ul>
       <p class="rel-more" data-t="r.25m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.25.1">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -324,7 +288,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.19k1">拖动边缘调整工作区列表、Explorer 和监视器大小</span></li>
       <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.19k3">修复离开开始画面后 Work 和设置按钮仍为禁用的问题</span></li>
-      <li><span class="tag fix" data-t="r.fix">修复</span><span data-t="r.19k2">修复左侧窗格滚动条阻挡边界拖动的问题</span></li>
       </ul>
       <p class="rel-more" data-t="r.19m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.19.2">在 GitHub 上查看全部变化</a></p>
     </div></div>
@@ -332,7 +295,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.17k2">监视仓库的 GitHub Issue — 将新 Issue 导入为工作项</span></li>
       <li><span class="tag new" data-t="r.new">新功能</span><span data-t="r.17k1">通过设置（⚙）应用内更新 — 失败时保留当前版本</span></li>
-      <li><span class="tag imp" data-t="r.imp">改进</span><span data-t="r.17k3">Work 提醒仅限需决策事项 — 自动审查状态发送到 Athena 窗格</span></li>
       </ul>
       <p class="rel-more" data-t="r.17m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.17.6">在 GitHub 上查看全部变化</a></p>
     </div></div>

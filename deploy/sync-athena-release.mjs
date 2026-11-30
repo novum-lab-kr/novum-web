@@ -3,7 +3,7 @@
 // 하는 일(영어 페이지 + 사전 ko · ja · zh — 언어판은 그 뒤 deploy/gen-athena-lang.mjs 가 만든다)
 //   1) 다운로드 페이지 버전 줄 · 받기 카드 두 곳(data-rel-ver · data-rel-date)과 사전 d.ver
 //   2) 릴리스 페이지 맨 위 묶음의 왼쪽 칸 버전 · 날짜 · GitHub 링크(r.<판>m). minor 가 바뀌면 묶음을 새로 만든다
-//      줄은 판마다 최대 MAX_LINES(태그 순 New → Improved → Fixed → Security · 같은 태그는 새 줄 먼저) — 밀려난 옛 줄은 페이지 · 사전에서 뺀다
+//      줄은 판마다 최대 MAX_LINES(3 · 2026-11-30 큰 것만 · 태그 순 New → Improved → Fixed → Security · 같은 태그는 새 줄 먼저) — 밀려난 옛 줄은 페이지 · 사전에서 뺀다
 //   3) 릴리스 항목 글 — athena-studio docs/site-release-notes.json({ "<minor>": [{ tag, en, ko, ja, zh }] })을 지난 공개판 태그와
 //      새 공개판 태그에서 읽어(contents API · ref=태그) 새 태그에만 있는 줄(en 기준)을 새 판 항목으로 붙인다. 지난 태그에 파일이 없으면
 //      새 판 minor 줄 전부. 줄은 CHANGELOG 를 쓸 때 같이 쓴다(2026-11-06 — 유료 API 를 쓰지 않는다). 검사(validateNotes)를 마친 뒤에만 쓰고 HTML 이스케이프한다
@@ -148,7 +148,7 @@ export function siteVersion(site) {
 // 맨 위 판 블록 — 왼쪽 칸(마지막 공개 버전 큰 글자 + 날짜) · 오른쪽 줄들 · 끝 링크(2026-11-08 범위 줄 · 오른쪽 제목 없앰)
 const GROUP_RE = /    <div class="rel"><div class="v"><b>v(\d+\.\d+\.\d+)<\/b><span data-t="r\.d([\w-]+)">([^<]*)<\/span><\/div><div>\n      <ul>\n((?:      <li>.*<\/li>\n)*)      <\/ul>\n      <p class="rel-more" data-t="r\.\2m">.*<\/p>\n    <\/div><\/div>\n/;
 // 판마다 싣는 줄 수 상한(태그 순 New → Improved → Fixed → Security 로 앞에서부터)
-export const MAX_LINES = 5;
+export const MAX_LINES = 3;
 
 const groupIdOf = (version) => {
   const [major, minor] = parseVersion(version);

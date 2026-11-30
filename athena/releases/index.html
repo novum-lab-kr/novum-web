@@ -71,7 +71,9 @@
 <!-- 판마다 요약(2026-10-29 바꿈 — CHANGELOG 를 그대로 옮기지 않는다). 원문은 athena-studio CHANGELOG.md(= GitHub Release 본문)와 각 태그의 커밋.
      묶음 하나 = 공개판 하나. 버전은 왼쪽 칸 한 곳만(2026-11-08 — 오른쪽 제목 · 범위 줄 없음)
      ① 왼쪽 칸 .v 에 그 묶음의 마지막 공개 버전 vX.Y.Z(큰 글자 · 번역하지 않는다 = 링크 태그)와 날짜 r.d<판>(작게) · 오른쪽 ul 에 주요 줄만(r.<판>k… · 2026-11-08 추림)
-        — 판마다 최대 5줄 · 새 기능 먼저 → 사용자가 체감하는 개선 → 큰 수정. 내부 정리 · 작은 문구 · 표시 미세 조정은 싣지 않는다. 태그 New/Improved/Fixed/Security · 그 순서
+        — 큰 것만 · 판마다 대략 1~3줄(2026-11-30). 남김: 새 기능 · 손님이 눈으로 알아챌 큰 개선 · 손님이 실제로 겪었을 큰 버그 수정(앱이 안 켜짐 · 연결 끊김 · 알림 안 옴 · 데이터 잘못 보임) · 보안 패치.
+          뺌: 작은 표시 수정 · 드문 경우 수정 · 내부 동작(현황판 계획서 줄 · 개발판 전용 · 에이전트 규칙 · 문서). 같은 판의 비슷한 줄은 있는 줄 중 하나만 고른다(문구는 새로 쓰지 않는다).
+          줄이 0개가 될 판은 가장 큰 줄 1개를 남긴다(지운 줄은 GitHub Release 에 그대로). 태그 New/Improved/Fixed/Security · 그 순서
         — 같은 줄(영어 글이 같은 것)이 여러 판에 걸치면 처음 나온 판에만 둔다
      ② 끝에 그 판 GitHub Release(athena-studio-releases releases/tag/vX.Y.Z) 링크 한 줄(r.<판>m · "GitHub에서 전체 보기" — 버전 번호 · 남은 줄 수를 적지 않는다).
      상세 버전은 최신 순 · 한 버전 안은 New → Improved → Fixed. 실린 항목이 없는 버전은 제목도 두지 않는다.
@@ -101,7 +103,6 @@
     <div class="rel"><div class="v"><b>v0.71.7</b><span data-t="r.d71">Nov 21–25, 2026</span></div><div>
       <ul>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.71k2">Fix slow phone server details — last reading shown at once, refreshed in the background</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.71k1">Fix phone merge details stopping at 100 changed files — now lists them all</span></li>
       </ul>
       <p class="rel-more" data-t="r.71m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.71.7">See everything on GitHub</a></p>
     </div></div>
@@ -119,7 +120,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.68.11</b><span data-t="r.d68">Nov 20–21, 2026</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.68k1">Add the sending pane to encrypted phone push alerts — lets the phone app open that pane on tap</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.68k3">Fix phone push alerts missed while the phone was on Wi-Fi — resent when that link drops</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.68k2">Fix phone push alerts showing only the fixed text — encryption always failed inside the app</span></li>
       </ul>
@@ -133,8 +133,6 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.66.4</b><span data-t="r.d66">Nov 19, 2026</span></div><div>
       <ul>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.66k4">Fix AI agent terminal links showing a warning and not opening — open in the side or default browser</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.66k3">Fix phone code change card counting dev merges twice — skip PRs merged outside the base branch</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.66k2">Fix phone and iPad apps disconnecting after an app update restart — the relay address is kept</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.66k1">Fix phone code change card missing hand merges and direct pushes — read from each repo's git history</span></li>
       </ul>
@@ -143,16 +141,13 @@
     <div class="rel"><div class="v"><b>v0.65.2</b><span data-t="r.d65">Nov 19, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.65k1">Add terminal search — ⌘F in a pane finds text in the screen and scrollback</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.65k2">Fix idle CPU use from the menu bar panel animating while closed</span></li>
       </ul>
       <p class="rel-more" data-t="r.65m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.65.2">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.64.7</b><span data-t="r.d64">Nov 19, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.64k5">Add a live Android screen to the Simulator tab — video instead of 1-second snapshots</span></li>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.64k2">Add moving the Simulator tab to its own window — iOS · Android taps work there too</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.64k1">Add moving the side browser to its own window — tabs return to the side panel when it closes</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.64k4">Fix the detached window lacking Web · Simulator tabs — switching keeps the page and device</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.64k3">Fix the side browser squeezing terminals — it now takes the Explorer column</span></li>
       </ul>
       <p class="rel-more" data-t="r.64m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.64.7">See everything on GitHub</a></p>
@@ -173,15 +168,12 @@
     <div class="rel"><div class="v"><b>v0.61.4</b><span data-t="r.d61">Nov 14, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.61k1">Add session token totals beside the pane title — input/output and cache</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.61k2">Fix heavy commands stuck waiting during phone testing — 3 at once, Expo dev server releases its slot</span></li>
       </ul>
       <p class="rel-more" data-t="r.61m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.61.4">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.60.32</b><span data-t="r.d60">Nov 8–13, 2026</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.60k1">Simpler SSH server registration — one Register button, Edit menu entry, pick existing Hosts</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.60k2">Registered servers in the sidebar repo list — analysis right after registering is optional</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.60k3">Fix patch updates repeating the same update notes — only changes since your version</span></li>
       </ul>
       <p class="rel-more" data-t="r.60m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.60.32">See everything on GitHub</a></p>
     </div></div>
@@ -200,15 +192,12 @@
     <div class="rel"><div class="v"><b>v0.55.4</b><span data-t="r.d55">Nov 7–8, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.55k1">Background auto-update for the Mac app (installs on quit)</span></li>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.55k2">Compaction prep for Codex sessions — note-taking reminder before, transcript pointer after</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.55k3">Compaction reminder moved to 70% of the actual compaction point (Claude · Codex)</span></li>
       </ul>
       <p class="rel-more" data-t="r.55m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.55.4">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.53.7</b><span data-t="r.d53">Nov 6–7, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.53k1">Compaction reminder at 80% of the auto-compaction window for Claude sessions</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.53k2">Athena lead re-reads in-progress plans and linked issues after compaction</span></li>
       </ul>
       <p class="rel-more" data-t="r.53m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.53.7">See everything on GitHub</a></p>
     </div></div>
@@ -220,9 +209,7 @@
     </div></div>
     <div class="rel"><div class="v"><b>v0.51.38</b><span data-t="r.d51">Nov 3–5, 2026</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.51k20">Add 3-day work-time mountain graph to the menu bar panel</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.51k21">Add 7-day token usage bars to the menu bar panel (Claude · Codex)</span></li>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.51k2">Service diagrams are back — /diagram skill (Codex $diagram)</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.51k3">Add pre-merge auto review for no-PR repos on wide changes</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.51k1">Answer Codex approval requests in Work — commands, file changes, permissions, choices</span></li>
       </ul>
@@ -232,35 +219,25 @@
       <ul>
       <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.50k1">Board Metrics highlights average task, PR, review and verification times — task timeline removed</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.50k3">Fix agent instructions ignoring current review and merge settings</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.50k2">Fix decision consoles sending to an outdated pane ID</span></li>
       </ul>
       <p class="rel-more" data-t="r.50m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.50.3">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.49.3</b><span data-t="r.d49">Nov 3, 2026</span></div><div>
       <ul>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.49k2">Concise Codex code-mode tool call summaries in Agent Monitor</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.49k4">Auto-retry core updates for bodies skipped while busy</span></li>
       <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.49k1">Board Metrics charts — completion time, status, verification, completed work</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.49k5">Fix pane scroll input after reconnect, including mouse tracking modes</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.49k6">Fix undeliverable Athena messages creating questions in Work</span></li>
       </ul>
       <p class="rel-more" data-t="r.49m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.49.3">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.48.4</b><span data-t="r.d48">Nov 3, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.48k1">Learning review suggests guards (hook, verify script, test) — 🔧 cards on the Board</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.48k3">No macOS notification for permission prompts in the pane you are viewing</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.48k2">Repeated review findings suggest where to add a check</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.48k5">Fix Board auto-completing plans while a linked pane is open</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.48k6">Fix agents sending a finished notification before their first instruction</span></li>
       </ul>
       <p class="rel-more" data-t="r.48m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.48.4">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.47.52</b><span data-t="r.d47">Nov 1–3, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.47k38">Codex started in the Athena folder works as team lead — same rules as Claude</span></li>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.47k29">Agents and reviewers as Codex panes in the repo's workspace</span></li>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.47k22">Drag a pane's header onto another pane in the tab to move it — drop preview, Esc cancels</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.47k21">Hand full verification and merging to GitHub Actions — status on the Board card</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.47k1">App and core updates keep panes running — they switch to the new code</span></li>
       </ul>
@@ -270,26 +247,20 @@
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.46k1">Load each repo's rule documents into agent sessions — add or exclude per pack</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.46k2">⚡ fast path for small PRs — one reviewer, one review round</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.46k3">Board Metrics: time by stage, review rounds and fixes per merge</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.46k4">Fix auto-merge proceeding after the PR base changed</span></li>
       </ul>
       <p class="rel-more" data-t="r.46m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.46.4">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.42.2</b><span data-t="r.d42">Oct 31, 2026</span></div><div>
       <ul>
       <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.42k1">Core update runs in the background after the window opens</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.42k3">Fix neighbouring terminals resized by guess on pane split or close</span></li>
       <li><span class="tag sec" data-t="r.sec">Security patch</span><span data-t="r.42k4">Update Electron to 44.10.0 — built-in Node security release <a href="https://nodejs.org/en/blog/release/v24.22.1" target="_blank" rel="noopener">24.22.1</a></span></li>
       </ul>
       <p class="rel-more" data-t="r.42m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.42.0">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.40.3</b><span data-t="r.d40">Oct 30, 2026</span></div><div>
       <ul>
-      <li><span class="tag new" data-t="r.new">New</span><span data-t="r.40k1">Direct merge when auto PR is off — no PR or review, merged once verification passes</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.40k5">Per-repo PR, auto review and merge settings — merge automatically, ask first in Work, or leave to you</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.40k2">Athena notified when a delegated agent finishes a turn</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.40k3">Heavy commands (builds, tests) run two at a time — second slot only when memory is free</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.40k4">Fix agent questions disappearing from the Work popup</span></li>
       </ul>
       <p class="rel-more" data-t="r.40m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.40.3">See everything on GitHub</a></p>
     </div></div>
@@ -297,18 +268,12 @@
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.32k1">In-app core update popup — versions, what's new, result</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.32k2">Athena bug reports as GitHub issue drafts with private details hidden</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.32k4">Agent panes start without MCP servers — fewer tokens per reply</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.32k3">Reuse idle agent panes for the same repo</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.32k6">Fix commit guard blocking multi-line messages and <code>~</code> or variable paths</span></li>
       </ul>
       <p class="rel-more" data-t="r.32m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.32.4">See everything on GitHub</a></p>
     </div></div>
     <div class="rel"><div class="v"><b>v0.28.7</b><span data-t="r.d28">Oct 29, 2026</span></div><div>
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.28k1">Agent pane questions shown as requests in Work</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.28k2">One-step reports to the Athena pane — kept as a request if the pane is missing</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.28k6">Fix menu popups hidden behind the side browser</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.28k4">Fix decision consoles from Work opening in the outside browser</span></li>
       </ul>
       <p class="rel-more" data-t="r.28m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.28.7">See everything on GitHub</a></p>
     </div></div>
@@ -316,7 +281,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.25k2">Warn when new tests also pass without the change (red-check)</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.25k1">Drag files from Finder onto a pane to paste their paths</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span><span data-t="r.25k3">Per-pack <code>models</code> — lighter model for light tasks, stronger for re-review</span> <span class="tag by">by Regan</span></span></li>
       </ul>
       <p class="rel-more" data-t="r.25m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.25.1">See everything on GitHub</a></p>
     </div></div>
@@ -324,7 +288,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.19k1">Resize the workspace list, Explorer and monitor by dragging edges</span></li>
       <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.19k3">Fix Work and Settings buttons left disabled after the start screen</span></li>
-      <li><span class="tag fix" data-t="r.fix">Fixed</span><span data-t="r.19k2">Fix pane border drag blocked by the left pane's scrollbar</span></li>
       </ul>
       <p class="rel-more" data-t="r.19m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.19.2">See everything on GitHub</a></p>
     </div></div>
@@ -332,7 +295,6 @@
       <ul>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.17k2">Watch a repo's open GitHub issues — import new issues as work items</span></li>
       <li><span class="tag new" data-t="r.new">New</span><span data-t="r.17k1">In-app update from Settings (⚙) — current version kept on failure</span></li>
-      <li><span class="tag imp" data-t="r.imp">Improved</span><span data-t="r.17k3">Work alerts only for decisions — auto review status goes to the Athena pane</span></li>
       </ul>
       <p class="rel-more" data-t="r.17m"><a href="https://github.com/novum-lab-kr/athena-studio-releases/releases/tag/v0.17.6">See everything on GitHub</a></p>
     </div></div>
