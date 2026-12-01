@@ -1,5 +1,5 @@
 import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
-import { chartBars, consentRow, consentText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName } from "./members_data.mjs";
+import { chartBars, consentRow, consentText, developerAct, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName } from "./members_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/members.tsx
 var ACTIONS = [
@@ -7,6 +7,7 @@ var ACTIONS = [
 	"out",
 	"avatar",
 	"name",
+	"dev",
 	"del"
 ];
 var each = (make) => Object.fromEntries(ACTIONS.map((action) => [action, make(action)]));
@@ -224,6 +225,25 @@ async function resetName() {
 		say("name", message(error));
 	}
 }
+async function toggleDeveloper() {
+	const reason = reasonOf("dev"), on = developerAct(view.member).turnOn;
+	if (!reason) return say("dev", "이유를 적어 주세요");
+	try {
+		await api(`/members/${picked}/developer`, {
+			method: "POST",
+			body: JSON.stringify({
+				on,
+				reason
+			})
+		});
+		cleared("dev");
+		say("dev", on ? "개발자로 지정했어요" : "개발자에서 해제했어요", true);
+		showMember(await api(`/members/${picked}`));
+		loadList();
+	} catch (error) {
+		say("dev", message(error));
+	}
+}
 async function withdraw() {
 	const reason = reasonOf("del"), confirm = view.inputs.confirm.trim();
 	if (!reason) return say("del", "이유를 적어 주세요");
@@ -307,6 +327,7 @@ function Act({ action, title, text, label, button, danger }) {
 		out: forceLogout,
 		avatar: clearAvatar,
 		name: resetName,
+		dev: toggleDeveloper,
 		del: withdraw
 	}[action];
 	return /* @__PURE__ */ a("div", {
@@ -348,6 +369,20 @@ function Act({ action, title, text, label, button, danger }) {
 		]
 	});
 }
+function DeveloperBox() {
+	const act = developerAct(view.member);
+	if (act.locked) return /* @__PURE__ */ a("div", {
+		class: "act",
+		children: [/* @__PURE__ */ a("b", { children: "개발자" }), /* @__PURE__ */ a("p", { children: act.text })]
+	});
+	return /* @__PURE__ */ a(Act, {
+		action: "dev",
+		title: "개발자",
+		text: act.text,
+		label: act.label,
+		button: act.button
+	});
+}
 function Message({ action }) {
 	const { text, ok } = view.msgs[action];
 	let cls = "msg";
@@ -379,7 +414,10 @@ function MemberList() {
 				class: "n",
 				children: member.id
 			}),
-			/* @__PURE__ */ a("td", { children: member.name }),
+			/* @__PURE__ */ a("td", { children: [member.name, member.developer && /* @__PURE__ */ a(M, { children: [" ", /* @__PURE__ */ a("span", {
+				class: "tag",
+				children: "개발자"
+			})] })] }),
 			/* @__PURE__ */ a("td", { children: provider(member.provider) }),
 			/* @__PURE__ */ a("td", { children: when(member.createdAt, false) }),
 			/* @__PURE__ */ a("td", {
@@ -526,6 +564,7 @@ function Detail() {
 				label: "닉네임 초기화 이유",
 				button: "닉네임 초기화"
 			}),
+			/* @__PURE__ */ a(DeveloperBox, {}),
 			/* @__PURE__ */ a(Act, {
 				action: "del",
 				title: "탈퇴 처리",

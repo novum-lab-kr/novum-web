@@ -1,6 +1,7 @@
 // 관리 화면 '회원'의 셈(그리기는 admin/members.tsx): 응답 모양 · 이름표 · 시각 글자 · 막대 그래프 · 표 줄.
 // 응답은 server/services/admin.py(stats · members · member · places · logout · clear_avatar · reset_name · delete) — 이 파일이 읽는 칸.
 // 위치 동의 칸(locationConsent · locationConsentLog)은 server/services/location_consent.py — 그 서버가 배포되기 전 응답에는 없어서 선택 칸으로 받는다.
+// 개발자 칸(developer · developerSource)과 조치 set_developer 도 같다 — 칸이 없는 옛 응답은 개발자 아님(꺼짐)으로 본다.
 // 글자는 옛 인라인 스크립트(admin/members.html)가 만들던 것과 같다.
 
 export interface DayCount { day:string; count:number }
@@ -14,6 +15,7 @@ export type ConsentState = 'agreed' | 'withdrawn';
 export interface MemberRow {
   id:number; name:string; createdAt:number; provider:string | null; tickets:number; lastLogin:number | null; sessions:number;
   locationConsent?:ConsentState | null;   // 위치 동의 지금 상태(마지막 기록) · 기록 없으면 null
+  developer?:boolean;   // 개발자 회원(서버 설정 또는 관리 화면 지정)
 }
 export interface MemberPage { total:number; page:number; pageSize:number; members:MemberRow[] }
 export interface Avatar { type:'photo' | 'character'; id?:string }
@@ -24,12 +26,16 @@ export interface ConsentItem { action:string; at:number; termsVersion:string | n
 export interface MemberDetail extends MemberRow {
   avatar:Avatar | null; identities:{ provider:string; createdAt:number }[]; ticketList:Ticket[]; log:LogItem[];
   locationConsentLog?:ConsentItem[];
+  developerSource?:DeveloperSource | null;   // 개발자가 된 까닭 · 아니면 null(둘 다면 'config')
 }
+// 'config' 는 서버 설정 SYUNG_DEVELOPER_IDS(관리 화면에서 못 끈다) · 'admin' 은 관리 화면 지정
+export type DeveloperSource = 'config' | 'admin';
 export interface Spot { name:string; lat:number; lng:number }
 export interface Place { id:number; name:string; from:Spot; to:Spot }
 
 const PROVIDERS:Record<string, string> = { kakao: '카카오', google: '구글', apple: 'Apple' };
-const ACTIONS:Record<string, string> = { places: '장소 보기', logout: '강제 로그아웃', delete: '탈퇴 처리', avatar: '사진 내리기', avatar_view: '사진 보기', name: '닉네임 초기화' };
+const ACTIONS:Record<string, string> = { places: '장소 보기', logout: '강제 로그아웃', delete: '탈퇴 처리', avatar: '사진 내리기', avatar_view: '사진 보기', name: '닉네임 초기화',
+  developer_on: '개발자 지정', developer_off: '개발자 해제' };
 const CHARACTERS:Record<string, string> = { sprout: '새싹 볼빵 후디', builder: '꼬마 건설 반장', seonbi: '갓 쓴 꼬마 선비', visitor: '두근두근 나들이',
   scv: '테란 SCV', drone: '저그 드론', probe: '프로토스 프로브' };
 const CONSENT_STATES:Record<string, string> = { agreed: '동의', withdrawn: '철회' };
@@ -92,12 +98,32 @@ export function pageInfo(body:MemberPage, page:number):{ text:string; prev:boole
   return { text: `${body.total.toLocaleString('ko-KR')}명 · ${page} / ${last}쪽`, prev: page > 1, next: page < last };
 }
 
+// 개발자 상태 글자: 서버 설정이면 '설정으로 지정' · 켜짐 · 꺼짐(칸이 없는 옛 응답 포함)
+export function developerText(member:MemberDetail):string {
+  if (member.developerSource === 'config') return '설정으로 지정';
+  return member.developer ? '켜짐' : '꺼짐';
+}
+
+// 개발자 조치 칸: 서버 설정 회원은 단추 없이 안내만(locked) · 아니면 지금 상태의 반대로 바꾸는 단추
+// turnOn: 단추가 보낼 on 값
+export interface DeveloperAct { locked:boolean; turnOn:boolean; text:string; label:string; button:string }
+export function developerAct(member:MemberDetail | null):DeveloperAct {
+  if (member?.developerSource === 'config') {
+    return { locked: true, turnOn: false, text: '서버 설정(SYUNG_DEVELOPER_IDS)으로 지정된 개발자라 여기서 끌 수 없어요. 끄려면 서버 설정에서 빼 주세요.', label: '', button: '' };
+  }
+  if (member?.developer) {
+    return { locked: false, turnOn: false, text: '개발자 기능이 꺼져요. 지금까지 남긴 타고 가기 시험 기록은 그대로예요.', label: '개발자 해제 이유', button: '해제' };
+  }
+  return { locked: false, turnOn: true, text: '개발자 기능(타고 가기 시험 기록 · 앱 개발자 모드)이 켜져요.', label: '개발자 지정 이유', button: '개발자로 지정' };
+}
+
 // 상세 칸(이름 · 값)
 export function facts(member:MemberDetail):[string, string | number][] {
   return [['회원번호', member.id], ['닉네임', member.name], ['가입', when(member.createdAt)],
     ['로그인 방법', member.identities.map(item => provider(item.provider)).join(' · ') || '–'],
     ['최근 로그인', when(member.lastLogin)], ['로그인 중인 기기', `${member.sessions}대`], ['승차권', `${member.tickets}장`],
-    ['프로필', avatarText(member.avatar)], ['위치 동의', consentText(member.locationConsent)]];
+    ['프로필', avatarText(member.avatar)], ['위치 동의', consentText(member.locationConsent)],
+    ['개발자', developerText(member)]];
 }
 
 // 승차권 한 줄: 이름 · 출발 시각 · 타는 날 · 고른 경로 · 만든 날

@@ -1,16 +1,16 @@
 // 관리 화면 '회원'(admin/members.html 의 <main>): 회원 수 · 가입 · 탈퇴 추이 · 목록(찾기 · 쪽) · 상세 · 조치(장소 보기 · 강제 로그아웃 ·
-// 사진 내리기 · 닉네임 초기화 · 탈퇴 처리). 셈은 admin/members_data.mts.
+// 사진 내리기 · 닉네임 초기화 · 개발자 지정/해제 · 탈퇴 처리). 셈은 admin/members_data.mts.
 // 옛 인라인 스크립트와 받는 차례 · 확인 문구 · 버튼 막기 · 요청 머리말이 같아야 해서(데이터를 바꾸는 조치) 그 코드의 모양을 그대로 따른다:
 // 쪽 · 찾는 말 · 고른 회원은 모듈 변수, 화면 상태는 view 하나 — set() 이 바꾸고 바로(같은 작업 안에서) 다시 그린다.
 // 표시(DOM 모양 · class · 문구 · aria)는 옛 HTML 과 같다 — 첫 그림은 HTML 에 그대로 있고 이 모듈이 비우고 그린다.
 import { createRef, render } from 'preact';
 import type { TargetedEvent } from 'preact';
 import {
-  chartBars, consentRow, consentText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName,
+  chartBars, consentRow, consentText, developerAct, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName,
 } from './members_data.mts';
 import type { DayCount, MemberDetail, MemberPage, MemberStats, Place } from './members_data.mts';
 
-type Action = 'place' | 'out' | 'avatar' | 'name' | 'del';
+type Action = 'place' | 'out' | 'avatar' | 'name' | 'dev' | 'del';
 interface Msg { text:string; ok:boolean | null }   // ok 가 null 이면 아직 한 번도 안 씀(class 'msg')
 interface View {
   login:boolean;
@@ -21,7 +21,7 @@ interface View {
   inputs:Record<Action | 'confirm', string>; msgs:Record<Action, Msg>; disabled:Record<Action, boolean>;
 }
 
-const ACTIONS:Action[] = ['place', 'out', 'avatar', 'name', 'del'];
+const ACTIONS:Action[] = ['place', 'out', 'avatar', 'name', 'dev', 'del'];
 const each = <T,>(make:(action:Action) => T) => Object.fromEntries(ACTIONS.map(action => [action, make(action)])) as Record<Action, T>;
 
 let page = 1, query = '', picked:number | null = null;
@@ -129,6 +129,18 @@ async function resetName() {
   } catch (error) { say('name', message(error)) }
 }
 
+// 개발자 지정 · 해제: 지금 상태의 반대로 보낸다(서버 설정 회원은 단추가 없다) · 400 이면 서버 문구를 그대로 보인다
+async function toggleDeveloper() {
+  const reason = reasonOf('dev'), on = developerAct(view.member).turnOn;
+  if (!reason) return say('dev', '이유를 적어 주세요');
+  try {
+    await api(`/members/${picked}/developer`, { method: 'POST', body: JSON.stringify({ on, reason }) });
+    cleared('dev');
+    say('dev', on ? '개발자로 지정했어요' : '개발자에서 해제했어요', true);
+    showMember(await api<MemberDetail>(`/members/${picked}`)); loadList();
+  } catch (error) { say('dev', message(error)) }
+}
+
 async function withdraw() {
   const reason = reasonOf('del'), confirm = view.inputs.confirm.trim();
   if (!reason) return say('del', '이유를 적어 주세요');
@@ -162,7 +174,7 @@ const Stat = ({ label, id, value }:{ label:string; id:string; value:string | num
   <div class="stat"><small>{label}</small><b id={id}>{value ?? '–'}</b></div>;
 
 function Act({ action, title, text, label, button, danger }:{ action:Action; title:string; text:string; label:string; button:string; danger?:boolean }) {
-  const onClick = { place: viewPlaces, out: forceLogout, avatar: clearAvatar, name: resetName, del: withdraw }[action];
+  const onClick = { place: viewPlaces, out: forceLogout, avatar: clearAvatar, name: resetName, dev: toggleDeveloper, del: withdraw }[action];
   return <div class={danger ? 'act danger' : 'act'}>
     <b>{title}</b>
     <p>{text}</p>
@@ -173,6 +185,13 @@ function Act({ action, title, text, label, button, danger }:{ action:Action; tit
     </div>
     <Message action={action} />
   </div>;
+}
+
+// 개발자 칸: 서버 설정 회원은 단추 없이 안내만, 아니면 다른 조치와 같은 틀(이유 · 단추 · 알림)
+function DeveloperBox() {
+  const act = developerAct(view.member);
+  if (act.locked) return <div class="act"><b>개발자</b><p>{act.text}</p></div>;
+  return <Act action="dev" title="개발자" text={act.text} label={act.label} button={act.button} />;
 }
 
 function Message({ action }:{ action:Action }) {
@@ -188,7 +207,7 @@ function MemberList() {
   if ('error' in rows) return <tr><td colSpan={8}>{rows.error}</td></tr>;
   if (!rows.members.length) return <tr><td colSpan={8}>{rows.empty}</td></tr>;
   return <>{rows.members.map(member => <tr tabIndex={0} data-id={member.id} class={member.id === view.on ? 'on' : undefined}>
-    <td class="n">{member.id}</td><td>{member.name}</td><td>{provider(member.provider)}</td><td>{when(member.createdAt, false)}</td>
+    <td class="n">{member.id}</td><td>{member.name}{member.developer && <> <span class="tag">개발자</span></>}</td><td>{provider(member.provider)}</td><td>{when(member.createdAt, false)}</td>
     <td class="n">{member.tickets}</td><td>{when(member.lastLogin)}</td><td class="n">{member.sessions}</td>
     <td>{consentText(member.locationConsent)}</td>
   </tr>)}</>;
@@ -234,6 +253,7 @@ function Detail() {
     <Act action="out" title="강제 로그아웃" text="이 회원이 로그인한 모든 기기에서 로그아웃돼요. 회원 정보와 승차권은 그대로예요." label="강제 로그아웃 이유" button="강제 로그아웃" />
     <Act action="avatar" title="프로필 사진 내리기" text="회원이 올린 사진을 지우고 기본 캐릭터로 되돌려요. 사진 파일도 지워져요." label="프로필 사진 내리기 이유" button="사진 내리기" />
     <Act action="name" title="닉네임 초기화" text="닉네임을 로그인 방법의 기본 이름(카카오 사용자 등)으로 되돌려요." label="닉네임 초기화 이유" button="닉네임 초기화" />
+    <DeveloperBox />
     <Act action="del" title="탈퇴 처리" text="회원 정보 · 로그인 연결 · 로그인 기기 · 승차권 · 올린 프로필 사진이 모두 지워지고 되돌릴 수 없어요. 확인을 위해 회원번호를 한 번 더 적어 주세요." label="탈퇴 처리 이유" button="탈퇴 처리" danger />
 
     <h3>관리 기록</h3>

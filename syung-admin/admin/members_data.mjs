@@ -10,7 +10,9 @@ var ACTIONS = {
 	delete: "탈퇴 처리",
 	avatar: "사진 내리기",
 	avatar_view: "사진 보기",
-	name: "닉네임 초기화"
+	name: "닉네임 초기화",
+	developer_on: "개발자 지정",
+	developer_off: "개발자 해제"
 };
 var CHARACTERS = {
 	sprout: "새싹 볼빵 후디",
@@ -111,6 +113,33 @@ function pageInfo(body, page) {
 		next: page < last
 	};
 }
+function developerText(member) {
+	if (member.developerSource === "config") return "설정으로 지정";
+	return member.developer ? "켜짐" : "꺼짐";
+}
+function developerAct(member) {
+	if (member?.developerSource === "config") return {
+		locked: true,
+		turnOn: false,
+		text: "서버 설정(SYUNG_DEVELOPER_IDS)으로 지정된 개발자라 여기서 끌 수 없어요. 끄려면 서버 설정에서 빼 주세요.",
+		label: "",
+		button: ""
+	};
+	if (member?.developer) return {
+		locked: false,
+		turnOn: false,
+		text: "개발자 기능이 꺼져요. 지금까지 남긴 타고 가기 시험 기록은 그대로예요.",
+		label: "개발자 해제 이유",
+		button: "해제"
+	};
+	return {
+		locked: false,
+		turnOn: true,
+		text: "개발자 기능(타고 가기 시험 기록 · 앱 개발자 모드)이 켜져요.",
+		label: "개발자 지정 이유",
+		button: "개발자로 지정"
+	};
+}
 function facts(member) {
 	return [
 		["회원번호", member.id],
@@ -121,7 +150,8 @@ function facts(member) {
 		["로그인 중인 기기", `${member.sessions}대`],
 		["승차권", `${member.tickets}장`],
 		["프로필", avatarText(member.avatar)],
-		["위치 동의", consentText(member.locationConsent)]
+		["위치 동의", consentText(member.locationConsent)],
+		["개발자", developerText(member)]
 	];
 }
 var ticketRow = (ticket) => [
@@ -148,4 +178,4 @@ var logLine = (item) => [
 	actionName(item.action),
 	item.reason ? ` · ${item.reason}` : ""
 ];
-export { actionName, avatarText, chartBars, consentRow, consentText, dayText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName };
+export { actionName, avatarText, chartBars, consentRow, consentText, dayText, developerAct, developerText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName };

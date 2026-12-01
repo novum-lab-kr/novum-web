@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   provider, avatarText, actionName, withdrawName, when, dayText, chartBars, kindLines, pageInfo, facts, ticketRow, placeRow, logLine,
-  consentText, consentRow,
+  consentText, consentRow, developerText, developerAct,
 } from '../src/members_data.mts';
 
 // 관리 화면 '회원'의 셈(admin/members.tsx 가 그린다) — 옛 인라인 스크립트와 같은 글자
@@ -46,7 +46,7 @@ test('회원: 상세 칸 · 승차권 · 장소 · 관리 기록', () => {
   const member = { id: 7, name: '김슝', createdAt: AT, provider: 'kakao', tickets: 2, lastLogin: null, sessions: 1,
     avatar: null, identities: [{ provider: 'kakao', createdAt: AT }, { provider: 'google', createdAt: AT }], ticketList: [], log: [] };
   assert.deepEqual(facts(member), [['회원번호', 7], ['닉네임', '김슝'], ['가입', '27. 01. 15. 17:00'], ['로그인 방법', '카카오 · 구글'],
-    ['최근 로그인', '–'], ['로그인 중인 기기', '1대'], ['승차권', '2장'], ['프로필', '기본 캐릭터'], ['위치 동의', '없음']]);
+    ['최근 로그인', '–'], ['로그인 중인 기기', '1대'], ['승차권', '2장'], ['프로필', '기본 캐릭터'], ['위치 동의', '없음'], ['개발자', '꺼짐']]);
   assert.equal(facts({ ...member, identities: [] })[3]?.[1], '–');
   assert.deepEqual(ticketRow({ id: 1, name: '출근', depart: '08:10', days: [1, 2], hasRoute: true, createdAt: AT, updatedAt: AT }), ['출근', '08:10', '월 화', '있음', '27. 01. 15.']);
   assert.deepEqual(placeRow({ id: 1, name: '출근', from: { name: '시청', lat: 37.5663, lng: 126.9779 }, to: { name: '강남', lat: 37.4979, lng: 127.0276 } }),
@@ -61,9 +61,33 @@ test('회원: 위치 동의 상태 · 기록 줄', () => {
   assert.equal(consentText(null), '없음'); assert.equal(consentText(undefined), '없음');
   const member = { id: 7, name: '김슝', createdAt: AT, provider: 'kakao', tickets: 0, lastLogin: null, sessions: 0,
     avatar: null, identities: [], ticketList: [], log: [], locationConsent: 'withdrawn' };
-  assert.deepEqual(facts(member).at(-1), ['위치 동의', '철회']);
+  assert.deepEqual(facts(member).at(-2), ['위치 동의', '철회']);
   assert.deepEqual(consentRow({ action: 'agree', at: AT, termsVersion: '2026-12-01', source: 'web', recordedAt: AT + 60 }),
     ['27. 01. 15. 17:00', '동의', '2026-12-01', '웹', '27. 01. 15. 17:01']);
   assert.deepEqual(consentRow({ action: 'withdraw', at: AT, termsVersion: null, source: 'app', recordedAt: AT }),
     ['27. 01. 15. 17:00', '철회', '–', '앱', '27. 01. 15. 17:00']);
+});
+
+test('회원: 개발자 상태 · 조치 칸', () => {
+  const member = { id: 7, name: '김슝', createdAt: AT, provider: 'kakao', tickets: 0, lastLogin: null, sessions: 0,
+    avatar: null, identities: [], ticketList: [], log: [] };
+  // 서버 배포 전(칸 없음)은 꺼짐 · 지정 단추
+  assert.equal(developerText(member), '꺼짐');
+  assert.deepEqual(developerAct(member), { locked: false, turnOn: true, text: '개발자 기능(타고 가기 시험 기록 · 앱 개발자 모드)이 켜져요.', label: '개발자 지정 이유', button: '개발자로 지정' });
+  assert.deepEqual(developerAct(null), developerAct(member));
+  const off = { ...member, developer: false, developerSource: null };
+  assert.equal(developerText(off), '꺼짐'); assert.equal(developerAct(off).turnOn, true);
+  // 관리 화면 지정: 켜짐 · 해제 단추
+  const admin = { ...member, developer: true, developerSource: 'admin' };
+  assert.equal(developerText(admin), '켜짐');
+  assert.deepEqual(facts(admin).at(-1), ['개발자', '켜짐']);
+  assert.deepEqual(developerAct(admin), { locked: false, turnOn: false, text: '개발자 기능이 꺼져요. 지금까지 남긴 타고 가기 시험 기록은 그대로예요.', label: '개발자 해제 이유', button: '해제' });
+  // 서버 설정: 단추 없이 안내
+  const config = { ...member, developer: true, developerSource: 'config' };
+  assert.equal(developerText(config), '설정으로 지정');
+  assert.equal(developerAct(config).locked, true); assert.equal(developerAct(config).button, '');
+  assert.match(developerAct(config).text, /서버 설정에서 빼 주세요/);
+  // 관리 기록 이름
+  assert.equal(actionName('developer_on'), '개발자 지정'); assert.equal(actionName('developer_off'), '개발자 해제');
+  assert.deepEqual(logLine({ at: AT, action: 'developer_on', reason: '시험' }), ['27. 01. 15. 17:00 · ', '개발자 지정', ' · 시험']);
 });
