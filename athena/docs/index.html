@@ -142,6 +142,7 @@
 <div class="wrap doc-wrap">
   <nav class="doc-toc" aria-label="Docs">
     <div class="doc-toc-in">
+        <a href="#quickstart" data-t="doc.n.quick">Quick start</a>
         <a href="#before" data-t="doc.n.before">Before you install</a>
         <a href="#install" data-t="doc.n.install">Install and open</a>
         <a href="#pack" data-t="doc.pk.label">What a pack is</a>
@@ -159,6 +160,30 @@
   </nav>
   <div class="doc-body">
 <span id="start"></span>
+<section class="doc-sec" id="quickstart">
+  <p class="doc-label" data-t="doc.n.quick">Quick start</p>
+  <h2 data-t="doc.q.h">Start in three steps.</h2>
+  <p class="doc-p" data-t="doc.q.p">New to Athena? These three steps are enough to begin. The sections below explain each part in more detail.</p>
+  <ol class="h3-steps-list">
+    <li data-t="doc.q1"><b>Install.</b> Download Athena Studio from the <a href="/download/">Download page</a> and drag it into Applications. Sign in to Claude Code or Codex with your own account, and to GitHub with <code>gh auth login</code>.</li>
+    <li data-t="doc.q2"><b>Pick your repository folders.</b> Click Create a new pack on the start screen. Athena finds the repositories on your Mac and lists them. Tick the ones you work on and confirm. It only reads your code. <a href="#setup">More on first setup</a></li>
+    <li data-t="doc.q3"><b>Ask in plain words.</b> When setup reports back, type what you want in the athena workspace. For example:</li>
+  </ol>
+  <ul class="doc-ul">
+    <li data-t="doc.q.ex1">“Show me the status” — each repository's branch and changes.</li>
+    <li data-t="doc.q.ex2">“Change the Sign up button on the web login page to say Get started” — a small change in one repository.</li>
+    <li data-t="doc.q.ex3">“Add a saved-cart reminder on web, and paginate order history in api” — one request that spans two repositories.</li>
+  </ul>
+  <p class="doc-p" data-t="doc.q.after">For real work, Athena writes a plan and hands it to the agent for that repository. When an agent needs a decision, the question waits for you in Work at the top right. <a href="#workflow">See a whole task</a></p>
+  <h3 class="doc-h3" data-t="doc.q.words.h">Words you'll see</h3>
+  <dl class="doc-dl">
+      <div><dt data-t="doc.q.w1t">Pack</dt><dd data-t="doc.q.w1">The set of repositories, agents and rules for one company or project. Your code stays in its own folders.</dd></div>
+      <div><dt data-t="doc.q.w2t">athena workspace</dt><dd data-t="doc.q.w2">Where Athena, the team lead, runs. You make your requests here.</dd></div>
+      <div><dt data-t="doc.q.w3t">Pane</dt><dd data-t="doc.q.w3">One terminal area in the middle of the window. Each agent works in its own pane.</dd></div>
+      <div><dt data-t="doc.q.w4t">Plan</dt><dd data-t="doc.q.w4">A short document Athena writes for each repository before the work starts. The agent follows it, and you can open it in the side browser or from the pane's details.</dd></div>
+  </dl>
+</section>
+
 <section class="doc-sec" id="before">
   <p class="doc-label" data-t="doc.n.before">Before you install</p>
   <h2 data-t="doc.b.h">Check these first.</h2>
@@ -209,6 +234,8 @@
     <div><b data-t="doc.pk.share.h">Share it with your team</b><span data-t="doc.pk.share.p">Export the pack and teammates import it from an archive, a folder or a git repository. Where the repositories sit on your Mac isn't included.</span></div>
     <div><b data-t="doc.pk.many.h">Several packs</b><span data-t="doc.pk.many.p">Each pack has its own Athena folder and Worklist, so several can be open at once. Agents in one pack keep working while you open another, and packs don't mix.</span></div>
   </div>
+  <h3 class="doc-h3" data-t="doc.pk.ex.h">What an export leaves out</h3>
+  <p class="doc-p" data-t="doc.pk.ex.p">Pack only leaves out your plans and issues. Pack + my work history adds them, along with uncommitted changes in your worktrees. Both leave out files that can hold secrets, judged by file name: <code>.env</code> files (<code>.env.example</code>, <code>.env.sample</code> and <code>.env.template</code> are kept), <code>.npmrc</code>, <code>.netrc</code>, <code>.pypirc</code>, SSH keys (<code>id_rsa</code>, <code>id_ed25519</code>) and <code>.pem</code>, <code>.key</code>, <code>.p12</code> and <code>.pfx</code> files. A key saved in a file with any other name isn't recognized.</p>
   <p class="doc-note" data-t="doc.pk.note">Switch, create, import or export from the pack name at the left of the tab bar (⌘⇧P).</p>
 </section>
 
@@ -392,6 +419,7 @@
       <div><dt data-t="doc.su.st2q">Agents don't open in a pane</dt><dd data-t="doc.su.st2a">Start claude or codex inside an Athena Studio window, in the athena workspace. In a regular terminal, Athena only tells you what to run.</dd></div>
       <div><dt data-t="doc.su.st3q">A check shows ❌ or skipped</dt><dd data-t="doc.su.st3a">Setup doesn't count it as passed and lists it for you to check, for example when dependencies aren't installed yet. Athena asks before installing.</dd></div>
       <div><dt data-t="doc.su.st4q">A Node version warning</dt><dd data-t="doc.su.st4a">Run <code>nvm use</code> in that repository's folder.</dd></div>
+      <div><dt data-t="doc.su.st5q">You want to stop and throw the new pack away</dt><dd data-t="doc.su.st5a">Switch the window to another pack, then right-click the new pack's icon in the pack strip at the far left and choose Delete Pack…. With no other pack, run <code>bin/athena pack discard &lt;id&gt;</code> in the main Athena folder, <code>~/.athena-studio/core</code>. The id is the new pack's Athena folder name, starting with <code>new-</code>. Your repository folders aren't touched.</dd></div>
   </dl>
   <p class="doc-note" data-t="doc.su.imp">Have a pack from your team? Use File → Import Pack… and pick an archive, a pack folder or a git repository.</p>
 </section>

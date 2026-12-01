@@ -142,6 +142,7 @@
 <div class="wrap doc-wrap">
   <nav class="doc-toc" aria-label="Docs">
     <div class="doc-toc-in">
+        <a href="#quickstart" data-t="doc.n.quick">クイックスタート</a>
         <a href="#before" data-t="doc.n.before">インストールの前に</a>
         <a href="#install" data-t="doc.n.install">インストールして開く</a>
         <a href="#pack" data-t="doc.pk.label">パックとは</a>
@@ -159,6 +160,30 @@
   </nav>
   <div class="doc-body">
 <span id="start"></span>
+<section class="doc-sec" id="quickstart">
+  <p class="doc-label" data-t="doc.n.quick">クイックスタート</p>
+  <h2 data-t="doc.q.h">3 ステップで始める</h2>
+  <p class="doc-p" data-t="doc.q.p">Athena は初めてですか？この 3 ステップで始められます。各部分の詳しい説明は下の節にあります。</p>
+  <ol class="h3-steps-list">
+    <li data-t="doc.q1"><b>インストールします。</b><a href="/ja/download/">ダウンロードページ</a>から Athena Studio を入手し、アプリケーションフォルダへドラッグします。Claude Code か Codex に自分のアカウントでサインインし、GitHub には <code>gh auth login</code> でサインインします。</li>
+    <li data-t="doc.q2"><b>リポジトリのフォルダを選びます。</b>スタート画面で「新しいパックを作成」をクリックします。Athena が Mac 上のリポジトリを見つけて一覧にします。作業するリポジトリにチェックを入れて確定します。コードは読むだけです。<a href="#setup">初回セットアップの詳細</a></li>
+    <li data-t="doc.q3"><b>普段の言葉で頼みます。</b>セットアップの報告が届いたら、athena ワークスペースにしたいことを書きます。たとえば:</li>
+  </ol>
+  <ul class="doc-ul">
+    <li data-t="doc.q.ex1">「状況を教えて」— リポジトリごとのブランチと変更状況が表示されます。</li>
+    <li data-t="doc.q.ex2">「Web のログイン画面の会員登録ボタンの文言を『はじめる』に変えて」— 1 つのリポジトリでの小さな修正です。</li>
+    <li data-t="doc.q.ex3">「Web にカートのリマインダーを追加して、api の注文履歴にページ分けを入れて」— 2 つのリポジトリにまたがる 1 つの依頼です。</li>
+  </ul>
+  <p class="doc-p" data-t="doc.q.after">実際の作業なら、Athena が計画書を書き、そのリポジトリのエージェントに渡します。エージェントが決めてほしいことがあると、右上の「作業」で質問が待っています。<a href="#workflow">作業 1 件の流れを見る</a></p>
+  <h3 class="doc-h3" data-t="doc.q.words.h">よく出てくる言葉</h3>
+  <dl class="doc-dl">
+      <div><dt data-t="doc.q.w1t">パック</dt><dd data-t="doc.q.w1">1 つの会社やプロジェクトのリポジトリ・エージェント・ルールをまとめたものです。コードは元のフォルダにそのまま残ります。</dd></div>
+      <div><dt data-t="doc.q.w2t">athena ワークスペース</dt><dd data-t="doc.q.w2">チームリードである Athena が動く場所です。依頼はここでします。</dd></div>
+      <div><dt data-t="doc.q.w3t">pane</dt><dd data-t="doc.q.w3">ウィンドウ中央にあるターミナルの区画 1 つです。エージェントはそれぞれ自分の pane で作業します。</dd></div>
+      <div><dt data-t="doc.q.w4t">計画書</dt><dd data-t="doc.q.w4">作業を始める前に Athena がリポジトリごとに書く短い文書です。エージェントはこれに沿って作業し、サイドブラウザや pane の詳細から開けます。</dd></div>
+  </dl>
+</section>
+
 <section class="doc-sec" id="before">
   <p class="doc-label" data-t="doc.n.before">インストールの前に</p>
   <h2 data-t="doc.b.h">まず確認してください。</h2>
@@ -209,6 +234,8 @@
     <div><b data-t="doc.pk.share.h">チームと共有</b><span data-t="doc.pk.share.p">パックを書き出すと、チームメンバーはアーカイブ・フォルダ・git リポジトリから取り込めます。あなたの Mac 上のリポジトリの場所は含まれません。</span></div>
     <div><b data-t="doc.pk.many.h">複数のパック</b><span data-t="doc.pk.many.p">パックごとに Athena フォルダと作業リストが別にあるので、複数のパックを同時に開けます。別のパックを開いている間も、このパックのエージェントは作業を続け、パック同士は混ざりません。</span></div>
   </div>
+  <h3 class="doc-h3" data-t="doc.pk.ex.h">書き出しで除かれるもの</h3>
+  <p class="doc-p" data-t="doc.pk.ex.p">「パックだけ」は計画書とイシューを含みません。「パック + 自分の作業記録」はそれらに加え、ワークツリーの未コミットの変更も含みます。どちらも、秘密情報が入りうるファイルをファイル名で判断して除きます: <code>.env</code> ファイル(<code>.env.example</code>、 <code>.env.sample</code>、 <code>.env.template</code> は含まれます)、 <code>.npmrc</code>、 <code>.netrc</code>、 <code>.pypirc</code>、SSH キー(<code>id_rsa</code>、 <code>id_ed25519</code>)、 <code>.pem</code>、 <code>.key</code>、 <code>.p12</code>、 <code>.pfx</code> ファイル。ほかの名前のファイルに保存したキーは見分けられません。</p>
   <p class="doc-note" data-t="doc.pk.note">切り替え・作成・取り込み・書き出しは、タブバー左のパック名(⌘⇧P)から行います。</p>
 </section>
 
@@ -392,6 +419,7 @@
       <div><dt data-t="doc.su.st2q">エージェントが pane に開かない</dt><dd data-t="doc.su.st2a">Athena Studio のウィンドウ内、athena ワークスペースで claude か codex を起動したか確認します。普通のターミナルでは、何を実行するかの案内だけになります。</dd></div>
       <div><dt data-t="doc.su.st3q">チェックが ❌ またはスキップになる</dt><dd data-t="doc.su.st3a">最初の設定ではこれを合格とみなさず「要確認」として残します。依存関係をまだインストールしていない場合などです。インストールは Athena が先に確認します。</dd></div>
       <div><dt data-t="doc.su.st4q">Node のバージョン警告が出る</dt><dd data-t="doc.su.st4a">そのリポジトリのフォルダで <code>nvm use</code> を実行します。</dd></div>
+      <div><dt data-t="doc.su.st5q">やめて新しいパックを捨てたい</dt><dd data-t="doc.su.st5a">ウィンドウを別のパックに切り替えてから、ウィンドウ左端のパック列で新しいパックのアイコンを右クリックし、「パックを削除…」を選びます。ほかにパックがなければ、メインの Athena フォルダ(<code>~/.athena-studio/core</code>)で <code>bin/athena pack discard &lt;id&gt;</code> を実行します。id は新しいパックの Athena フォルダ名で、<code>new-</code> で始まります。リポジトリのフォルダには触れません。</dd></div>
   </dl>
   <p class="doc-note" data-t="doc.su.imp">チームから受け取ったパックがあれば、[ファイル → パックを取り込む…] でアーカイブ・パックフォルダ・git リポジトリを選びます。</p>
 </section>
