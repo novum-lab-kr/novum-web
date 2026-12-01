@@ -21,6 +21,18 @@ var CHARACTERS = {
 	drone: "저그 드론",
 	probe: "프로토스 프로브"
 };
+var CONSENT_STATES = {
+	agreed: "동의",
+	withdrawn: "철회"
+};
+var CONSENT_ACTIONS = {
+	agree: "동의",
+	withdraw: "철회"
+};
+var CONSENT_SOURCES = {
+	web: "웹",
+	app: "앱"
+};
 var WITHDRAW_REASONS = {
 	self: "본인 탈퇴",
 	kakao_unlink: "카카오 연결 해제",
@@ -39,6 +51,7 @@ var DAYS = [
 var provider = (name) => name && PROVIDERS[name] || name || "–";
 var actionName = (action) => ACTIONS[action] || action;
 var withdrawName = (reason) => WITHDRAW_REASONS[reason] || reason;
+var consentText = (state) => state && CONSENT_STATES[state] || state || "없음";
 function avatarText(avatar) {
 	if (avatar?.type === "photo") return "올린 사진";
 	if (avatar?.type === "character") return `캐릭터 · ${avatar.id && CHARACTERS[avatar.id] || avatar.id}`;
@@ -107,7 +120,8 @@ function facts(member) {
 		["최근 로그인", when(member.lastLogin)],
 		["로그인 중인 기기", `${member.sessions}대`],
 		["승차권", `${member.tickets}장`],
-		["프로필", avatarText(member.avatar)]
+		["프로필", avatarText(member.avatar)],
+		["위치 동의", consentText(member.locationConsent)]
 	];
 }
 var ticketRow = (ticket) => [
@@ -122,9 +136,16 @@ var placeRow = (place) => [
 	`${place.from.name} (${place.from.lat}, ${place.from.lng})`,
 	`${place.to.name} (${place.to.lat}, ${place.to.lng})`
 ];
+var consentRow = (item) => [
+	when(item.at),
+	CONSENT_ACTIONS[item.action] || item.action,
+	item.termsVersion || "–",
+	CONSENT_SOURCES[item.source] || item.source,
+	when(item.recordedAt)
+];
 var logLine = (item) => [
 	`${when(item.at)} · `,
 	actionName(item.action),
 	item.reason ? ` · ${item.reason}` : ""
 ];
-export { actionName, avatarText, chartBars, dayText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName };
+export { actionName, avatarText, chartBars, consentRow, consentText, dayText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName };

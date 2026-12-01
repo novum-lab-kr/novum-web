@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   provider, avatarText, actionName, withdrawName, when, dayText, chartBars, kindLines, pageInfo, facts, ticketRow, placeRow, logLine,
+  consentText, consentRow,
 } from '../src/members_data.mts';
 
 // 관리 화면 '회원'의 셈(admin/members.tsx 가 그린다) — 옛 인라인 스크립트와 같은 글자
@@ -45,11 +46,24 @@ test('회원: 상세 칸 · 승차권 · 장소 · 관리 기록', () => {
   const member = { id: 7, name: '김슝', createdAt: AT, provider: 'kakao', tickets: 2, lastLogin: null, sessions: 1,
     avatar: null, identities: [{ provider: 'kakao', createdAt: AT }, { provider: 'google', createdAt: AT }], ticketList: [], log: [] };
   assert.deepEqual(facts(member), [['회원번호', 7], ['닉네임', '김슝'], ['가입', '27. 01. 15. 17:00'], ['로그인 방법', '카카오 · 구글'],
-    ['최근 로그인', '–'], ['로그인 중인 기기', '1대'], ['승차권', '2장'], ['프로필', '기본 캐릭터']]);
+    ['최근 로그인', '–'], ['로그인 중인 기기', '1대'], ['승차권', '2장'], ['프로필', '기본 캐릭터'], ['위치 동의', '없음']]);
   assert.equal(facts({ ...member, identities: [] })[3]?.[1], '–');
   assert.deepEqual(ticketRow({ id: 1, name: '출근', depart: '08:10', days: [1, 2], hasRoute: true, createdAt: AT, updatedAt: AT }), ['출근', '08:10', '월 화', '있음', '27. 01. 15.']);
   assert.deepEqual(placeRow({ id: 1, name: '출근', from: { name: '시청', lat: 37.5663, lng: 126.9779 }, to: { name: '강남', lat: 37.4979, lng: 127.0276 } }),
     ['출근', '시청 (37.5663, 126.9779)', '강남 (37.4979, 127.0276)']);
   assert.deepEqual(logLine({ at: AT, action: 'logout', reason: '분실' }), ['27. 01. 15. 17:00 · ', '강제 로그아웃', ' · 분실']);
   assert.deepEqual(logLine({ at: AT, action: 'avatar_view', reason: null }), ['27. 01. 15. 17:00 · ', '사진 보기', '']);
+});
+
+test('회원: 위치 동의 상태 · 기록 줄', () => {
+  assert.equal(consentText('agreed'), '동의'); assert.equal(consentText('withdrawn'), '철회');
+  // 기록 없음 · 서버 배포 전(칸 없음)은 '없음'
+  assert.equal(consentText(null), '없음'); assert.equal(consentText(undefined), '없음');
+  const member = { id: 7, name: '김슝', createdAt: AT, provider: 'kakao', tickets: 0, lastLogin: null, sessions: 0,
+    avatar: null, identities: [], ticketList: [], log: [], locationConsent: 'withdrawn' };
+  assert.deepEqual(facts(member).at(-1), ['위치 동의', '철회']);
+  assert.deepEqual(consentRow({ action: 'agree', at: AT, termsVersion: '2026-12-01', source: 'web', recordedAt: AT + 60 }),
+    ['27. 01. 15. 17:00', '동의', '2026-12-01', '웹', '27. 01. 15. 17:01']);
+  assert.deepEqual(consentRow({ action: 'withdraw', at: AT, termsVersion: null, source: 'app', recordedAt: AT }),
+    ['27. 01. 15. 17:00', '철회', '–', '앱', '27. 01. 15. 17:00']);
 });

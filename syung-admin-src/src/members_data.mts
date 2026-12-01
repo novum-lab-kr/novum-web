@@ -1,5 +1,6 @@
 // 관리 화면 '회원'의 셈(그리기는 admin/members.tsx): 응답 모양 · 이름표 · 시각 글자 · 막대 그래프 · 표 줄.
 // 응답은 server/services/admin.py(stats · members · member · places · logout · clear_avatar · reset_name · delete) — 이 파일이 읽는 칸.
+// 위치 동의 칸(locationConsent · locationConsentLog)은 server/services/location_consent.py — 그 서버가 배포되기 전 응답에는 없어서 선택 칸으로 받는다.
 // 글자는 옛 인라인 스크립트(admin/members.html)가 만들던 것과 같다.
 
 export interface DayCount { day:string; count:number }
@@ -9,13 +10,20 @@ export interface MemberStats {
   total:number; today:number; week:number; month:number; providers:ProviderCount[]; daily:DayCount[];
   withdraw:{ total:number; today:number; week:number; month:number; reasons:ReasonCount[]; daily:DayCount[] };
 }
-export interface MemberRow { id:number; name:string; createdAt:number; provider:string | null; tickets:number; lastLogin:number | null; sessions:number }
+export type ConsentState = 'agreed' | 'withdrawn';
+export interface MemberRow {
+  id:number; name:string; createdAt:number; provider:string | null; tickets:number; lastLogin:number | null; sessions:number;
+  locationConsent?:ConsentState | null;   // 위치 동의 지금 상태(마지막 기록) · 기록 없으면 null
+}
 export interface MemberPage { total:number; page:number; pageSize:number; members:MemberRow[] }
 export interface Avatar { type:'photo' | 'character'; id?:string }
 export interface Ticket { id:number; name:string; depart:string; days:number[]; hasRoute:boolean; createdAt:number; updatedAt:number }
 export interface LogItem { at:number; action:string; reason:string | null }
+// 위치 동의 기록 한 줄(최근 것 먼저): at 은 기기에서 동의 · 철회한 때 · recordedAt 은 서버가 받은 때(둘 다 유닉스 초)
+export interface ConsentItem { action:string; at:number; termsVersion:string | null; source:string; recordedAt:number }
 export interface MemberDetail extends MemberRow {
   avatar:Avatar | null; identities:{ provider:string; createdAt:number }[]; ticketList:Ticket[]; log:LogItem[];
+  locationConsentLog?:ConsentItem[];
 }
 export interface Spot { name:string; lat:number; lng:number }
 export interface Place { id:number; name:string; from:Spot; to:Spot }
@@ -24,12 +32,17 @@ const PROVIDERS:Record<string, string> = { kakao: '카카오', google: '구글',
 const ACTIONS:Record<string, string> = { places: '장소 보기', logout: '강제 로그아웃', delete: '탈퇴 처리', avatar: '사진 내리기', avatar_view: '사진 보기', name: '닉네임 초기화' };
 const CHARACTERS:Record<string, string> = { sprout: '새싹 볼빵 후디', builder: '꼬마 건설 반장', seonbi: '갓 쓴 꼬마 선비', visitor: '두근두근 나들이',
   scv: '테란 SCV', drone: '저그 드론', probe: '프로토스 프로브' };
+const CONSENT_STATES:Record<string, string> = { agreed: '동의', withdrawn: '철회' };
+const CONSENT_ACTIONS:Record<string, string> = { agree: '동의', withdraw: '철회' };
+const CONSENT_SOURCES:Record<string, string> = { web: '웹', app: '앱' };
 const WITHDRAW_REASONS:Record<string, string> = { self: '본인 탈퇴', kakao_unlink: '카카오 연결 해제', admin: '관리자 탈퇴 처리' };
 const DAYS = ['', '월', '화', '수', '목', '금', '토', '일'];
 
 export const provider = (name:string | null | undefined):string => (name && PROVIDERS[name]) || name || '–';
 export const actionName = (action:string):string => ACTIONS[action] || action;
 export const withdrawName = (reason:string):string => WITHDRAW_REASONS[reason] || reason;
+// 위치 동의 상태 → '동의' · '철회' · 기록 없음(칸이 없는 옛 응답 포함)이면 '없음'
+export const consentText = (state:string | null | undefined):string => (state && CONSENT_STATES[state]) || state || '없음';
 
 export function avatarText(avatar:Avatar | null | undefined):string {
   if (avatar?.type === 'photo') return '올린 사진';
@@ -84,7 +97,7 @@ export function facts(member:MemberDetail):[string, string | number][] {
   return [['회원번호', member.id], ['닉네임', member.name], ['가입', when(member.createdAt)],
     ['로그인 방법', member.identities.map(item => provider(item.provider)).join(' · ') || '–'],
     ['최근 로그인', when(member.lastLogin)], ['로그인 중인 기기', `${member.sessions}대`], ['승차권', `${member.tickets}장`],
-    ['프로필', avatarText(member.avatar)]];
+    ['프로필', avatarText(member.avatar)], ['위치 동의', consentText(member.locationConsent)]];
 }
 
 // 승차권 한 줄: 이름 · 출발 시각 · 타는 날 · 고른 경로 · 만든 날
@@ -94,6 +107,10 @@ export const ticketRow = (ticket:Ticket):string[] =>
 // 장소 한 줄: 승차권 · 출발지 · 도착지(이름 (위도, 경도))
 export const placeRow = (place:Place):string[] =>
   [place.name, `${place.from.name} (${place.from.lat}, ${place.from.lng})`, `${place.to.name} (${place.to.lat}, ${place.to.lng})`];
+
+// 위치 동의 기록 한 줄: 시각 · 동의/철회 · 약관 버전 · 보낸 곳 · 서버가 받은 때
+export const consentRow = (item:ConsentItem):string[] =>
+  [when(item.at), CONSENT_ACTIONS[item.action] || item.action, item.termsVersion || '–', CONSENT_SOURCES[item.source] || item.source, when(item.recordedAt)];
 
 // 관리 기록 한 줄: '시각 · ' + 굵은 조치 이름 + ' · 이유'(없으면 빈 글자)
 export const logLine = (item:LogItem):[string, string, string] =>

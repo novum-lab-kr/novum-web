@@ -6,7 +6,7 @@
 import { createRef, render } from 'preact';
 import type { TargetedEvent } from 'preact';
 import {
-  chartBars, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName,
+  chartBars, consentRow, consentText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName,
 } from './members_data.mts';
 import type { DayCount, MemberDetail, MemberPage, MemberStats, Place } from './members_data.mts';
 
@@ -185,11 +185,12 @@ function Message({ action }:{ action:Action }) {
 function MemberList() {
   const { rows } = view;
   if (!rows) return null;
-  if ('error' in rows) return <tr><td colSpan={7}>{rows.error}</td></tr>;
-  if (!rows.members.length) return <tr><td colSpan={7}>{rows.empty}</td></tr>;
+  if ('error' in rows) return <tr><td colSpan={8}>{rows.error}</td></tr>;
+  if (!rows.members.length) return <tr><td colSpan={8}>{rows.empty}</td></tr>;
   return <>{rows.members.map(member => <tr tabIndex={0} data-id={member.id} class={member.id === view.on ? 'on' : undefined}>
     <td class="n">{member.id}</td><td>{member.name}</td><td>{provider(member.provider)}</td><td>{when(member.createdAt, false)}</td>
     <td class="n">{member.tickets}</td><td>{when(member.lastLogin)}</td><td class="n">{member.sessions}</td>
+    <td>{consentText(member.locationConsent)}</td>
   </tr>)}</>;
 }
 
@@ -219,6 +220,14 @@ function Detail() {
     <div class="tw" id="placeTable" hidden={!view.places}><table>
       <thead><tr><th>승차권</th><th>출발지</th><th>도착지</th></tr></thead>
       <tbody id="dPlaces">{view.places?.map(place => <tr>{placeRow(place).map(text => <td>{text}</td>)}</tr>)}</tbody>
+    </table></div>
+
+    <h3>위치 동의 기록</h3>
+    <div class="tw"><table>
+      <thead><tr><th>시각</th><th>동의 · 철회</th><th>약관 버전</th><th>보낸 곳</th><th>서버가 받은 때</th></tr></thead>
+      <tbody id="dConsents">{member && (member.locationConsentLog?.length
+        ? member.locationConsentLog.map(item => <tr>{consentRow(item).map(text => <td>{text}</td>)}</tr>)
+        : <tr><td colSpan={5}>기록이 없어요</td></tr>)}</tbody>
     </table></div>
 
     <h3>조치</h3>
@@ -277,7 +286,7 @@ function MembersPage() {
         <button class="btn" type="submit">찾기</button>
       </form>
       <div class="tw"><table>
-        <thead><tr><th class="n">번호</th><th>닉네임</th><th>로그인 방법</th><th>가입</th><th class="n">승차권</th><th>최근 로그인</th><th class="n">로그인 기기</th></tr></thead>
+        <thead><tr><th class="n">번호</th><th>닉네임</th><th>로그인 방법</th><th>가입</th><th class="n">승차권</th><th>최근 로그인</th><th class="n">로그인 기기</th><th>위치 동의</th></tr></thead>
         <tbody class="pick" id="list" onClick={event => pickRow(event.target)} onKeyDown={event => { if (event.key === 'Enter') pickRow(event.target) }}><MemberList /></tbody>
       </table></div>
       <div class="pager"><span id="pageText">{view.pager.text}</span>

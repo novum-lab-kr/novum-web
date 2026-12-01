@@ -1,5 +1,5 @@
 import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
-import { chartBars, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName } from "./members_data.mjs";
+import { chartBars, consentRow, consentText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName } from "./members_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/members.tsx
 var ACTIONS = [
@@ -363,11 +363,11 @@ function MemberList() {
 	const { rows } = view;
 	if (!rows) return null;
 	if ("error" in rows) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 7,
+		colSpan: 8,
 		children: rows.error
 	}) });
 	if (!rows.members.length) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 7,
+		colSpan: 8,
 		children: rows.empty
 	}) });
 	return /* @__PURE__ */ a(M, { children: rows.members.map((member) => /* @__PURE__ */ a("tr", {
@@ -390,7 +390,8 @@ function MemberList() {
 			/* @__PURE__ */ a("td", {
 				class: "n",
 				children: member.sessions
-			})
+			}),
+			/* @__PURE__ */ a("td", { children: consentText(member.locationConsent) })
 		]
 	})) });
 }
@@ -484,6 +485,23 @@ function Detail() {
 				] }) }), /* @__PURE__ */ a("tbody", {
 					id: "dPlaces",
 					children: view.places?.map((place) => /* @__PURE__ */ a("tr", { children: placeRow(place).map((text) => /* @__PURE__ */ a("td", { children: text })) }))
+				})] })
+			}),
+			/* @__PURE__ */ a("h3", { children: "위치 동의 기록" }),
+			/* @__PURE__ */ a("div", {
+				class: "tw",
+				children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
+					/* @__PURE__ */ a("th", { children: "시각" }),
+					/* @__PURE__ */ a("th", { children: "동의 · 철회" }),
+					/* @__PURE__ */ a("th", { children: "약관 버전" }),
+					/* @__PURE__ */ a("th", { children: "보낸 곳" }),
+					/* @__PURE__ */ a("th", { children: "서버가 받은 때" })
+				] }) }), /* @__PURE__ */ a("tbody", {
+					id: "dConsents",
+					children: member && (member.locationConsentLog?.length ? member.locationConsentLog.map((item) => /* @__PURE__ */ a("tr", { children: consentRow(item).map((text) => /* @__PURE__ */ a("td", { children: text })) })) : /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
+						colSpan: 5,
+						children: "기록이 없어요"
+					}) }))
 				})] })
 			}),
 			/* @__PURE__ */ a("h3", { children: "조치" }),
@@ -681,7 +699,8 @@ function MembersPage() {
 						/* @__PURE__ */ a("th", {
 							class: "n",
 							children: "로그인 기기"
-						})
+						}),
+						/* @__PURE__ */ a("th", { children: "위치 동의" })
 					] }) }), /* @__PURE__ */ a("tbody", {
 						class: "pick",
 						id: "list",
