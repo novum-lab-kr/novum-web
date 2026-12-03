@@ -4,13 +4,14 @@
 export interface Station { id:number; name:string; lat:number; lon:number }
 export interface Tap { kind:string; t:number; station?:string | null }
 export interface SensorEvent { kind:string; t:number }
-export interface Judge { t:number; state:string | null }
+// 판정 사건 그때의 탈 것 · 역(있을 때만 — syung recent() · 옛 기록은 없음)
+export interface Judge { t:number; state:string | null; mode?:string; line?:string; routeName?:string; station?:string; vehicle?:string; train?:string; note?:string }   // note: 기다리는 단계 판정의 근거 한 줄(300자 안 · 있을 때만)
 export interface Answer { t:number; answer:string | null }
-// 지도 타고 가기 탑승(source "map")에만 source · device(익명 기기 id, 개발자 회원 기록이면 null) · judges · answers 가 붙는다(2026-11-26 syung PR #177)
+// 지도 타고 가기 탑승(source "map")에만 source · origin · dest · device(익명 기기 id, 개발자 회원 기록이면 null) · judges · answers 가 붙는다(2026-11-26 syung PR #177)
 export interface RideSummary {
   ride:string; mode:string; line:string | null; from:number; to:number; stops:number; gps:number; taps:Tap[];
   sensor?:SensorEvent[]; series?:[number, number][];
-  source?:string; device?:string | null; judges?:Judge[]; answers?:Answer[];
+  source?:string; device?:string | null; judges?:Judge[]; answers?:Answer[]; origin?:string; dest?:string;   // origin · dest: 찾은 길의 출발 · 도착 이름(옛 기록은 없음)
 }
 export interface Shot { at:number; type:string; bytes:number; note:string | null }
 export interface Recent { day?:string; days?:string[]; rides?:RideSummary[]; shots?:Shot[] }
@@ -135,12 +136,85 @@ export const mapRides = (rides:RideSummary[]):RideSummary[] => rides.filter(ride
 // 기기 id 는 앞 6자만 보인다
 export const deviceLabel = (device:string | null | undefined):string => device ? `기기 ${device.slice(0, 6)}` : '회원 기록';
 const ANSWER_LABELS:Record<string, string> = { rode: '탔음', not_rode: '안 탔음' };   // 지도 웹 ride_card 의 정답 단추 글자
-// 판정 흐름 · 정답을 시각 차례로 한 표에 → [시각, 판정 | 정답, 값]. 칸이 없는 옛 기록은 빈 표
-export function alongRows(ride:RideSummary):string[][] {
-  const rows = [
-    ...(ride.judges || []).map(judge => ({ t: judge.t, kind: '판정', text: judge.state || '—' })),
-    ...(ride.answers || []).map(answer => ({ t: answer.t, kind: '정답', text: (answer.answer && ANSWER_LABELS[answer.answer]) || answer.answer || '—' })),
+// 판정 글자 → 쉬운 뜻. 글자 모양은 syung web/ui/ride_along.mts judgeState(): `<단계>[:속사정]@<구간 번호>` · done · none
+// 구간 번호는 0부터라 화면엔 +1. 모르는 글자는 null(표에 원래 글자 그대로)
+const JUDGE_STEPS:Record<string, string> = { walk: '걷는 중', wait: '타는 곳에서 기다림', ride: '타는 중' };
+const JUDGE_DETAILS:Record<string, string> = { missed: '차를 놓침(다음 차 기다림)', back: '탄 줄 알았다가 아님' };
+type JudgeStep = 'walk' | 'wait' | 'ride';
+interface JudgeParts { step:JudgeStep | 'done' | 'none'; detail?:'missed' | 'back'; leg?:number }
+function judgeParts(state:string | null):JudgeParts | null {
+  if (state === 'done' || state === 'none') return { step: state };
+  const match = /^(walk|wait|ride)(?::(missed|back))?@(\d+)$/.exec(state || '');
+  if (!match) return null;
+  const [, stepName = 'walk', detail, leg = '0'] = match;
+  return { step: stepName as JudgeStep, detail: detail as JudgeParts['detail'], leg: Number(leg) };
+}
+const legLabel = (leg:number):string => `${leg + 1}번째 구간`;
+// 판정 뜻(구간 번호 뺀 것): 「타는 곳에서 기다림 · 차를 놓침(다음 차 기다림)」 · 「도착」 · 「길 없음」
+function stepText(parts:JudgeParts):string {
+  if (parts.step === 'done') return '도착';
+  if (parts.step === 'none') return '길 없음';
+  return [JUDGE_STEPS[parts.step], parts.detail && JUDGE_DETAILS[parts.detail]].filter(Boolean).join(' · ');
+}
+export function judgeLabel(state:string | null):string | null {
+  const parts = judgeParts(state);
+  if (!parts) return null;
+  return parts.leg === undefined ? stepText(parts) : `${stepText(parts)} · ${legLabel(parts.leg)}`;
+}
+// 타고 가기 제목: 찾은 길 「출발 → 도착」, 칸이 없는 옛 기록은 옛 제목(「버스 240」)
+export const alongTitle = (ride:RideSummary):string => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
+// 놓친 순간: note 끝이 「판정 missed」(syung web/lib/ride-along.mts waitNote() — outcome board | missed).
+// 놓친 뒤 다음 차를 지켜볼 때도 state 는 wait:missed 라 state 만으로는 못 가른다
+const missedMoment = (judge:Judge):boolean => /판정 missed$/.test(judge.note || '');
+// 차량 번호: 놓친 순간 「놓친 차 N」 · 기다림(wait 계열) 「지켜보던 차 N」 · 그 밖 「차량 N」(지하철 열차는 늘 「N열차」)
+function vehicleLabel(judge:Judge):string | undefined {
+  if (!judge.vehicle) return undefined;
+  if (missedMoment(judge)) return `놓친 차 ${judge.vehicle}`;
+  if (judge.state?.startsWith('wait')) return `지켜보던 차 ${judge.vehicle}`;
+  return `차량 ${judge.vehicle}`;
+}
+// 판정 그때의 노선 · 역 · 차량(있는 것만): 버스 「240번」 · 지하철 「2호선」 · 열차 「7123열차」(탑승 중 글자와 같은 모양)
+const judgeWhere = (judge:Judge):string[] => [
+  judge.routeName ? `${judge.routeName}번` : judge.line, judge.station, vehicleLabel(judge), judge.train && `${judge.train}열차`,
+].filter((part):part is string => Boolean(part));
+// 앞 줄에서 지난 시간: 「+2분 30초」 · 「+40초」 · 「+3분」(같은 시각 · 첫 줄은 '')
+export function gapLabel(ms:number):string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds <= 0) return '';
+  const minutes = Math.floor(seconds / 60), rest = seconds % 60;
+  return `+${[minutes && `${minutes}분`, rest && `${rest}초`].filter(Boolean).join(' ')}`;
+}
+// 타임라인 점 색: 판정 단계(walk · wait · ride · done · none) · 정답(answer) · 누름(tap) · 모르는 판정 글자(unknown)
+export type AlongKind = JudgeParts['step'] | 'answer' | 'tap' | 'unknown';
+// 판정 흐름 · 정답 · 도착/출발 누름을 시각 차례 타임라인으로 → 줄마다 { 시각, 앞 줄에서 지난 시간, 점 색(kind), 놓친 순간 · 되돌아옴(alert),
+// 이 줄에서 구간이 바뀌면 그 구간 이름(leg), 뜻, 노선 · 역 · 차량, 원래 글자(판정을 뜻으로 바꿨을 때만), 근거 한 줄(판정 note) }. 칸이 없는 옛 기록은 빈 목록
+export interface AlongRow { time:string; gap:string; kind:AlongKind; alert:boolean; leg:string; text:string; where:string[]; raw:string; note:string }
+interface RawRow extends Omit<AlongRow, 'time' | 'gap' | 'leg'> { t:number; legIndex?:number }
+function judgeRow(judge:Judge):RawRow {
+  const parts = judgeParts(judge.state);
+  const base = { t: judge.t, where: judgeWhere(judge), note: judge.note || '' };
+  if (!parts) return { ...base, kind: 'unknown', alert: false, text: judge.state || '—', raw: '' };
+  // 눈에 띄게: 놓친 순간 · 탄 줄 알았다가 아님(back). 기다림 글자는 짧게 — 놓친 순간 「차를 놓침」 · 그 뒤(wait:missed) 「다음 차 기다림 · 앞 차 놓친 뒤」
+  const moment = missedMoment(judge);
+  const waitText = moment ? '차를 놓침' : '다음 차 기다림 · 앞 차 놓친 뒤';
+  const text = parts.step === 'wait' && (moment || parts.detail === 'missed') ? waitText : stepText(parts);
+  return { ...base, kind: parts.step, alert: moment || parts.detail === 'back', legIndex: parts.leg, text, raw: judge.state || '' };
+}
+export function alongRows(ride:RideSummary):AlongRow[] {
+  const rows:RawRow[] = [
+    ...(ride.judges || []).map(judgeRow),
+    ...(ride.answers || []).map(answer => ({ t: answer.t, kind: 'answer' as const, alert: false, text: `정답: ${(answer.answer && ANSWER_LABELS[answer.answer]) || answer.answer || '—'}`, where: [], raw: '', note: '' })),
+    ...(ride.taps || []).map(tap => ({ t: tap.t, kind: 'tap' as const, alert: false, text: `${tap.kind === 'arrive' ? '도착' : '출발'} 누름`, where: tap.station ? [tap.station] : [], raw: '', note: '' })),
   ];
   rows.sort((left, right) => left.t - right.t);
-  return rows.map(row => [fmt(row.t), row.kind, row.text]);
+  let lastLeg:number | undefined;
+  return rows.map((row, index) => {
+    const { t, legIndex, ...rest } = row;
+    const changed = legIndex !== undefined && legIndex !== lastLeg;
+    if (legIndex !== undefined) lastLeg = legIndex;
+    const previous = rows[index - 1];
+    return { ...rest, time: fmt(t), gap: previous ? gapLabel(t - previous.t) : '', leg: changed ? legLabel(legIndex) : '' };
+  });
 }
+// 마지막으로 받은 시각(오늘이면 15초마다 다시 받는다 — admin/debug.tsx)
+export const receivedLine = (at:number):string => `마지막으로 받은 시각 ${fmt(at)}`;

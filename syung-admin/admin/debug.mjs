@@ -1,6 +1,6 @@
 import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
 import { useEffect as A, useRef as T } from "./npm/preact/hooks/dist/hooks.mjs";
-import { alongRows, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
+import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/debug.tsx
 var store = {
@@ -505,18 +505,27 @@ async function send() {
 	}
 }
 var loads = 0;
+var asks = 0;
 async function loadRecent(pick = dayRef.current?.value) {
+	const ask = ++asks;
 	const response = await fetch(`/api/admin/debug/recent${pick ? `?day=${pick}` : ""}`, { credentials: "same-origin" });
 	if (response.status === 401) return showLogin(true);
-	set({ recent: {
-		...await response.json(),
-		load: ++loads
+	const recent = await response.json();
+	if (ask === asks) set({ recent: {
+		...recent,
+		load: ++loads,
+		at: Date.now()
 	} });
 }
 function openTab(tab) {
 	set({ tab });
 	if (tab === "list" || tab === "along") loadRecent();
 }
+setInterval(() => {
+	const recent = view.recent;
+	if (document.hidden || view.tab !== "list" && view.tab !== "along" || !recent?.day || recent.day !== recent.days?.[0]) return;
+	loadRecent(recent.day).catch(() => {});
+}, 15e3);
 function Tabs() {
 	const tab = (id, label) => /* @__PURE__ */ a("button", {
 		role: "tab",
@@ -726,30 +735,37 @@ function Recently() {
 			id: "shots"
 		})]
 	})] });
-	const { day = "", days = [], rides = [], shots = [], load } = recent;
+	const { day = "", days = [], rides = [], shots = [], load, at } = recent;
 	return /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("div", {
 		class: "box",
-		children: [/* @__PURE__ */ a("div", {
-			class: "row day-row",
-			children: [/* @__PURE__ */ a("h2", { children: "탑승 기록" }), /* @__PURE__ */ a("select", {
-				id: "ride-day",
-				"aria-label": "날짜",
-				ref: dayRef,
-				onChange: () => loadRecent(),
-				children: days.map((each) => /* @__PURE__ */ a("option", {
-					value: each,
-					selected: each === day,
-					children: dayLabel(each, days)
-				}, `${load}:${each}`))
-			})]
-		}), /* @__PURE__ */ a("ul", {
-			class: "list",
-			id: "rides",
-			children: rides.length ? rides.map((ride, index) => /* @__PURE__ */ a(RideItem, { ride }, `${load}:${index}`)) : /* @__PURE__ */ a("li", {
-				class: "muted",
-				children: [day === days[0] ? "오늘은" : "이날은", " 기록이 없어요."]
+		children: [
+			/* @__PURE__ */ a("div", {
+				class: "row day-row",
+				children: [/* @__PURE__ */ a("h2", { children: "탑승 기록" }), /* @__PURE__ */ a("select", {
+					id: "ride-day",
+					"aria-label": "날짜",
+					ref: dayRef,
+					onChange: () => loadRecent(),
+					children: days.map((each) => /* @__PURE__ */ a("option", {
+						value: each,
+						selected: each === day,
+						children: dayLabel(each, days)
+					}, `${load}:${each}`))
+				})]
+			}),
+			/* @__PURE__ */ a("p", {
+				class: "muted received",
+				children: receivedLine(at)
+			}),
+			/* @__PURE__ */ a("ul", {
+				class: "list",
+				id: "rides",
+				children: rides.length ? rides.map((ride, index) => /* @__PURE__ */ a(RideItem, { ride }, `${load}:${index}`)) : /* @__PURE__ */ a("li", {
+					class: "muted",
+					children: [day === days[0] ? "오늘은" : "이날은", " 기록이 없어요."]
+				})
 			})
-		})]
+		]
 	}), /* @__PURE__ */ a("div", {
 		class: "box",
 		children: [/* @__PURE__ */ a("h2", { children: "최근 캡처" }), /* @__PURE__ */ a("ul", {
@@ -766,21 +782,52 @@ function Recently() {
 		})]
 	})] });
 }
+function AlongStep({ row }) {
+	return /* @__PURE__ */ a(M, { children: [row.leg && /* @__PURE__ */ a("li", {
+		class: "tl-leg",
+		children: row.leg
+	}), /* @__PURE__ */ a("li", {
+		class: `tl tl--${row.kind}${row.alert ? " tl--alert" : ""}`,
+		children: [
+			/* @__PURE__ */ a("div", {
+				class: "tl__head",
+				children: [/* @__PURE__ */ a("span", {
+					class: "tl__time",
+					children: row.time
+				}), row.gap && /* @__PURE__ */ a("span", {
+					class: "tl__gap",
+					children: row.gap
+				})]
+			}),
+			/* @__PURE__ */ a("div", {
+				class: "tl__text",
+				children: [/* @__PURE__ */ a("b", { children: row.text }), row.raw && /* @__PURE__ */ a("small", {
+					class: "tl__raw",
+					children: row.raw
+				})]
+			}),
+			row.where.length > 0 && /* @__PURE__ */ a("div", {
+				class: "tl__where",
+				children: row.where.join(" · ")
+			}),
+			row.note && /* @__PURE__ */ a("div", {
+				class: "tl__note",
+				children: row.note
+			})
+		]
+	})] });
+}
 function AlongItem({ ride }) {
 	const rows = alongRows(ride);
 	return /* @__PURE__ */ a("li", { children: [
-		/* @__PURE__ */ a("b", { children: rideTitle(ride) }),
+		/* @__PURE__ */ a("b", { children: alongTitle(ride) }),
 		" ",
 		/* @__PURE__ */ a("small", { children: ["· ", deviceLabel(ride.device)] }),
 		/* @__PURE__ */ a("br", {}),
 		/* @__PURE__ */ a("small", { children: rideLine(ride) }),
-		rows.length > 0 ? /* @__PURE__ */ a("table", {
-			class: "cmp",
-			children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-				/* @__PURE__ */ a("th", { children: "시각" }),
-				/* @__PURE__ */ a("th", {}),
-				/* @__PURE__ */ a("th", { children: "값" })
-			] }) }), /* @__PURE__ */ a("tbody", { children: rows.map((row) => /* @__PURE__ */ a("tr", { children: row.map((text) => /* @__PURE__ */ a("td", { children: text })) })) })]
+		rows.length > 0 ? /* @__PURE__ */ a("ol", {
+			class: "timeline",
+			children: rows.map((row) => /* @__PURE__ */ a(AlongStep, { row }))
 		}) : /* @__PURE__ */ a("p", {
 			class: "muted",
 			children: "판정 · 정답 기록이 없어요."
@@ -792,26 +839,33 @@ function Along() {
 	const along = mapRides(rides);
 	return /* @__PURE__ */ a("div", {
 		class: "box",
-		children: [/* @__PURE__ */ a("div", {
-			class: "row day-row",
-			children: [/* @__PURE__ */ a("h2", { children: "타고 가기 기록" }), /* @__PURE__ */ a("select", {
-				id: "along-day",
-				"aria-label": "날짜",
-				onChange: (event) => loadRecent(event.currentTarget.value),
-				children: days.map((each) => /* @__PURE__ */ a("option", {
-					value: each,
-					selected: each === day,
-					children: dayLabel(each, days)
-				}, `${load}:${each}`))
-			})]
-		}), /* @__PURE__ */ a("ul", {
-			class: "list",
-			id: "along-rides",
-			children: view.recent && (along.length ? along.map((ride) => /* @__PURE__ */ a(AlongItem, { ride }, `${load}:${ride.device || ""}:${ride.ride}`)) : /* @__PURE__ */ a("li", {
-				class: "muted",
-				children: [day === days[0] ? "오늘은" : "이날은", " 타고 가기 기록이 없어요."]
-			}))
-		})]
+		children: [
+			/* @__PURE__ */ a("div", {
+				class: "row day-row",
+				children: [/* @__PURE__ */ a("h2", { children: "타고 가기 기록" }), /* @__PURE__ */ a("select", {
+					id: "along-day",
+					"aria-label": "날짜",
+					onChange: (event) => loadRecent(event.currentTarget.value),
+					children: days.map((each) => /* @__PURE__ */ a("option", {
+						value: each,
+						selected: each === day,
+						children: dayLabel(each, days)
+					}, `${load}:${each}`))
+				})]
+			}),
+			view.recent && /* @__PURE__ */ a("p", {
+				class: "muted received",
+				children: receivedLine(view.recent.at)
+			}),
+			/* @__PURE__ */ a("ul", {
+				class: "list",
+				id: "along-rides",
+				children: view.recent && (along.length ? along.map((ride) => /* @__PURE__ */ a(AlongItem, { ride }, `${load}:${ride.device || ""}:${ride.ride}`)) : /* @__PURE__ */ a("li", {
+					class: "muted",
+					children: [day === days[0] ? "오늘은" : "이날은", " 타고 가기 기록이 없어요."]
+				}))
+			})
+		]
 	});
 }
 function DebugPage() {

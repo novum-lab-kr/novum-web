@@ -7,9 +7,9 @@ import { createRef, render } from 'preact';
 import type { TargetedEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import {
-  alongRows, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine,
+  alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine,
 } from './debug_data.mts';
-import type { BusRoute, MotionCell, Recent, Ride, RideEvent, RideSummary, RidingView, Station } from './debug_data.mts';
+import type { AlongRow, BusRoute, MotionCell, Recent, Ride, RideEvent, RideSummary, RidingView, Station } from './debug_data.mts';
 
 // uPlot(vendor/uplot — HTML 의 일반 script 가 window.uPlot 으로 둔다): 이 파일이 쓰는 칸만
 interface UPlot {
@@ -31,7 +31,7 @@ interface View {
   routes:BusRoute[]; pressed:number | null;   // pressed: 누른 노선 칸(새 목록이 올 때까지 남는다 — 옛 aria-pressed 그대로)
   riding:boolean; ridingText:RidingView | null; time:string; gpsText:string; motionText:string; log:string[];
   thumbs:(string | null)[]; note:string; sendDisabled:boolean; status:{ text:string; cls:string };
-  recent:(Recent & { load:number }) | null;
+  recent:(Recent & { load:number; at:number }) | null;   // at: 이 화면이 응답을 받은 시각(새로 고침이 몇 초 전인지 보이게)
 }
 let view:View = {
   login: false, tab: 'ride',
@@ -243,14 +243,23 @@ async function send() {
 }
 
 // ---------- 올린 것 ----------
-let loads = 0;   // 받을 때마다 늘려 목록 · 그래프를 새로 만든다(옛 innerHTML 비우기)
+let loads = 0, asks = 0;   // loads: 받을 때마다 늘려 목록 · 그래프를 새로 만든다(옛 innerHTML 비우기) · asks: 늦게 온 옛 응답이 새 날짜를 덮지 않게
 // 날짜는 고른 칸에서(타고 가기 탭의 날짜 칸이 넘긴다) · 없으면 올린 것 탭의 날짜 칸
 async function loadRecent(pick = dayRef.current?.value) {
+  const ask = ++asks;
   const response = await fetch(`/api/admin/debug/recent${pick ? `?day=${pick}` : ''}`, { credentials: 'same-origin' });
   if (response.status === 401) return showLogin(true);
-  set({ recent: { ...await response.json() as Recent, load: ++loads } });
+  const recent = await response.json() as Recent;
+  if (ask === asks) set({ recent: { ...recent, load: ++loads, at: Date.now() } });
 }
 function openTab(tab:Tab) { set({ tab }); if (tab === 'list' || tab === 'along') loadRecent() }
+// 오늘을 보고 있으면 쌓이는 대로: 15초마다 다시 받는다 — 지도 기록이 15초 묶음으로 오고(syung web/user/dev_ride_log.mts FLUSH_MS) 이 화면도 15초마다 보낸다.
+// 화면이 가려졌거나 다른 날 · 다른 탭이면 받지 않는다(서버 상태 화면처럼)
+setInterval(() => {
+  const recent = view.recent;
+  if (document.hidden || (view.tab !== 'list' && view.tab !== 'along') || !recent?.day || recent.day !== recent.days?.[0]) return;
+  loadRecent(recent.day).catch(() => {});
+}, 15000);
 
 // ---------- 그리기 ----------
 function Tabs() {
@@ -334,10 +343,11 @@ function Recently() {
     <div class="box"><div class="row day-row"><h2>탑승 기록</h2><select id="ride-day" aria-label="날짜" ref={dayRef} onChange={() => loadRecent()}></select></div><ul class="list" id="rides"></ul></div>
     <div class="box"><h2>최근 캡처</h2><ul class="list" id="shots"></ul></div>
   </>;
-  const { day = '', days = [], rides = [], shots = [], load } = recent;
+  const { day = '', days = [], rides = [], shots = [], load, at } = recent;
   return <>
     <div class="box"><div class="row day-row"><h2>탑승 기록</h2>
       <select id="ride-day" aria-label="날짜" ref={dayRef} onChange={() => loadRecent()}>{days.map(each => <option key={`${load}:${each}`} value={each} selected={each === day}>{dayLabel(each, days)}</option>)}</select></div>
+      <p class="muted received">{receivedLine(at)}</p>
       <ul class="list" id="rides">{rides.length
         ? rides.map((ride, index) => <RideItem key={`${load}:${index}`} ride={ride} />)
         : <li class="muted">{day === days[0] ? '오늘은' : '이날은'} 기록이 없어요.</li>}</ul></div>
@@ -347,13 +357,21 @@ function Recently() {
   </>;
 }
 
-// 지도 타고 가기 탑승(source "map")만: 기기 앞 6자 · 판정 흐름 · 정답을 시각 차례로
+// 지도 타고 가기 탑승(source "map")만: 제목 「출발 → 도착」 · 기기 앞 6자 · 판정 · 정답 · 누름을 시각 차례 세로 타임라인으로
+// (단계마다 점 색 · 놓침 · 되돌아옴 강조 · 구간이 바뀌는 곳 구분선 · 앞 줄에서 지난 시간 · 근거 note 흐리게)
+function AlongStep({ row }:{ row:AlongRow }) {
+  return <>{row.leg && <li class="tl-leg">{row.leg}</li>}<li class={`tl tl--${row.kind}${row.alert ? ' tl--alert' : ''}`}>
+    <div class="tl__head"><span class="tl__time">{row.time}</span>{row.gap && <span class="tl__gap">{row.gap}</span>}</div>
+    <div class="tl__text"><b>{row.text}</b>{row.raw && <small class="tl__raw">{row.raw}</small>}</div>
+    {row.where.length > 0 && <div class="tl__where">{row.where.join(' · ')}</div>}
+    {row.note && <div class="tl__note">{row.note}</div>}
+  </li></>;
+}
 function AlongItem({ ride }:{ ride:RideSummary }) {
   const rows = alongRows(ride);
-  return <li><b>{rideTitle(ride)}</b> <small>· {deviceLabel(ride.device)}</small><br /><small>{rideLine(ride)}</small>
+  return <li><b>{alongTitle(ride)}</b> <small>· {deviceLabel(ride.device)}</small><br /><small>{rideLine(ride)}</small>
     {rows.length > 0
-      ? <table class="cmp"><thead><tr><th>시각</th><th></th><th>값</th></tr></thead>
-        <tbody>{rows.map(row => <tr>{row.map(text => <td>{text}</td>)}</tr>)}</tbody></table>
+      ? <ol class="timeline">{rows.map(row => <AlongStep row={row} />)}</ol>
       : <p class="muted">판정 · 정답 기록이 없어요.</p>}
   </li>;
 }
@@ -363,6 +381,7 @@ function Along() {
   const along = mapRides(rides);
   return <div class="box"><div class="row day-row"><h2>타고 가기 기록</h2>
     <select id="along-day" aria-label="날짜" onChange={event => loadRecent(event.currentTarget.value)}>{days.map(each => <option key={`${load}:${each}`} value={each} selected={each === day}>{dayLabel(each, days)}</option>)}</select></div>
+    {view.recent && <p class="muted received">{receivedLine(view.recent.at)}</p>}
     <ul class="list" id="along-rides">{view.recent && (along.length
       ? along.map(ride => <AlongItem key={`${load}:${ride.device || ''}:${ride.ride}`} ride={ride} />)
       : <li class="muted">{day === days[0] ? '오늘은' : '이날은'} 타고 가기 기록이 없어요.</li>)}</ul></div>;

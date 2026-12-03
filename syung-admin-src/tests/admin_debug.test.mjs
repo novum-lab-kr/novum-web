@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   elapsed, lineGraph, lineStations, nearest, batchSize, closeCell, motionChunks, ridingView, busLabel, compareRows, dayLabel, rideTitle, rideLine, fmt,
-  mapRides, deviceLabel, alongRows,
+  mapRides, deviceLabel, alongRows, receivedLine, judgeLabel, alongTitle, gapLabel,
 } from '../src/debug_data.mts';
 
 // 관리 화면 '디버깅'의 셈(admin/debug.tsx 가 그린다) — 옛 인라인 스크립트와 같은 글자
@@ -71,8 +71,35 @@ test('디버깅: 타고 가기(지도 기록) — 거르기 · 기기 앞 6자 �
   const page = { ...base, ride: 'r1' };
   assert.deepEqual(mapRides([page, map, { ...map, device: null }]).map(ride => ride.device), ['abcdef0123456789', null]);
   assert.equal(deviceLabel('abcdef0123456789'), '기기 abcdef'); assert.equal(deviceLabel(null), '회원 기록'); assert.equal(deviceLabel(undefined), '회원 기록');
-  assert.deepEqual(alongRows(map), [[fmt(at), '판정', 'boarding'], [fmt(at + 30_000), '정답', '탔음'], [fmt(at + 60_000), '판정', 'riding'],
-    [fmt(at + 90_000), '판정', '—'], [fmt(at + 120_000), '정답', '안 탔음']]);
+  // 줄 모양: { 시각, 앞 줄에서 지난 시간, 점 색, 놓침 · 되돌아옴, 구간이 바뀌면 그 이름, 뜻, 노선 · 역 · 차량, 원래 글자, 근거 }
+  const row = (t, gap, kind, text, { alert = false, leg = '', where = [], raw = '', note = '' } = {}) => ({ time: fmt(t), gap, kind, alert, leg, text, where, raw, note });
+  assert.deepEqual(alongRows(map), [row(at, '', 'unknown', 'boarding'), row(at + 30_000, '+30초', 'answer', '정답: 탔음'), row(at + 60_000, '+30초', 'unknown', 'riding'),
+    row(at + 90_000, '+30초', 'unknown', '—'), row(at + 120_000, '+30초', 'answer', '정답: 안 탔음')]);   // 모르는 판정 글자는 그대로
+  // 기다림(지켜보던 차 · 근거) → 놓침(놓친 차 · 강조) → 누름 → 구간 바뀜(구분선) → 탄 차(차량)
+  const rich = { ...map, taps: [{ kind: 'depart', t: at + 20_000, station: '성수역' }, { kind: 'arrive', t: at + 50_000 }], answers: [],
+    judges: [{ t: at - 150_000, state: 'wait@1', mode: 'bus', routeName: '240', station: '성수역', vehicle: '1234', note: '도착 예정 1.0분 · 걸어갈 시간 40초' },
+      { t: at, state: 'wait:missed@1', mode: 'bus', routeName: '240', station: '성수역', vehicle: '1234', note: '도착 예정 0.0분 · 걸어갈 시간 42초 · 정류장에 있음 · 판정 missed' },
+      { t: at + 10_000, state: 'wait:missed@1', mode: 'bus', routeName: '240', station: '성수역', vehicle: '5678', note: '도착 예정 6.0분 · 걸어갈 시간 0초 · 정류장에 없음' },
+      { t: at + 40_000, state: 'ride@2', mode: 'subway', line: '2호선', train: '7123' },
+      { t: at + 60_000, state: 'ride@2', mode: 'bus', routeName: '240', vehicle: '5678' }, { t: at + 60_000, state: 'done' }] };
+  assert.deepEqual(alongRows(rich), [
+    row(at - 150_000, '', 'wait', '타는 곳에서 기다림', { leg: '2번째 구간', where: ['240번', '성수역', '지켜보던 차 1234'], raw: 'wait@1', note: '도착 예정 1.0분 · 걸어갈 시간 40초' }),
+    row(at, '+2분 30초', 'wait', '차를 놓침', { alert: true, where: ['240번', '성수역', '놓친 차 1234'], raw: 'wait:missed@1',
+      note: '도착 예정 0.0분 · 걸어갈 시간 42초 · 정류장에 있음 · 판정 missed' }),   // 놓친 순간만 강조 · 「놓친 차」
+    row(at + 10_000, '+10초', 'wait', '다음 차 기다림 · 앞 차 놓친 뒤', { where: ['240번', '성수역', '지켜보던 차 5678'], raw: 'wait:missed@1',
+      note: '도착 예정 6.0분 · 걸어갈 시간 0초 · 정류장에 없음' }),   // 놓친 뒤 다음 차를 지켜보는 줄(state 는 그대로 wait:missed)
+    row(at + 20_000, '+10초', 'tap', '출발 누름', { where: ['성수역'] }),
+    row(at + 40_000, '+20초', 'ride', '타는 중', { leg: '3번째 구간', where: ['2호선', '7123열차'], raw: 'ride@2' }),
+    row(at + 50_000, '+10초', 'tap', '도착 누름'),
+    row(at + 60_000, '+10초', 'ride', '타는 중', { where: ['240번', '차량 5678'], raw: 'ride@2' }),
+    row(at + 60_000, '', 'done', '도착', { raw: 'done' })]);   // 같은 시각이면 지난 시간 없음 · done 은 구간 구분선 없음
+  assert.equal(gapLabel(180_000), '+3분'); assert.equal(gapLabel(40_000), '+40초'); assert.equal(gapLabel(0), '');
+  assert.equal(alongTitle({ ...map, origin: '성수역', dest: '강남역' }), '성수역 → 강남역'); assert.equal(alongTitle(map), '지하철 2호선');   // 옛 기록은 옛 제목
   assert.deepEqual(alongRows({ ...map, judges: undefined, answers: undefined }), []);   // 칸이 없는 옛 기록
   assert.deepEqual(alongRows(page), []);
+  assert.equal(judgeLabel('walk@0'), '걷는 중 · 1번째 구간'); assert.equal(judgeLabel('ride@2'), '타는 중 · 3번째 구간');
+  assert.equal(judgeLabel('wait:back@1'), '타는 곳에서 기다림 · 탄 줄 알았다가 아님 · 2번째 구간');
+  assert.equal(judgeLabel('done'), '도착'); assert.equal(judgeLabel('none'), '길 없음');
+  assert.equal(judgeLabel('wait:odd@1'), null); assert.equal(judgeLabel('fly@1'), null); assert.equal(judgeLabel(null), null);
+  assert.equal(receivedLine(at), `마지막으로 받은 시각 ${fmt(at)}`);
 });
