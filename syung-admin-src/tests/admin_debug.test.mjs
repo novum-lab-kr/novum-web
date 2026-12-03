@@ -83,11 +83,11 @@ test('디버깅: 타고 가기(지도 기록) — 거르기 · 기기 앞 6자 �
       { t: at + 40_000, state: 'ride@2', mode: 'subway', line: '2호선', train: '7123' },
       { t: at + 60_000, state: 'ride@2', mode: 'bus', routeName: '240', vehicle: '5678' }, { t: at + 60_000, state: 'done' }] };
   assert.deepEqual(alongRows(rich), [
-    row(at - 150_000, '', 'wait', '타는 곳에서 기다림', { leg: '2번째 구간', where: ['240번', '성수역', '지켜보던 차 1234'], raw: 'wait@1', note: '도착 예정 1.0분 · 걸어갈 시간 40초' }),
-    row(at, '+2분 30초', 'wait', '차를 놓침', { alert: true, where: ['240번', '성수역', '놓친 차 1234'], raw: 'wait:missed@1',
-      note: '도착 예정 0.0분 · 걸어갈 시간 42초 · 정류장에 있음 · 판정 missed' }),   // 놓친 순간만 강조 · 「놓친 차」
-    row(at + 10_000, '+10초', 'wait', '다음 차 기다림 · 앞 차 놓친 뒤', { where: ['240번', '성수역', '지켜보던 차 5678'], raw: 'wait:missed@1',
-      note: '도착 예정 6.0분 · 걸어갈 시간 0초 · 정류장에 없음' }),   // 놓친 뒤 다음 차를 지켜보는 줄(state 는 그대로 wait:missed)
+    row(at - 150_000, '', 'wait', '타는 곳에서 기다림', { leg: '2번째 구간', where: ['240번 성수역', '지켜보던 차 1234'], raw: 'wait@1', note: '도착 1.0분 · 걸어갈 40초' }),
+    row(at, '+2분 30초', 'wait', '차를 놓침', { alert: true, where: ['240번 성수역', '놓친 차 1234'], raw: 'wait:missed@1',
+      note: '도착 0.0분 · 걸어갈 42초 · 정류장에 있음' }),   // 놓친 순간만 강조 · 「놓친 차」 · 「판정 missed」 는 뜻과 겹쳐 뺀다
+    row(at + 10_000, '+10초', 'wait', '다음 차 기다림 · 앞 차 놓친 뒤', { where: ['240번 성수역', '지켜보던 차 5678'], raw: 'wait:missed@1',
+      note: '도착 6.0분 · 걸어갈 0초 · 정류장에 없음' }),   // 놓친 뒤 다음 차를 지켜보는 줄(state 는 그대로 wait:missed)
     row(at + 20_000, '+10초', 'tap', '출발 누름', { where: ['성수역'] }),
     row(at + 40_000, '+20초', 'ride', '타는 중', { leg: '3번째 구간', where: ['2호선', '7123열차'], raw: 'ride@2' }),
     row(at + 50_000, '+10초', 'tap', '도착 누름'),

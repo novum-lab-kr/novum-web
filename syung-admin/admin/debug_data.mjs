@@ -160,11 +160,11 @@ function vehicleLabel(judge) {
 	return `차량 ${judge.vehicle}`;
 }
 var judgeWhere = (judge) => [
-	judge.routeName ? `${judge.routeName}번` : judge.line,
-	judge.station,
+	[judge.routeName ? `${judge.routeName}번` : judge.line, judge.station].filter(Boolean).join(" "),
 	vehicleLabel(judge),
 	judge.train && `${judge.train}열차`
 ].filter((part) => Boolean(part));
+var shortNote = (note) => note.replace(/도착 예정 /g, "도착 ").replace(/걸어갈 시간 /g, "걸어갈 ").replace(/( · )?판정 missed$/, "");
 function gapLabel(ms) {
 	const seconds = Math.round(ms / 1e3);
 	if (seconds <= 0) return "";
@@ -176,7 +176,7 @@ function judgeRow(judge) {
 	const base = {
 		t: judge.t,
 		where: judgeWhere(judge),
-		note: judge.note || ""
+		note: shortNote(judge.note || "")
 	};
 	if (!parts) return {
 		...base,

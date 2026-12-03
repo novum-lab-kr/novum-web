@@ -783,36 +783,38 @@ function Recently() {
 	})] });
 }
 function AlongStep({ row }) {
+	const rest = [...row.where, row.note].filter(Boolean).join(" · ");
+	const full = [
+		`${row.time}${row.gap ? ` ${row.gap}` : ""}`,
+		row.text,
+		rest,
+		row.raw
+	].filter(Boolean).join(" · ");
 	return /* @__PURE__ */ a(M, { children: [row.leg && /* @__PURE__ */ a("li", {
 		class: "tl-leg",
 		children: row.leg
 	}), /* @__PURE__ */ a("li", {
 		class: `tl tl--${row.kind}${row.alert ? " tl--alert" : ""}`,
+		title: full,
+		onClick: (event) => event.currentTarget.classList.toggle("tl--open"),
 		children: [
-			/* @__PURE__ */ a("div", {
-				class: "tl__head",
-				children: [/* @__PURE__ */ a("span", {
-					class: "tl__time",
-					children: row.time
-				}), row.gap && /* @__PURE__ */ a("span", {
-					class: "tl__gap",
-					children: row.gap
-				})]
+			/* @__PURE__ */ a("span", {
+				class: "tl__time",
+				children: row.time
 			}),
-			/* @__PURE__ */ a("div", {
-				class: "tl__text",
-				children: [/* @__PURE__ */ a("b", { children: row.text }), row.raw && /* @__PURE__ */ a("small", {
-					class: "tl__raw",
-					children: row.raw
-				})]
+			row.gap && /* @__PURE__ */ a("span", {
+				class: "tl__gap",
+				children: [" ", row.gap]
 			}),
-			row.where.length > 0 && /* @__PURE__ */ a("div", {
-				class: "tl__where",
-				children: row.where.join(" · ")
+			" · ",
+			/* @__PURE__ */ a("b", { children: row.text }),
+			rest && /* @__PURE__ */ a("span", {
+				class: "tl__rest",
+				children: [" · ", rest]
 			}),
-			row.note && /* @__PURE__ */ a("div", {
-				class: "tl__note",
-				children: row.note
+			row.raw && /* @__PURE__ */ a("small", {
+				class: "tl__raw",
+				children: row.raw
 			})
 		]
 	})] });

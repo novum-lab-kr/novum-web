@@ -173,10 +173,12 @@ function vehicleLabel(judge:Judge):string | undefined {
   if (judge.state?.startsWith('wait')) return `지켜보던 차 ${judge.vehicle}`;
   return `차량 ${judge.vehicle}`;
 }
-// 판정 그때의 노선 · 역 · 차량(있는 것만): 버스 「240번」 · 지하철 「2호선」 · 열차 「7123열차」(탑승 중 글자와 같은 모양)
+// 판정 그때의 노선 · 역 · 차량(있는 것만) — 한 줄에 들어가게 노선과 역은 붙여 「240번 성수역」 · 차량 「놓친 차 3317」 · 열차 「7123열차」
 const judgeWhere = (judge:Judge):string[] => [
-  judge.routeName ? `${judge.routeName}번` : judge.line, judge.station, vehicleLabel(judge), judge.train && `${judge.train}열차`,
+  [judge.routeName ? `${judge.routeName}번` : judge.line, judge.station].filter(Boolean).join(' '), vehicleLabel(judge), judge.train && `${judge.train}열차`,
 ].filter((part):part is string => Boolean(part));
+// 판정 근거 한 줄을 짧게: 「도착 예정」→「도착」 · 「걸어갈 시간」→「걸어갈」 · 놓친 순간의 「판정 missed」 는 뜻(「차를 놓침」)과 겹쳐 뺀다
+const shortNote = (note:string):string => note.replace(/도착 예정 /g, '도착 ').replace(/걸어갈 시간 /g, '걸어갈 ').replace(/( · )?판정 missed$/, '');
 // 앞 줄에서 지난 시간: 「+2분 30초」 · 「+40초」 · 「+3분」(같은 시각 · 첫 줄은 '')
 export function gapLabel(ms:number):string {
   const seconds = Math.round(ms / 1000);
@@ -187,12 +189,12 @@ export function gapLabel(ms:number):string {
 // 타임라인 점 색: 판정 단계(walk · wait · ride · done · none) · 정답(answer) · 누름(tap) · 모르는 판정 글자(unknown)
 export type AlongKind = JudgeParts['step'] | 'answer' | 'tap' | 'unknown';
 // 판정 흐름 · 정답 · 도착/출발 누름을 시각 차례 타임라인으로 → 줄마다 { 시각, 앞 줄에서 지난 시간, 점 색(kind), 놓친 순간 · 되돌아옴(alert),
-// 이 줄에서 구간이 바뀌면 그 구간 이름(leg), 뜻, 노선 · 역 · 차량, 원래 글자(판정을 뜻으로 바꿨을 때만), 근거 한 줄(판정 note) }. 칸이 없는 옛 기록은 빈 목록
+// 이 줄에서 구간이 바뀌면 그 구간 이름(leg), 뜻, 노선 · 역 · 차량, 원래 글자(판정을 뜻으로 바꿨을 때만), 짧게 줄인 근거(판정 note) }. 칸이 없는 옛 기록은 빈 목록
 export interface AlongRow { time:string; gap:string; kind:AlongKind; alert:boolean; leg:string; text:string; where:string[]; raw:string; note:string }
 interface RawRow extends Omit<AlongRow, 'time' | 'gap' | 'leg'> { t:number; legIndex?:number }
 function judgeRow(judge:Judge):RawRow {
   const parts = judgeParts(judge.state);
-  const base = { t: judge.t, where: judgeWhere(judge), note: judge.note || '' };
+  const base = { t: judge.t, where: judgeWhere(judge), note: shortNote(judge.note || '') };
   if (!parts) return { ...base, kind: 'unknown', alert: false, text: judge.state || '—', raw: '' };
   // 눈에 띄게: 놓친 순간 · 탄 줄 알았다가 아님(back). 기다림 글자는 짧게 — 놓친 순간 「차를 놓침」 · 그 뒤(wait:missed) 「다음 차 기다림 · 앞 차 놓친 뒤」
   const moment = missedMoment(judge);

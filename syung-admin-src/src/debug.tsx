@@ -358,14 +358,16 @@ function Recently() {
 }
 
 // 지도 타고 가기 탑승(source "map")만: 제목 「출발 → 도착」 · 기기 앞 6자 · 판정 · 정답 · 누름을 시각 차례 세로 타임라인으로
-// (단계마다 점 색 · 놓침 · 되돌아옴 강조 · 구간이 바뀌는 곳 구분선 · 앞 줄에서 지난 시간 · 근거 note 흐리게)
+// (단계마다 점 색 · 놓침 · 되돌아옴 강조 · 구간이 바뀌는 곳 구분선 · 줄마다 한 줄)
+// 한 줄: 「08:45:00 +1분 · 차를 놓침 · 240번 성수역 · 놓친 차 3317 · 도착 0.0분 · …」 + 끝에 원래 글자 아주 작게. 넘치면 말줄임 · 누르면 펼침
 function AlongStep({ row }:{ row:AlongRow }) {
-  return <>{row.leg && <li class="tl-leg">{row.leg}</li>}<li class={`tl tl--${row.kind}${row.alert ? ' tl--alert' : ''}`}>
-    <div class="tl__head"><span class="tl__time">{row.time}</span>{row.gap && <span class="tl__gap">{row.gap}</span>}</div>
-    <div class="tl__text"><b>{row.text}</b>{row.raw && <small class="tl__raw">{row.raw}</small>}</div>
-    {row.where.length > 0 && <div class="tl__where">{row.where.join(' · ')}</div>}
-    {row.note && <div class="tl__note">{row.note}</div>}
-  </li></>;
+  const rest = [...row.where, row.note].filter(Boolean).join(' · ');
+  const full = [`${row.time}${row.gap ? ` ${row.gap}` : ''}`, row.text, rest, row.raw].filter(Boolean).join(' · ');
+  return <>{row.leg && <li class="tl-leg">{row.leg}</li>}
+    <li class={`tl tl--${row.kind}${row.alert ? ' tl--alert' : ''}`} title={full} onClick={event => event.currentTarget.classList.toggle('tl--open')}>
+      <span class="tl__time">{row.time}</span>{row.gap && <span class="tl__gap"> {row.gap}</span>}
+      {' · '}<b>{row.text}</b>{rest && <span class="tl__rest"> · {rest}</span>}{row.raw && <small class="tl__raw">{row.raw}</small>}
+    </li></>;
 }
 function AlongItem({ ride }:{ ride:RideSummary }) {
   const rows = alongRows(ride);
