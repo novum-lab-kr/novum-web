@@ -7,7 +7,7 @@ import { createRef, render } from 'preact';
 import type { TargetedEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import {
-  alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine,
+  alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, isFakeGps, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine,
 } from './debug_data.mts';
 import type { AlongRow, BusRoute, MotionCell, Recent, Ride, RideEvent, RideSummary, RidingView, Station } from './debug_data.mts';
 
@@ -371,7 +371,7 @@ function AlongStep({ row }:{ row:AlongRow }) {
 }
 function AlongItem({ ride }:{ ride:RideSummary }) {
   const rows = alongRows(ride);
-  return <li><b>{alongTitle(ride)}</b> <small>· {deviceLabel(ride.device)}</small><br /><small>{rideLine(ride)}</small>
+  return <li><b>{alongTitle(ride)}</b>{isFakeGps(ride) && <> <span class="fake-gps">가짜 GPS</span></>} <small>· {deviceLabel(ride.device)}</small><br /><small>{rideLine(ride)}</small>
     {rows.length > 0
       ? <ol class="timeline">{rows.map(row => <AlongStep row={row} />)}</ol>
       : <p class="muted">판정 · 정답 기록이 없어요.</p>}

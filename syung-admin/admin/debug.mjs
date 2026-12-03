@@ -1,6 +1,6 @@
 import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
 import { useEffect as A, useRef as T } from "./npm/preact/hooks/dist/hooks.mjs";
-import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
+import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/debug.tsx
 var store = {
@@ -823,6 +823,10 @@ function AlongItem({ ride }) {
 	const rows = alongRows(ride);
 	return /* @__PURE__ */ a("li", { children: [
 		/* @__PURE__ */ a("b", { children: alongTitle(ride) }),
+		isFakeGps(ride) && /* @__PURE__ */ a(M, { children: [" ", /* @__PURE__ */ a("span", {
+			class: "fake-gps",
+			children: "가짜 GPS"
+		})] }),
 		" ",
 		/* @__PURE__ */ a("small", { children: ["· ", deviceLabel(ride.device)] }),
 		/* @__PURE__ */ a("br", {}),

@@ -152,6 +152,7 @@ function stepText(parts) {
 	return [JUDGE_STEPS[parts.step], parts.detail && JUDGE_DETAILS[parts.detail]].filter(Boolean).join(" · ");
 }
 var alongTitle = (ride) => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
+var isFakeGps = (ride) => ride.fakeGps === true;
 var missedMoment = (judge) => /판정 missed$/.test(judge.note || "");
 function vehicleLabel(judge) {
 	if (!judge.vehicle) return void 0;
@@ -235,4 +236,4 @@ function alongRows(ride) {
 	});
 }
 var receivedLine = (at) => `마지막으로 받은 시각 ${fmt(at)}`;
-export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine };
+export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine };

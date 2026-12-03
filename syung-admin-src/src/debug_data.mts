@@ -12,6 +12,7 @@ export interface RideSummary {
   ride:string; mode:string; line:string | null; from:number; to:number; stops:number; gps:number; taps:Tap[];
   sensor?:SensorEvent[]; series?:[number, number][];
   source?:string; device?:string | null; judges?:Judge[]; answers?:Answer[]; origin?:string; dest?:string;   // origin · dest: 찾은 길의 출발 · 도착 이름(옛 기록은 없음)
+  fakeGps?:boolean;   // 가짜 GPS 화면(?fakegps=1)에서 탄 것만 true — 실제 탑승 · 옛 기록은 칸 없음(syung server/services/debug.py recent())
 }
 export interface Shot { at:number; type:string; bytes:number; note:string | null }
 export interface Recent { day?:string; days?:string[]; rides?:RideSummary[]; shots?:Shot[] }
@@ -163,6 +164,8 @@ export function judgeLabel(state:string | null):string | null {
 }
 // 타고 가기 제목: 찾은 길 「출발 → 도착」, 칸이 없는 옛 기록은 옛 제목(「버스 240」)
 export const alongTitle = (ride:RideSummary):string => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
+// 가짜 GPS 탑승: true 일 때만(없거나 false 면 실제)
+export const isFakeGps = (ride:RideSummary):boolean => ride.fakeGps === true;
 // 놓친 순간: note 끝이 「판정 missed」(syung web/lib/ride-along.mts waitNote() — outcome board | missed).
 // 놓친 뒤 다음 차를 지켜볼 때도 state 는 wait:missed 라 state 만으로는 못 가른다
 const missedMoment = (judge:Judge):boolean => /판정 missed$/.test(judge.note || '');

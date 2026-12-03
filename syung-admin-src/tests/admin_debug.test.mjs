@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   elapsed, lineGraph, lineStations, nearest, batchSize, closeCell, motionChunks, ridingView, busLabel, compareRows, dayLabel, rideTitle, rideLine, fmt,
-  mapRides, deviceLabel, alongRows, receivedLine, judgeLabel, alongTitle, gapLabel,
+  mapRides, deviceLabel, alongRows, receivedLine, judgeLabel, alongTitle, gapLabel, isFakeGps,
 } from '../src/debug_data.mts';
 
 // 관리 화면 '디버깅'의 셈(admin/debug.tsx 가 그린다) — 옛 인라인 스크립트와 같은 글자
@@ -95,6 +95,7 @@ test('디버깅: 타고 가기(지도 기록) — 거르기 · 기기 앞 6자 �
     row(at + 60_000, '', 'done', '도착', { raw: 'done' })]);   // 같은 시각이면 지난 시간 없음 · done 은 구간 구분선 없음
   assert.equal(gapLabel(180_000), '+3분'); assert.equal(gapLabel(40_000), '+40초'); assert.equal(gapLabel(0), '');
   assert.equal(alongTitle({ ...map, origin: '성수역', dest: '강남역' }), '성수역 → 강남역'); assert.equal(alongTitle(map), '지하철 2호선');   // 옛 기록은 옛 제목
+  assert.equal(isFakeGps({ ...map, fakeGps: true }), true); assert.equal(isFakeGps({ ...map, fakeGps: false }), false); assert.equal(isFakeGps(map), false);   // 칸 없으면 실제
   assert.deepEqual(alongRows({ ...map, judges: undefined, answers: undefined }), []);   // 칸이 없는 옛 기록
   assert.deepEqual(alongRows(page), []);
   assert.equal(judgeLabel('walk@0'), '걷는 중 · 1번째 구간'); assert.equal(judgeLabel('ride@2'), '타는 중 · 3번째 구간');
