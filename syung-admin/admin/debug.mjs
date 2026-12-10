@@ -1,6 +1,6 @@
 import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
 import { useEffect as A, useRef as T } from "./npm/preact/hooks/dist/hooks.mjs";
-import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
+import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, phoneLine, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/debug.tsx
 var store = {
@@ -820,7 +820,7 @@ function AlongStep({ row }) {
 	})] });
 }
 function AlongItem({ ride }) {
-	const rows = alongRows(ride);
+	const rows = alongRows(ride), phone = phoneLine(ride);
 	return /* @__PURE__ */ a("li", { children: [
 		/* @__PURE__ */ a("b", { children: alongTitle(ride) }),
 		isFakeGps(ride) && /* @__PURE__ */ a(M, { children: [" ", /* @__PURE__ */ a("span", {
@@ -831,6 +831,7 @@ function AlongItem({ ride }) {
 		/* @__PURE__ */ a("small", { children: ["· ", deviceLabel(ride.device)] }),
 		/* @__PURE__ */ a("br", {}),
 		/* @__PURE__ */ a("small", { children: rideLine(ride) }),
+		phone && /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("br", {}), /* @__PURE__ */ a("small", { children: phone })] }),
 		rows.length > 0 ? /* @__PURE__ */ a("ol", {
 			class: "timeline",
 			children: rows.map((row) => /* @__PURE__ */ a(AlongStep, { row }))

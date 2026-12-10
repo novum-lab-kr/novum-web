@@ -7,7 +7,7 @@ import { createRef, render } from 'preact';
 import type { TargetedEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import {
-  alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, isFakeGps, mapRides, motionChunks, nearest, rideLine, rideTitle, ridingView, shotLine,
+  alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, isFakeGps, mapRides, motionChunks, nearest, phoneLine, rideLine, rideTitle, ridingView, shotLine,
 } from './debug_data.mts';
 import type { AlongRow, BusRoute, MotionCell, Recent, Ride, RideEvent, RideSummary, RidingView, Station } from './debug_data.mts';
 
@@ -357,7 +357,7 @@ function Recently() {
   </>;
 }
 
-// 지도 타고 가기 탑승(source "map")만: 제목 「출발 → 도착」 · 기기 앞 6자 · 판정 · 정답 · 누름을 시각 차례 세로 타임라인으로
+// 지도 타고 가기 탑승(source "map")만: 제목 「출발 → 도착」 · 기기 앞 6자 · 폰 상태(앱 기록만) · 판정 · 정답 · 누름을 시각 차례 세로 타임라인으로
 // (단계마다 점 색 · 놓침 · 되돌아옴 강조 · 구간이 바뀌는 곳 구분선 · 줄마다 한 줄)
 // 한 줄: 「08:45:00 +1분 · 차를 놓침 · 240번 성수역 · 놓친 차 3317 · 도착 0.0분 · …」 + 끝에 원래 글자 아주 작게. 넘치면 말줄임 · 누르면 펼침
 function AlongStep({ row }:{ row:AlongRow }) {
@@ -370,8 +370,9 @@ function AlongStep({ row }:{ row:AlongRow }) {
     </li></>;
 }
 function AlongItem({ ride }:{ ride:RideSummary }) {
-  const rows = alongRows(ride);
+  const rows = alongRows(ride), phone = phoneLine(ride);
   return <li><b>{alongTitle(ride)}</b>{isFakeGps(ride) && <> <span class="fake-gps">가짜 GPS</span></>} <small>· {deviceLabel(ride.device)}</small><br /><small>{rideLine(ride)}</small>
+    {phone && <><br /><small>{phone}</small></>}
     {rows.length > 0
       ? <ol class="timeline">{rows.map(row => <AlongStep row={row} />)}</ol>
       : <p class="muted">판정 · 정답 기록이 없어요.</p>}

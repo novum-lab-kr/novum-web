@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   elapsed, lineGraph, lineStations, nearest, batchSize, closeCell, motionChunks, ridingView, busLabel, compareRows, dayLabel, rideTitle, rideLine, fmt,
-  mapRides, deviceLabel, alongRows, receivedLine, judgeLabel, alongTitle, gapLabel, isFakeGps,
+  mapRides, deviceLabel, alongRows, receivedLine, judgeLabel, alongTitle, gapLabel, isFakeGps, phoneLine,
 } from '../src/debug_data.mts';
 
 // 관리 화면 '디버깅'의 셈(admin/debug.tsx 가 그린다) — 옛 인라인 스크립트와 같은 글자
@@ -96,6 +96,9 @@ test('디버깅: 타고 가기(지도 기록) — 거르기 · 기기 앞 6자 �
   assert.equal(gapLabel(180_000), '+3분'); assert.equal(gapLabel(40_000), '+40초'); assert.equal(gapLabel(0), '');
   assert.equal(alongTitle({ ...map, origin: '성수역', dest: '강남역' }), '성수역 → 강남역'); assert.equal(alongTitle(map), '지하철 2호선');   // 옛 기록은 옛 제목
   assert.equal(isFakeGps({ ...map, fakeGps: true }), true); assert.equal(isFakeGps({ ...map, fakeGps: false }), false); assert.equal(isFakeGps(map), false);   // 칸 없으면 실제
+  assert.equal(phoneLine({ ...map, battery: { start: 0.804, end: 0.72 }, thermal: 'serious', lowPower: true }), '배터리 80% → 72% (-8%) · 발열 최고 높음 · 절전 켜짐');
+  assert.equal(phoneLine({ ...map, battery: { start: 0.5, end: 0.53 }, lowPower: false }), '배터리 50% → 53% (+3%) · 절전 꺼짐');   // 충전되면 +
+  assert.equal(phoneLine({ ...map, thermal: 'nominal' }), '발열 최고 정상'); assert.equal(phoneLine(map), '');   // 웹 · 옛 기록은 칸 없음 → 안 보임
   assert.deepEqual(alongRows({ ...map, judges: undefined, answers: undefined }), []);   // 칸이 없는 옛 기록
   assert.deepEqual(alongRows(page), []);
   assert.equal(judgeLabel('walk@0'), '걷는 중 · 1번째 구간'); assert.equal(judgeLabel('ride@2'), '타는 중 · 3번째 구간');

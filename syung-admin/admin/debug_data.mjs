@@ -153,6 +153,22 @@ function stepText(parts) {
 }
 var alongTitle = (ride) => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
 var isFakeGps = (ride) => ride.fakeGps === true;
+var THERMAL_LABELS = {
+	nominal: "정상",
+	fair: "조금",
+	serious: "높음",
+	critical: "매우 높음"
+};
+var percent = (level) => Math.round(level * 100);
+function phoneLine(ride) {
+	const { battery, thermal, lowPower } = ride;
+	const change = battery ? percent(battery.end) - percent(battery.start) : 0;
+	return [
+		battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? "+" : ""}${change}%)`,
+		thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
+		lowPower !== void 0 && `절전 ${lowPower ? "켜짐" : "꺼짐"}`
+	].filter(Boolean).join(" · ");
+}
 var missedMoment = (judge) => /판정 missed$/.test(judge.note || "");
 function vehicleLabel(judge) {
 	if (!judge.vehicle) return void 0;
@@ -236,4 +252,4 @@ function alongRows(ride) {
 	});
 }
 var receivedLine = (at) => `마지막으로 받은 시각 ${fmt(at)}`;
-export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, receivedLine, rideLine, rideTitle, ridingView, shotLine };
+export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, phoneLine, receivedLine, rideLine, rideTitle, ridingView, shotLine };

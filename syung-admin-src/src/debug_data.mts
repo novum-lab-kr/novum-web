@@ -13,6 +13,9 @@ export interface RideSummary {
   sensor?:SensorEvent[]; series?:[number, number][];
   source?:string; device?:string | null; judges?:Judge[]; answers?:Answer[]; origin?:string; dest?:string;   // origin · dest: 찾은 길의 출발 · 도착 이름(옛 기록은 없음)
   fakeGps?:boolean;   // 가짜 GPS 화면(?fakegps=1)에서 탄 것만 true — 실제 탑승 · 옛 기록은 칸 없음(syung server/services/debug.py recent())
+  // 앱이 실은 폰 상태(syung PR #326 recent()): battery 처음 · 마지막 사건의 잔량(0~1) · thermal 가장 높은 발열 단계 · lowPower 한 번이라도 절전이면 true.
+  // 그 값을 실은 사건이 없으면(웹 · 옛 기록) 칸 없음
+  battery?:{ start:number; end:number }; thermal?:string; lowPower?:boolean;
 }
 export interface Shot { at:number; type:string; bytes:number; note:string | null }
 export interface Recent { day?:string; days?:string[]; rides?:RideSummary[]; shots?:Shot[] }
@@ -166,6 +169,18 @@ export function judgeLabel(state:string | null):string | null {
 export const alongTitle = (ride:RideSummary):string => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
 // 가짜 GPS 탑승: true 일 때만(없거나 false 면 실제)
 export const isFakeGps = (ride:RideSummary):boolean => ride.fakeGps === true;
+// 폰 상태 한 줄: 「배터리 80% → 72% (-8%) · 발열 최고 높음 · 절전 켜짐」 — 있는 칸만(모두 없으면 '')
+const THERMAL_LABELS:Record<string, string> = { nominal: '정상', fair: '조금', serious: '높음', critical: '매우 높음' };   // 낮은 것부터(syung debug.py THERMAL)
+const percent = (level:number):number => Math.round(level * 100);
+export function phoneLine(ride:RideSummary):string {
+  const { battery, thermal, lowPower } = ride;
+  const change = battery ? percent(battery.end) - percent(battery.start) : 0;
+  return [
+    battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? '+' : ''}${change}%)`,
+    thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
+    lowPower !== undefined && `절전 ${lowPower ? '켜짐' : '꺼짐'}`,
+  ].filter(Boolean).join(' · ');
+}
 // 놓친 순간: note 끝이 「판정 missed」(syung web/lib/ride-along.mts waitNote() — outcome board | missed).
 // 놓친 뒤 다음 차를 지켜볼 때도 state 는 wait:missed 라 state 만으로는 못 가른다
 const missedMoment = (judge:Judge):boolean => /판정 missed$/.test(judge.note || '');
