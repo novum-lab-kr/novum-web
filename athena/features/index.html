@@ -69,6 +69,7 @@
       <a href="#workspaces" data-t="f.ws.label">Workspaces</a>
       <a href="#setup" data-t="f.su.l">Repositories to agents</a>
       <a href="#how" data-t="f.hw.l">How agents work</a>
+      <a href="#roles" data-t="f.ro.l">Role agents</a>
       <a href="#status" data-t="f.g2.l">Progress and questions</a>
       <a href="#decisions" data-t="f.g3.l">Decisions and code</a>
       <a href="#review" data-t="f.g4.l">Review and learning</a>
@@ -166,6 +167,27 @@
   </div>
 </section>
 
+<section class="feat" id="roles">
+  <span id="role-agents" class="anchor"></span>
+  <div class="wrap">
+    <div class="grid">
+      <div class="sec-head">
+        <div class="label" data-t="f.ro.l">Role agents</div>
+        <h2 data-t="f.ro.h">Six roles that own a product idea before the repo.</h2>
+        <p data-t="f.ro.p">Call one with <code>/call pm</code>. Roles hand work to each other.</p>
+      </div>
+      <table class="key-table role-table">
+          <tr><td><code>/call pm</code></td><td><span class="do" data-t="f.ro.pm.d">Decides what to build now and scopes the MVP.</span><small data-t="f.ro.pm.p">Go/no-go call · design doc · screen specs</small></td></tr>
+          <tr><td><code>/call strategy</code></td><td><span class="do" data-t="f.ro.st.d">Judges whether the business works: competition, market size, pricing.</span><small data-t="f.ro.st.p">Decision memo · red-team review · kill criteria</small></td></tr>
+          <tr><td><code>/call growth</code></td><td><span class="do" data-t="f.ro.gr.d">Plans channels, messaging and experiments to win first users.</span><small data-t="f.ro.gr.p">Experiment design · discovery plan · North Star metric</small></td></tr>
+          <tr><td><code>/call legal</code></td><td><span class="do" data-t="f.ro.lg.d">Maps the data you collect and flags privacy and terms risks.</span><small data-t="f.ro.lg.p">Data inventory · legal risk memo · privacy and terms drafts</small></td></tr>
+          <tr><td><code>/call tech</code></td><td><span class="do" data-t="f.ro.tc.d">Checks feasibility, cost, timeline and external API limits.</span><small data-t="f.ro.tc.p">Feasibility review · external API notes · one-way decisions</small></td></tr>
+          <tr><td><code>/call design</code></td><td><span class="do" data-t="f.ro.ds.d">Reviews screen specs and sets UI/UX direction with evidence.</span><small data-t="f.ro.ds.p">Spec review · design QA · post-launch metrics</small></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section class="feat" id="status">
   <div class="wrap">
     <div class="sec-head">
@@ -190,7 +212,7 @@
         <h3 data-t="h.f.work">Work</h3>
         <p data-t="f.wk.p">When an agent needs you, its question or decision goes to the top of Work, above the tasks in progress and the ones that finished in the last day. Answer it there and the agent picks up where it stopped.</p>
         <p data-t="f.gi.p">Athena can also watch a repository's open GitHub issues: when turned on, new issues are imported as work items and handed to Athena, and the agent monitor shows a line for each.</p>
-        <p data-t="f.wk.ap">Permission prompts show up in Work too, with a shortcut back to the pane. Codex approval requests for commands, file changes, extra permissions and choice-style questions can be answered right there, with their original choices and scope. Codex Browser permission prompts and startup trust dialogs are announced in Work and the menu bar.</p>
+        <p data-t="f.wk.ap">Permission prompts show up in Work too, with a shortcut back to the pane.</p>
         <ul class="spots" id="mk-work">
           <li data-t="f.wk.m1" data-box="1.5,8.6,97,14.6" tabindex="0">Waiting for you: questions and decisions, with how long each has waited. Click one to answer it right here.</li>
           <li data-t="f.wk.m2" data-box="2,27,96,34.3" tabindex="0">In progress: one line per plan with the reason it's blocked, or its status note or next step, and progress such as 3/5.</li>
@@ -247,7 +269,7 @@
           <li data-t="f.co.l1">Required and optional decisions, with recommended options marked</li>
           <li data-t="f.co.l2">Side browser (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>B</kbd>) for plans, consoles and your local test pages</li>
           <li data-t="f.co.l3">Its own sign-ins, sandboxed, http and https only</li>
-          <li data-t="f.co.l4">Ask for <code>/diagram</code> (<code>$diagram</code> in Codex) to draw a service as diagrams: overall structure, user flow and affected files. Click a box to open its details</li>
+          <li data-t="f.co.l4">Ask for <code>/diagram</code> to draw a service as diagrams: overall structure, user flow and affected files. Click a box to open its details</li>
         </ul>
       </div>
       <figure class="shot"><img src="/assets/shots/browser-1200.webp" srcset="/assets/shots/browser-1200.webp 1200w, /assets/shots/browser.webp 2400w" sizes="(max-width: 900px) 100vw, 680px" width="1200" height="675" loading="lazy" alt="The decision console in the side browser, next to the api agent's terminal." data-ta="alt:f.co.alt"></figure>
@@ -283,7 +305,7 @@
           <li data-t="f.rv.l2">Merge can be Auto, Confirm (asks you in Work) or Manual (left to you)</li>
           <li data-t="f.rv.l3">Choose the model for each role, from agents to reviewers</li>
           <li data-t="f.rv.l4">Review results and merges are recorded on the plan and the pull request</li>
-          <li data-t="f.rv.l6">Claude and Codex review side by side and both must approve; without Codex, Claude reviews twice with different models, and without Claude, Codex does. Small PRs get one quick review</li>
+          <li data-t="f.rv.l6">Claude and Codex review side by side and both must approve; without Codex, Claude reviews twice with different models. Small PRs get one quick review</li>
           <li data-t="f.rv.l7">When Claude hits its usage limit, reviews switch to Codex, and each review records which engine made it. Codex reviewers run in a sandbox that can only write review results, not the code under review</li>
           <li data-t="f.rv.l5">Turn Auto PR off to skip the pull request; the work branch merges straight into the base branch, following your Merge setting. A wide change (5 or more code files, 150 or more lines, or sensitive paths) still gets an automatic review before the merge, unless Merge is Manual</li>
         </ul>

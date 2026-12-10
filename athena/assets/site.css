@@ -552,6 +552,11 @@ footer .biz { margin-top: 20px; font-size: 12px; line-height: 1.8; }
 .key-table td { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: middle; }
 .key-table td:first-child { width: 180px; white-space: nowrap; }
 .key-table kbd + kbd { margin-left: 4px; }
+/* 기능 · 역할 에이전트 표 — 한 줄 설명 위, 산출물은 작게 아래 */
+#roles .sec-head { margin-bottom: 0; }
+.role-table td { vertical-align: top; padding: 14px 0; }
+.role-table .do { display: block; color: var(--text); }
+.role-table small { display: block; margin-top: 4px; color: var(--dim); font-size: 13px; }
 
 /* 받기 */
 .dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 760px; }

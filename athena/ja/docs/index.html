@@ -46,15 +46,15 @@
           "name": "料金はかかりますか?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Athena Studio は無料でダウンロードして使えます。エージェントはご自身の Claude Code または Codex のプランで動くので、利用料はこれまでどおりその提供元から請求されます。"
+            "text": "Athena Studio は無料でダウンロードして使えます。エージェントはご自身の Claude Code のプランで、Codex のレビューは Codex のプランで動くので、利用料はこれまでどおり各提供元から請求されます。"
           }
         },
         {
           "@type": "Question",
-          "name": "Claude Code か Codex は必須ですか?",
+          "name": "Claude Code は必須ですか?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。少なくともどちらかに、お使いの Mac でサインインしている必要があります。エージェントはどちらでも動きます。PR 自動レビューもどちらか一つあれば使えます。両方あれば Claude と Codex が並んでレビューし、一つだけなら、そのツールが別のモデルで 2 回レビューします。"
+            "text": "はい。Athena のエージェントは、お使いの Mac でサインインした Claude Code で働きます。インストールされていなければ、Athena Studio がインストールとサインインまで案内します。Codex は任意で、PR のレビューにだけ使います。あれば Claude と Codex が並んでレビューし、なければ Claude が別のモデルで 2 回レビューします。"
           }
         },
         {
@@ -148,6 +148,7 @@
         <a href="#pack" data-t="doc.pk.label">パックとは</a>
         <a href="#setup" data-t="s.label">初回設定</a>
         <a href="#workflow" data-t="doc.n.workflow">最初の作業</a>
+        <a href="#roles" data-t="f.ro.l">ロールエージェント</a>
         <a href="#app" data-t="doc.n.app">アプリの各部</a>
         <a href="#settings" data-t="doc.n.settings">設定</a>
         <a href="#shortcuts" data-t="f.k.label">ショートカット</a>
@@ -165,7 +166,7 @@
   <h2 data-t="doc.q.h">3 ステップで始める</h2>
   <p class="doc-p" data-t="doc.q.p">Athena は初めてですか？この 3 ステップで始められます。各部分の詳しい説明は下の節にあります。</p>
   <ol class="h3-steps-list">
-    <li data-t="doc.q1"><b>インストールします。</b><a href="/ja/download/">ダウンロードページ</a>から Athena Studio を入手し、アプリケーションフォルダへドラッグします。Claude Code か Codex に自分のアカウントでサインインし、GitHub には <code>gh auth login</code> でサインインします。</li>
+    <li data-t="doc.q1"><b>インストールします。</b><a href="/ja/download/">ダウンロードページ</a>から Athena Studio を入手し、アプリケーションフォルダへドラッグします。Claude Code に自分のアカウントでサインインし(インストールされていなければ Athena Studio が案内します)、GitHub には <code>gh auth login</code> でサインインします。</li>
     <li data-t="doc.q2"><b>リポジトリのフォルダを選びます。</b>スタート画面で「新しいパックを作成」をクリックします。Athena が Mac 上のリポジトリを見つけて一覧にします。作業するリポジトリにチェックを入れて確定します。コードは読むだけです。<a href="#setup">初回セットアップの詳細</a></li>
     <li data-t="doc.q3"><b>普段の言葉で頼みます。</b>セットアップの報告が届いたら、athena ワークスペースにしたいことを書きます。たとえば:</li>
   </ol>
@@ -190,14 +191,14 @@
   <p class="doc-p" data-t="doc.b.p">Athena Studio は Mac 上で動き、いつも使っているコーディングエージェントを動かします。</p>
   <ul class="req">
       <li><b data-t="d.r1">macOS</b><span data-t="d.r1p">macOS 13 Ventura 以降</span></li>
-      <li><b data-t="d.r2">AI エージェント</b><span data-t="d.r2p"><a href="https://docs.anthropic.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a> または <a href="https://github.com/openai/codex" target="_blank" rel="noopener">Codex</a> に、ご自身のアカウントでサインインしてください。</span></li>
+      <li><b data-t="d.r2">AI エージェント</b><span data-t="d.r2p"><a href="https://docs.anthropic.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a> に、ご自身のアカウントでサインインしてください。インストールされていなければ、Athena Studio がインストールとサインインまで案内します。<a href="https://github.com/openai/codex" target="_blank" rel="noopener">Codex</a> は任意で、PR のレビューにだけ使います。</span></li>
       <li><b data-t="d.r3">git と Python 3</b><span data-t="d.r3p">ない場合は、最初の起動時に macOS がインストールを案内します。事前に入れるにはターミナルで <code>xcode-select --install</code></span></li>
       <li><b>Node.js</b><span data-t="d.r4p">Athena アプリは Node 24.22.1 を使用します。</span></li>
       <li><b data-t="d.r5">GitHub</b><span data-t="d.r5p">リポジトリへのアクセス。プルリクエストと自動レビューには <a href="https://cli.github.com" target="_blank" rel="noopener">gh CLI</a> が必要です。</span></li>
       </ul>
   <h3 class="doc-h3" data-t="doc.b.prep.h">最初の設定の前に準備するもの</h3>
   <ol class="h3-steps-list">
-    <li data-t="doc.b.prep1"><b>エージェントにサインインします。</b> Claude Code か Codex をインストールし、ご自身のアカウントでサインインしておきます。Athena Studio は、片方だけならそれを起動し、両方あれば最初に一度だけどちらを使うか尋ねて記憶します。athena ワークスペースで別のツールを起動すると、記憶した選択も切り替わります。</li>
+    <li data-t="doc.b.prep1"><b>Claude Code にサインインします。</b> Claude Code をインストールし、ご自身のアカウントでサインインしておきます。インストールされていなければ、Athena Studio を初めて開いたときにインストールとサインインまで案内します。Codex は任意です。PR の 2 人目のレビュアーとして使うなら、Codex にもサインインしておきます。</li>
     <li data-t="doc.b.prep2"><b>GitHub にサインインします。</b> gh CLI をインストールして <code>gh auth login</code> を実行します。これがないと Athena はプルリクエストを作れません。</li>
     <li data-t="doc.b.prep3"><b>リポジトリを用意します。</b> ホームフォルダの下に clone しておきます。Athena は 3 階層下のフォルダまで探すので、チームや会社のフォルダにまとめていても大丈夫です。担当しないリポジトリはなくてもかまいません。</li>
     <li data-t="doc.b.prep4"><b>nvm で Node を、そしてパッケージマネージャーをインストールします。</b> チェックは各リポジトリの <code>.nvmrc</code> にある Node のバージョンと、リポジトリの lock ファイルに合わせた npm・pnpm・yarn のいずれかで動きます。</li>
@@ -246,7 +247,7 @@
   <h3 class="doc-h3" data-t="doc.su.do.h">手順</h3>
   <ol class="h3-steps-list">
     <li data-t="doc.su.do1"><b>[新しいパックを作成] を押します。</b> スタート画面と、タブバー左のパックメニューにあります。入力する欄はありません。Athena Studio が空のパックとそのパック専用の Athena フォルダを作り、ウィンドウをそのパックに切り替えます。</li>
-    <li data-t="doc.su.do2"><b>Athena の起動を待ちます。</b> athena ワークスペースで選んだツールが起動し、最初の設定を自動で始めます。自分で始めるときは、Claude Code では <code>/setup</code>、Codex では <code>$setup</code> と入力します。Codex は最初に、このフォルダとフックを信頼するかを一度だけ尋ねます。どちらもなければ、どちらかをインストールして athena ワークスペースで起動してください。</li>
+    <li data-t="doc.su.do2"><b>Athena の起動を待ちます。</b> athena ワークスペースで Claude Code が起動し、最初の設定を自動で始めます。自分で始めるときは <code>/setup</code> と入力します。</li>
     <li data-t="doc.su.do3"><b>リポジトリを選びます。</b> Athena がこの Mac のリポジトリを探し、見つけた順にすべてコンソールに表示します。入れるものにチェックを付け(一番上の「すべて」で全部)、確定します。</li>
     <li data-t="doc.su.do4"><b>いくつかの質問に答えます。</b> 会社名(英小文字。パックのフォルダ名になります)と、サービスやブランドを指す名前。リポジトリの本番ブランチ・PR の向き先・種類・層のうち推定が誤っているもの。エージェント名(既定はリポジトリ名に -fe か -be)。そして PR の自動レビューとマージを有効にするリポジトリ。既定ではどれも有効にせず、あとから設定で変えられます。</li>
     <li data-t="doc.su.do5"><b>Athena が読むのを待ちます。</b> リポジトリごとにエージェントを用意し、それぞれの本番ブランチを読んで、ルール・構造ノート・ルーティング表・サービス概要を書きます。確認できなかったことは推測せず「要確認」として残します。</li>
@@ -416,7 +417,7 @@
   <h3 class="doc-h3" data-t="doc.su.stuck.h">最初の設定で詰まったら</h3>
   <dl class="doc-dl">
       <div><dt data-t="doc.su.st1q">リポジトリが見つからない</dt><dd data-t="doc.su.st1a">そのリポジトリがあるフォルダを Athena に伝えてください。その下 3 階層まで探します。</dd></div>
-      <div><dt data-t="doc.su.st2q">エージェントが pane に開かない</dt><dd data-t="doc.su.st2a">Athena Studio のウィンドウ内、athena ワークスペースで claude か codex を起動したか確認します。普通のターミナルでは、何を実行するかの案内だけになります。</dd></div>
+      <div><dt data-t="doc.su.st2q">エージェントが pane に開かない</dt><dd data-t="doc.su.st2a">Athena Studio のウィンドウ内、athena ワークスペースで claude を起動したか確認します。普通のターミナルでは、何を実行するかの案内だけになります。</dd></div>
       <div><dt data-t="doc.su.st3q">チェックが ❌ またはスキップになる</dt><dd data-t="doc.su.st3a">最初の設定ではこれを合格とみなさず「要確認」として残します。依存関係をまだインストールしていない場合などです。インストールは Athena が先に確認します。</dd></div>
       <div><dt data-t="doc.su.st4q">Node のバージョン警告が出る</dt><dd data-t="doc.su.st4a">そのリポジトリのフォルダで <code>nvm use</code> を実行します。</dd></div>
       <div><dt data-t="doc.su.st5q">やめて新しいパックを捨てたい</dt><dd data-t="doc.su.st5a">ウィンドウを別のパックに切り替えてから、ウィンドウ左端のパック列で新しいパックのアイコンを右クリックし、「パックを削除…」を選びます。ほかにパックがなければ、メインの Athena フォルダ(<code>~/.athena-studio/core</code>)で <code>bin/athena pack discard &lt;id&gt;</code> を実行します。id は新しいパックの Athena フォルダ名で、<code>new-</code> で始まります。リポジトリのフォルダには触れません。</dd></div>
@@ -485,6 +486,12 @@
       </div>
     </div>
   </div>
+</section>
+
+<section class="doc-sec" id="roles">
+  <p class="doc-label" data-t="f.ro.l">ロールエージェント</p>
+  <h2 data-t="doc.ro.h">ロールを呼んでアイデアを話し合います。</h2>
+  <p class="doc-p" data-t="doc.ro.p">athena ワークスペースで <code>/call pm</code> のように名前で呼びます。<a href="/ja/features/#roles">各ロールの役割</a></p>
 </section>
 
 <section class="doc-sec" id="app">
@@ -590,7 +597,7 @@
   <p class="doc-p" data-t="h.s.p">アプリはあなたのコンピューターで動きます。エージェントは AI の提供元にリクエストを送り、コードはプッシュ時に GitHub へ送られます。</p>
   <div class="sec-grid">
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b data-t="h.s.1">Mac の上で動く</b><span data-t="h.s.1p">エージェント、ターミナル、作業リストはローカルで動きます。アプリがコードやファイルを Novum Lab のサーバーに送ることはありません。モバイル接続をオンにすると、Mac とモバイル端末の間でエンドツーエンド暗号化されたまま中継サーバーを通り、中継サーバーはその内容を読んだり保存したりしません。</span></div>
-      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">あなた自身の AI アカウント</b><span data-t="h.s.2p">エージェントは、すでにサインインしている Claude Code や Codex として、その提供元の規約とあなたのプランの範囲で動きます。</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">あなた自身の AI アカウント</b><span data-t="h.s.2p">エージェントは、サインイン済みの Claude Code として、その提供元の規約とあなたのプランの範囲で動きます。Codex があれば、PR のレビューにだけ加わります。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2l7.5 3.6"/></svg></span><b data-t="h.s.3">エージェントはブランチで作業</b><span data-t="h.s.3p">エージェントはそれぞれ専用のブランチとワークツリーで作業します。自動マージは、リポジトリごとにあなたがオンにするまでオフです。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8z"/><path d="M9 12l2 2 4-4"/></svg></span><b data-t="h.s.4">署名と公証</b><span data-t="h.s.4p">公開配布版は Apple Developer ID で署名され、Apple の公証を受けています。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9"/></svg></span><b data-t="h.s.5">サインインを分けて保存するブラウザ</b><span data-t="h.s.5p">サイドブラウザはサンドボックスで http と https だけを開き、サインイン情報はふだんのブラウザと分けて保存します。</span></div>
@@ -606,7 +613,7 @@
       <div><dt data-t="doc.t2q">再接続しても直らない</dt><dd data-t="doc.t2a">[表示 → 作業ウィンドウのデーモンを再起動]。開いている pane とエージェントはすべて閉じます。</dd></div>
       <div><dt data-t="doc.t3q">エージェントが止まっているようだ</dt><dd data-t="doc.t3a">[作業] にあなた待ちの質問がないか、pane の詳細にブロッカーがないか確認します。</dd></div>
       <div><dt data-t="doc.t4q">プルリクエストが開かない</dt><dd data-t="doc.t4a">gh CLI がインストール・ログイン済みか(<code>gh auth login</code>)、リポジトリに GitHub のリモートがあるか確認します。</dd></div>
-      <div><dt data-t="doc.t5q">Claude Code・Codex・git・Python が見つからない</dt><dd data-t="doc.t5a">ターミナルでインストールしてログインし(git・Python は <code>xcode-select --install</code>)、Athena Studio を開き直します。</dd></div>
+      <div><dt data-t="doc.t5q">Claude Code・git・Python が見つからない</dt><dd data-t="doc.t5a">Claude Code は、Athena Studio がインストールとサインインまで案内します。git・Python はターミナルで <code>xcode-select --install</code> を実行してから、Athena Studio を開き直します。</dd></div>
       <div><dt data-t="doc.t6q">それでも直らない</dt><dd data-t="doc.t6a">[表示 → スタジオを初期化] はすべてのパックと pane を削除してアプリを再起動します。リポジトリのフォルダは残ります。<a href="https://github.com/novum-lab-kr/athena-studio/issues/new/choose">問題を報告</a>したうえで、最後の手段として使ってください。</dd></div>
   </dl>
   <p class="doc-note" data-t="doc.t.logs">ログは <code>~/Library/Application Support/Athena Studio</code> にあります(daemon.log・board.log・pack.log)。問題を報告するときに添付してください。</p>
@@ -617,8 +624,8 @@
   <h2 data-t="h.q.h2">よくある質問</h2>
   <div class="faq">
       <details><summary data-t="h.q0">どの Mac で使えますか?</summary><p data-t="h.q0a">macOS 13 Ventura 以降なら、Apple Silicon・Intel のどちらの Mac でも使えます。<a href="/ja/download/">ダウンロード</a>は無料です。</p></details>
-      <details><summary data-t="h.q2">料金はかかりますか?</summary><p data-t="h.q2a">Athena Studio は無料でダウンロードして使えます。エージェントはご自身の Claude Code または Codex のプランで動くので、利用料はこれまでどおりその提供元から請求されます。</p></details>
-      <details><summary data-t="h.q3">Claude Code か Codex は必須ですか?</summary><p data-t="h.q3a">はい。少なくともどちらかに、お使いの Mac でサインインしている必要があります。エージェントはどちらでも動きます。PR 自動レビューもどちらか一つあれば使えます。両方あれば Claude と Codex が並んでレビューし、一つだけなら、そのツールが別のモデルで 2 回レビューします。</p></details>
+      <details><summary data-t="h.q2">料金はかかりますか?</summary><p data-t="h.q2a">Athena Studio は無料でダウンロードして使えます。エージェントはご自身の Claude Code のプランで、Codex のレビューは Codex のプランで動くので、利用料はこれまでどおり各提供元から請求されます。</p></details>
+      <details><summary data-t="h.q3">Claude Code は必須ですか?</summary><p data-t="h.q3a">はい。Athena のエージェントは、お使いの Mac でサインインした Claude Code で働きます。インストールされていなければ、Athena Studio がインストールとサインインまで案内します。Codex は任意で、PR のレビューにだけ使います。あれば Claude と Codex が並んでレビューし、なければ Claude が別のモデルで 2 回レビューします。</p></details>
       <details><summary data-t="h.q6">エージェントが勝手にマージしますか?</summary><p data-t="h.q6a">オンにしたときだけです。自動マージは初期設定でオフ、リポジトリごとに設定します。マージのたびに最後のクリックをあなたが行うようにもできます。</p></details>
       <details><summary data-t="h.q7">アプリを閉じてもエージェントは動きますか?</summary><p data-t="h.q7a">はい。ターミナルとエージェントはバックグラウンドで動き続けます。アプリを終了したあとでも、開き直せば同じタブ、同じレイアウトに戻ります。</p></details>
       <details><summary data-t="h.q8">複数の会社やプロジェクトで使えますか?</summary><p data-t="h.q8a">はい。それぞれにパックを作ります。リポジトリ、エージェント、ルールをまとめたものです。パックを切り替えても別のパックの作業は止まらず、パックを書き出してチームと共有できます。</p></details>

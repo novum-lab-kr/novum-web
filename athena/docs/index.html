@@ -46,15 +46,15 @@
           "name": "How much does it cost?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Athena Studio is free to download and use. Your agents run on your own Claude Code or Codex plan, so their usage is billed by that provider as usual."
+            "text": "Athena Studio is free to download and use. Your agents run on your own Claude Code plan and Codex reviews on your Codex plan, so usage is billed by each provider as usual."
           }
         },
         {
           "@type": "Question",
-          "name": "Do I need Claude Code or Codex?",
+          "name": "Do I need Claude Code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, at least one of them, signed in on your Mac. Agents can run on either. Automatic PR review also needs only one: with both, Claude and Codex review side by side; with only one, it reviews twice with different models."
+            "text": "Yes. Athena's agents work in Claude Code, signed in on your Mac. If it isn't installed, Athena Studio walks you through installing it and signing in. Codex is optional and only reviews pull requests: with it, Claude and Codex review side by side; without it, Claude reviews twice with different models."
           }
         },
         {
@@ -148,6 +148,7 @@
         <a href="#pack" data-t="doc.pk.label">What a pack is</a>
         <a href="#setup" data-t="s.label">First setup</a>
         <a href="#workflow" data-t="doc.n.workflow">Your first task</a>
+        <a href="#roles" data-t="f.ro.l">Role agents</a>
         <a href="#app" data-t="doc.n.app">Around the app</a>
         <a href="#settings" data-t="doc.n.settings">Settings</a>
         <a href="#shortcuts" data-t="f.k.label">Shortcuts</a>
@@ -165,7 +166,7 @@
   <h2 data-t="doc.q.h">Start in three steps.</h2>
   <p class="doc-p" data-t="doc.q.p">New to Athena? These three steps are enough to begin. The sections below explain each part in more detail.</p>
   <ol class="h3-steps-list">
-    <li data-t="doc.q1"><b>Install.</b> Download Athena Studio from the <a href="/download/">Download page</a> and drag it into Applications. Sign in to Claude Code or Codex with your own account, and to GitHub with <code>gh auth login</code>.</li>
+    <li data-t="doc.q1"><b>Install.</b> Download Athena Studio from the <a href="/download/">Download page</a> and drag it into Applications. Sign in to Claude Code with your own account (Athena Studio walks you through it if it isn't installed), and to GitHub with <code>gh auth login</code>.</li>
     <li data-t="doc.q2"><b>Pick your repository folders.</b> Click Create a new pack on the start screen. Athena finds the repositories on your Mac and lists them. Tick the ones you work on and confirm. It only reads your code. <a href="#setup">More on first setup</a></li>
     <li data-t="doc.q3"><b>Ask in plain words.</b> When setup reports back, type what you want in the athena workspace. For example:</li>
   </ol>
@@ -190,14 +191,14 @@
   <p class="doc-p" data-t="doc.b.p">Athena Studio runs on your Mac and drives the coding agent you already use.</p>
   <ul class="req">
       <li><b data-t="d.r1">macOS</b><span data-t="d.r1p">macOS 13 Ventura or later</span></li>
-      <li><b data-t="d.r2">AI agent</b><span data-t="d.r2p">Claude Code or Codex, signed in with your own account.</span></li>
+      <li><b data-t="d.r2">AI agent</b><span data-t="d.r2p">Claude Code, signed in with your own account. If it isn't installed, Athena Studio walks you through installing it and signing in. Codex is optional and is used only for pull request reviews.</span></li>
       <li><b data-t="d.r3">git and Python 3</b><span data-t="d.r3p">Part of Apple's Command Line Tools. If they're missing, macOS offers to install them on first launch.</span></li>
       <li><b>Node.js</b><span data-t="d.r4p">The Athena app uses Node 24.22.1.</span></li>
       <li><b data-t="d.r5">GitHub</b><span data-t="d.r5p">Access to your repositories. The gh CLI is needed for pull requests and automatic review.</span></li>
       </ul>
   <h3 class="doc-h3" data-t="doc.b.prep.h">Get these ready before first setup</h3>
   <ol class="h3-steps-list">
-    <li data-t="doc.b.prep1"><b>Sign in to your agent.</b> Install Claude Code or Codex and sign in with your own account. If only one is installed, Athena Studio starts that one; if both are, it asks once which to use and remembers your choice. Start the other tool in the athena workspace and that becomes the choice.</li>
+    <li data-t="doc.b.prep1"><b>Sign in to Claude Code.</b> Install Claude Code and sign in with your own account. If it isn't installed, Athena Studio walks you through installing it and signing in when you first open it. Codex is optional: sign in to it too if you want it as a second pull request reviewer.</li>
     <li data-t="doc.b.prep2"><b>Sign in to GitHub.</b> Install the gh CLI and run <code>gh auth login</code>. Without it, Athena can't open pull requests.</li>
     <li data-t="doc.b.prep3"><b>Clone your repositories.</b> Put them under your home folder. Athena looks up to three folders deep, so team or company folders are fine. Repositories you don't work on can be left out.</li>
     <li data-t="doc.b.prep4"><b>Install Node with nvm, and your package manager.</b> Checks use the Node version in each repository's <code>.nvmrc</code>, and npm, pnpm or yarn depending on the repository's lock file.</li>
@@ -246,7 +247,7 @@
   <h3 class="doc-h3" data-t="doc.su.do.h">Step by step</h3>
   <ol class="h3-steps-list">
     <li data-t="doc.su.do1"><b>Click Create a new pack.</b> It's on the start screen, and in the pack menu at the left of the tab bar. There's nothing to fill in: Athena Studio makes an empty pack with its own Athena folder and switches the window to it.</li>
-    <li data-t="doc.su.do2"><b>Let Athena start.</b> The tool you chose opens in the athena workspace and starts first setup by itself. To start it yourself, type <code>/setup</code> in Claude Code or <code>$setup</code> in Codex. Codex asks once whether to trust the folder and its hooks. If neither is installed, install one and start it in the athena workspace.</li>
+    <li data-t="doc.su.do2"><b>Let Athena start.</b> Claude Code opens in the athena workspace and starts first setup by itself. To start it yourself, type <code>/setup</code>.</li>
     <li data-t="doc.su.do3"><b>Pick your repositories.</b> Athena finds the repositories on your Mac and lists every one in a console, in the order found. Tick the ones to include, or All at the top, and confirm.</li>
     <li data-t="doc.su.do4"><b>Answer a few questions.</b> The company name, in lowercase letters, which becomes the pack folder name, and the names people use for your services. Any wrong guess about a repository's production branch, PR base, type or layer. Agent names, by default the repository name with -fe or -be. And which repositories get automatic PR review and merge: none by default, and you can change it later in Settings.</li>
     <li data-t="doc.su.do5"><b>Let Athena read.</b> It sets up an agent for each repository, reads each production branch, and writes rules, structure notes, the routing table and a service overview. Anything it can't confirm is marked for you to check, not guessed.</li>
@@ -416,7 +417,7 @@
   <h3 class="doc-h3" data-t="doc.su.stuck.h">If setup gets stuck</h3>
   <dl class="doc-dl">
       <div><dt data-t="doc.su.st1q">A repository isn't found</dt><dd data-t="doc.su.st1a">Tell Athena which folder it's in. Athena searches up to three folders deep under it.</dd></div>
-      <div><dt data-t="doc.su.st2q">Agents don't open in a pane</dt><dd data-t="doc.su.st2a">Start claude or codex inside an Athena Studio window, in the athena workspace. In a regular terminal, Athena only tells you what to run.</dd></div>
+      <div><dt data-t="doc.su.st2q">Agents don't open in a pane</dt><dd data-t="doc.su.st2a">Start claude inside an Athena Studio window, in the athena workspace. In a regular terminal, Athena only tells you what to run.</dd></div>
       <div><dt data-t="doc.su.st3q">A check shows ❌ or skipped</dt><dd data-t="doc.su.st3a">Setup doesn't count it as passed and lists it for you to check, for example when dependencies aren't installed yet. Athena asks before installing.</dd></div>
       <div><dt data-t="doc.su.st4q">A Node version warning</dt><dd data-t="doc.su.st4a">Run <code>nvm use</code> in that repository's folder.</dd></div>
       <div><dt data-t="doc.su.st5q">You want to stop and throw the new pack away</dt><dd data-t="doc.su.st5a">Switch the window to another pack, then right-click the new pack's icon in the pack strip at the far left and choose Delete Pack…. With no other pack, run <code>bin/athena pack discard &lt;id&gt;</code> in the main Athena folder, <code>~/.athena-studio/core</code>. The id is the new pack's Athena folder name, starting with <code>new-</code>. Your repository folders aren't touched.</dd></div>
@@ -485,6 +486,12 @@
       </div>
     </div>
   </div>
+</section>
+
+<section class="doc-sec" id="roles">
+  <p class="doc-label" data-t="f.ro.l">Role agents</p>
+  <h2 data-t="doc.ro.h">Call a role to talk through an idea.</h2>
+  <p class="doc-p" data-t="doc.ro.p">Call a role by name in the athena workspace, such as <code>/call pm</code>. <a href="/features/#roles">What each role does</a></p>
 </section>
 
 <section class="doc-sec" id="app">
@@ -590,7 +597,7 @@
   <p class="doc-p" data-t="h.s.p">The app runs on your computer. Your agents still send requests to their AI provider, and your code goes to GitHub when they push.</p>
   <div class="sec-grid">
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b data-t="h.s.1">Runs on your Mac</b><span data-t="h.s.1p">Agents, terminals and the Worklist run locally. The app does not send your code or files to Novum Lab's servers. If you turn on the mobile connection, they pass through the Relay server end-to-end encrypted between your Mac and your mobile device, and the Relay server does not read or store them.</span></div>
-      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">Your own AI account</b><span data-t="h.s.2p">Agents run as the Claude Code or Codex you already signed into, under that provider's terms and your plan.</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">Your own AI account</b><span data-t="h.s.2p">Agents run as the Claude Code you already signed into, under that provider's terms and your plan. Codex, if you have it, only joins to review pull requests.</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2l7.5 3.6"/></svg></span><b data-t="h.s.3">Agents work on branches</b><span data-t="h.s.3p">Each agent works on its own branch and worktree. Automatic merge is off until you turn it on for a repository.</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8z"/><path d="M9 12l2 2 4-4"/></svg></span><b data-t="h.s.4">Signed and notarized</b><span data-t="h.s.4p">Public release builds are signed with an Apple Developer ID and notarized by Apple.</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9"/></svg></span><b data-t="h.s.5">A separate browser</b><span data-t="h.s.5p">The side browser is sandboxed, opens only http and https, and keeps its sign-ins apart from your main browser.</span></div>
@@ -606,7 +613,7 @@
       <div><dt data-t="doc.t2q">Reattaching doesn't help</dt><dd data-t="doc.t2a">View → Restart Terminal Daemon. This closes all open panes, including their agents.</dd></div>
       <div><dt data-t="doc.t3q">An agent seems stuck</dt><dd data-t="doc.t3a">Look in Work for a question waiting for you, and in the pane's details for a blocker.</dd></div>
       <div><dt data-t="doc.t4q">No pull request opens</dt><dd data-t="doc.t4a">Make sure the gh CLI is installed and signed in (<code>gh auth login</code>), and that the repository has a GitHub remote.</dd></div>
-      <div><dt data-t="doc.t5q">Claude Code, Codex, git or Python is missing</dt><dd data-t="doc.t5a">Install it and sign in from Terminal (for git and Python: <code>xcode-select --install</code>), then reopen Athena Studio.</dd></div>
+      <div><dt data-t="doc.t5q">Claude Code, git or Python is missing</dt><dd data-t="doc.t5a">Athena Studio walks you through installing Claude Code and signing in. For git and Python, run <code>xcode-select --install</code> in Terminal, then reopen Athena Studio.</dd></div>
       <div><dt data-t="doc.t6q">Nothing else works</dt><dd data-t="doc.t6a">View → Reset Studio deletes every pack and pane and restarts the app. Your repository folders are kept. Use it last, after <a href="https://github.com/novum-lab-kr/athena-studio/issues/new/choose">reporting an issue</a>.</dd></div>
   </dl>
   <p class="doc-note" data-t="doc.t.logs">Logs are in <code>~/Library/Application Support/Athena Studio</code> (daemon.log, board.log, pack.log). Attach them when you report an issue.</p>
@@ -617,8 +624,8 @@
   <h2 data-t="h.q.h2">Questions</h2>
   <div class="faq">
       <details><summary data-t="h.q0">Which Macs does it run on?</summary><p data-t="h.q0a">macOS 13 Ventura or later, on Apple Silicon or Intel. It's free to <a href="/download/">download</a>.</p></details>
-      <details><summary data-t="h.q2">How much does it cost?</summary><p data-t="h.q2a">Athena Studio is free to download and use. Your agents run on your own Claude Code or Codex plan, so their usage is billed by that provider as usual.</p></details>
-      <details><summary data-t="h.q3">Do I need Claude Code or Codex?</summary><p data-t="h.q3a">Yes, at least one of them, signed in on your Mac. Agents can run on either. Automatic PR review also needs only one: with both, Claude and Codex review side by side; with only one, it reviews twice with different models.</p></details>
+      <details><summary data-t="h.q2">How much does it cost?</summary><p data-t="h.q2a">Athena Studio is free to download and use. Your agents run on your own Claude Code plan and Codex reviews on your Codex plan, so usage is billed by each provider as usual.</p></details>
+      <details><summary data-t="h.q3">Do I need Claude Code?</summary><p data-t="h.q3a">Yes. Athena's agents work in Claude Code, signed in on your Mac. If it isn't installed, Athena Studio walks you through installing it and signing in. Codex is optional and only reviews pull requests: with it, Claude and Codex review side by side; without it, Claude reviews twice with different models.</p></details>
       <details><summary data-t="h.q6">Will agents merge code on their own?</summary><p data-t="h.q6a">Only if you turn it on. Automatic merge is off by default and set per repository, and you can keep a final click before every merge.</p></details>
       <details><summary data-t="h.q7">Do agents keep working when I close the app?</summary><p data-t="h.q7a">Yes. Terminals and agents keep running in the background, even after you quit. Open the app again and you're back to the same tabs and layout.</p></details>
       <details><summary data-t="h.q8">Can I use it for more than one company or project?</summary><p data-t="h.q8a">Yes. Make a pack for each: its repositories, agents and rules. Switching packs doesn't stop work in the other one, and you can export a pack for your team.</p></details>

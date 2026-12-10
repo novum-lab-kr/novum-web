@@ -69,6 +69,7 @@
       <a href="#workspaces" data-t="f.ws.label">工作区</a>
       <a href="#setup" data-t="f.su.l">从仓库到智能体</a>
       <a href="#how" data-t="f.hw.l">智能体如何工作</a>
+      <a href="#roles" data-t="f.ro.l">角色代理</a>
       <a href="#status" data-t="f.g2.l">进度与问题</a>
       <a href="#decisions" data-t="f.g3.l">决策与代码</a>
       <a href="#review" data-t="f.g4.l">审查与学习</a>
@@ -166,6 +167,27 @@
   </div>
 </section>
 
+<section class="feat" id="roles">
+  <span id="role-agents" class="anchor"></span>
+  <div class="wrap">
+    <div class="grid">
+      <div class="sec-head">
+        <div class="label" data-t="f.ro.l">角色代理</div>
+        <h2 data-t="f.ro.h">在仓库之前就负责业务项目的六个角色。</h2>
+        <p data-t="f.ro.p">用 <code>/call pm</code> 这样的方式调出。角色之间会互相交接。</p>
+      </div>
+      <table class="key-table role-table">
+          <tr><td><code>/call pm</code></td><td><span class="do" data-t="f.ro.pm.d">决定现在做什么，并划定最小版本范围。</span><small data-t="f.ro.pm.p">立项判断 · 设计文档 · 界面设计说明</small></td></tr>
+          <tr><td><code>/call strategy</code></td><td><span class="do" data-t="f.ro.st.d">从竞争、市场规模和定价判断这门生意能否成立。</span><small data-t="f.ro.st.p">决策备忘录 · 红队质疑 · 止损条件</small></td></tr>
+          <tr><td><code>/call growth</code></td><td><span class="do" data-t="f.ro.gr.d">为获取首批用户设计渠道、信息和实验。</span><small data-t="f.ro.gr.p">实验设计 · 探索计划 · 北极星指标</small></td></tr>
+          <tr><td><code>/call legal</code></td><td><span class="do" data-t="f.ro.lg.d">梳理收集的数据，指出隐私和条款风险。</span><small data-t="f.ro.lg.p">数据收集清单 · 法律风险备忘 · 隐私政策与条款草稿</small></td></tr>
+          <tr><td><code>/call tech</code></td><td><span class="do" data-t="f.ro.tc.d">评估能否实现，以及成本、工期和外部 API 限制。</span><small data-t="f.ro.tc.p">可行性评估 · 外部 API 备忘 · 不可逆的设计决策</small></td></tr>
+          <tr><td><code>/call design</code></td><td><span class="do" data-t="f.ro.ds.d">审查界面设计说明，给出有依据的 UI/UX 方向。</span><small data-t="f.ro.ds.p">设计说明审查 · 设计 QA · 上线后指标</small></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section class="feat" id="status">
   <div class="wrap">
     <div class="sec-head">
@@ -190,7 +212,7 @@
         <h3 data-t="h.f.work">工作</h3>
         <p data-t="f.wk.p">智能体需要你时，问题或决定会出现在 [工作] 最上方，下面是进行中的任务和最近一天完成的任务。在那里回答后，智能体会从停下的地方继续。</p>
         <p data-t="f.gi.p">还可以监视仓库中未关闭的 GitHub 议题：开启后，新议题会作为任务导入并交给 Athena，智能体监视器会为每个议题显示一行。</p>
-        <p data-t="f.wk.ap">权限确认也会出现在 [工作] 中，并可直接跳回对应的 pane。Codex 的批准请求(命令、文件修改、额外权限和选择式问题)可以在 [工作] 中直接回答，保留原有的选项和范围。Codex Browser 的权限窗口和启动时的信任窗口也会在 [工作] 和菜单栏中提示。</p>
+        <p data-t="f.wk.ap">权限确认也会出现在 [工作] 中，并可直接跳回对应的 pane。</p>
         <ul class="spots" id="mk-work">
           <li data-t="f.wk.m1" data-box="1.5,8.6,97,14.6" tabindex="0">等你处理：问题和决定会连同已等待的时间一起列出。点击即可就地回答。</li>
           <li data-t="f.wk.m2" data-box="2,27,96,34.3" tabindex="0">进行中：每个计划一行，显示受阻原因或状态备注、下一步，以及 3/5 这样的进度。</li>
@@ -247,7 +269,7 @@
           <li data-t="f.co.l1">必选和可选的决定，标出推荐选项</li>
           <li data-t="f.co.l2">侧边浏览器（<kbd>⌘</kbd><kbd>⇧</kbd><kbd>B</kbd>）用于计划、决策控制台和本地测试页面</li>
           <li data-t="f.co.l3">独立的登录信息，沙盒运行，只支持 http 和 https</li>
-          <li data-t="f.co.l4">用 <code>/diagram</code>(Codex 中为 <code>$diagram</code>)把服务画成图：整体结构、用户流程和受影响的文件。点击方框即可打开详情</li>
+          <li data-t="f.co.l4">用 <code>/diagram</code> 把服务画成图：整体结构、用户流程和受影响的文件。点击方框即可打开详情</li>
         </ul>
       </div>
       <figure class="shot"><img src="/assets/shots/browser-1200.webp" srcset="/assets/shots/browser-1200.webp 1200w, /assets/shots/browser.webp 2400w" sizes="(max-width: 900px) 100vw, 680px" width="1200" height="675" loading="lazy" alt="在 api 智能体终端旁边、于侧边浏览器中打开的决策控制台。" data-ta="alt:f.co.alt"></figure>
@@ -283,7 +305,7 @@
           <li data-t="f.rv.l2">合并可选自动、确认后(在 [工作] 中询问你)或手动(由你来合并)</li>
           <li data-t="f.rv.l3">为每个角色选择模型，从智能体到审查者</li>
           <li data-t="f.rv.l4">审查结果和合并都会记录在计划和拉取请求上</li>
-          <li data-t="f.rv.l6">Claude 和 Codex 并行审查，两者都批准才会合并；没有 Codex 时由 Claude、没有 Claude 时由 Codex 用不同的模型审查两次。小的 PR 只快速审查一次</li>
+          <li data-t="f.rv.l6">Claude 和 Codex 并行审查，两者都批准才会合并；没有 Codex 时由 Claude 用不同的模型审查两次。小的 PR 只快速审查一次</li>
           <li data-t="f.rv.l7">Claude 达到用量上限时，审查会切换到 Codex，并记录每次审查由哪个引擎完成。Codex 审查者在只能写入审查结果的隔离沙箱中运行，无法修改被审查的代码</li>
           <li data-t="f.rv.l5">关闭自动 PR 后，不建拉取请求，工作分支会直接合并到基准分支，并遵循你的合并设置。若是范围较大的修改(5 个以上代码文件、150 行以上或敏感路径)，合并前仍会自动审查；合并设为手动时不审查</li>
         </ul>

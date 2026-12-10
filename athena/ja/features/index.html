@@ -69,6 +69,7 @@
       <a href="#workspaces" data-t="f.ws.label">ワークスペース</a>
       <a href="#setup" data-t="f.su.l">リポジトリからエージェントへ</a>
       <a href="#how" data-t="f.hw.l">エージェントの動き方</a>
+      <a href="#roles" data-t="f.ro.l">ロールエージェント</a>
       <a href="#status" data-t="f.g2.l">進捗と質問</a>
       <a href="#decisions" data-t="f.g3.l">決定とコード</a>
       <a href="#review" data-t="f.g4.l">レビューと学習</a>
@@ -166,6 +167,27 @@
   </div>
 </section>
 
+<section class="feat" id="roles">
+  <span id="role-agents" class="anchor"></span>
+  <div class="wrap">
+    <div class="grid">
+      <div class="sec-head">
+        <div class="label" data-t="f.ro.l">ロールエージェント</div>
+        <h2 data-t="f.ro.h">リポジトリの前から事業アイテムを担う、6つのロール。</h2>
+        <p data-t="f.ro.p"><code>/call pm</code> のように呼びます。ロール同士で仕事を引き継ぎます。</p>
+      </div>
+      <table class="key-table role-table">
+          <tr><td><code>/call pm</code></td><td><span class="do" data-t="f.ro.pm.d">何を今作るかを決め、最小版の範囲を決めます。</span><small data-t="f.ro.pm.p">着手前の判定 · 設計ドキュメント · 画面設計書</small></td></tr>
+          <tr><td><code>/call strategy</code></td><td><span class="do" data-t="f.ro.st.d">競合・市場規模・価格から、事業が成り立つかを判断します。</span><small data-t="f.ro.st.p">意思決定メモ · レッドチーム反論 · 撤退条件</small></td></tr>
+          <tr><td><code>/call growth</code></td><td><span class="do" data-t="f.ro.gr.d">最初のユーザーを集めるチャネル・メッセージ・実験を設計します。</span><small data-t="f.ro.gr.p">実験設計 · ディスカバリー計画 · North Star 指標</small></td></tr>
+          <tr><td><code>/call legal</code></td><td><span class="do" data-t="f.ro.lg.d">収集項目を整理し、個人情報・規約のリスクを洗い出します。</span><small data-t="f.ro.lg.p">収集データ表 · 法的リスクメモ · ポリシー · 規約の下書き</small></td></tr>
+          <tr><td><code>/call tech</code></td><td><span class="do" data-t="f.ro.tc.d">作れるか、費用・期間・外部 API の制約を検討します。</span><small data-t="f.ro.tc.p">実現性レビュー · 外部 API メモ · 後戻りできない設計</small></td></tr>
+          <tr><td><code>/call design</code></td><td><span class="do" data-t="f.ro.ds.d">画面設計書をレビューし、根拠のある UI/UX の方向を示します。</span><small data-t="f.ro.ds.p">設計書レビュー · デザイン QA · リリース後の指標</small></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section class="feat" id="status">
   <div class="wrap">
     <div class="sec-head">
@@ -190,7 +212,7 @@
         <h3 data-t="h.f.work">作業</h3>
         <p data-t="f.wk.p">エージェントがあなたを必要とすると、その質問や決定が [作業] の一番上に出ます。その下に進行中の作業と、この 1 日で終わった作業が並びます。そこで答えると、エージェントは止まったところから続けます。</p>
         <p data-t="f.gi.p">リポジトリの未解決の GitHub イシューを見張ることもできます。オンにすると、新しいイシューが作業として取り込まれて Athena に渡され、エージェントモニターにイシューごとに 1 行表示されます。</p>
-        <p data-t="f.wk.ap">権限の確認も [作業] に表示され、その pane にすぐ移動できます。Codex の承認リクエスト(コマンド・ファイル変更・追加の権限・選択式の質問)には、元の選択肢と範囲のまま [作業] から直接答えられます。Codex Browser の権限ダイアログと起動時の信頼ダイアログも [作業] とメニューバーに通知します。</p>
+        <p data-t="f.wk.ap">権限の確認も [作業] に表示され、その pane にすぐ移動できます。</p>
         <ul class="spots" id="mk-work">
           <li data-t="f.wk.m1" data-box="1.5,8.6,97,14.6" tabindex="0">あなた待ち: 質問と決定が、待っている時間と一緒に並びます。押すとその場で答えられます。</li>
           <li data-t="f.wk.m2" data-box="2,27,96,34.3" tabindex="0">進行中: 計画書ごとに 1 行で、止まっている理由か状態メモ・次の作業と、3/5 のような進み具合を表示します。</li>
@@ -247,7 +269,7 @@
           <li data-t="f.co.l1">必須と任意の決定、推奨の選択肢を表示</li>
           <li data-t="f.co.l2">サイドブラウザ(<kbd>⌘</kbd><kbd>⇧</kbd><kbd>B</kbd>)で計画書、決定コンソール、ローカルのテスト画面</li>
           <li data-t="f.co.l3">サインインは別保存、サンドボックス、http と https のみ</li>
-          <li data-t="f.co.l4"><code>/diagram</code>(Codex は <code>$diagram</code>)でサービスを図にします。全体構成・ユーザーの流れ・変更ファイルの影響の 3 つで、箱を押すと詳細パネルが開きます</li>
+          <li data-t="f.co.l4"><code>/diagram</code> でサービスを図にします。全体構成・ユーザーの流れ・変更ファイルの影響の 3 つで、箱を押すと詳細パネルが開きます</li>
         </ul>
       </div>
       <figure class="shot"><img src="/assets/shots/browser-1200.webp" srcset="/assets/shots/browser-1200.webp 1200w, /assets/shots/browser.webp 2400w" sizes="(max-width: 900px) 100vw, 680px" width="1200" height="675" loading="lazy" alt="api エージェントのターミナルの隣、サイドブラウザで開いた決定コンソール。" data-ta="alt:f.co.alt"></figure>
@@ -283,7 +305,7 @@
           <li data-t="f.rv.l2">マージは 自動・確認後([作業] で確認)・手動(自分でマージ)から選べます</li>
           <li data-t="f.rv.l3">役割ごとにモデルを選択。エージェントからレビュアーまで</li>
           <li data-t="f.rv.l4">レビュー結果とマージは計画書とプルリクエストに記録</li>
-          <li data-t="f.rv.l6">Claude と Codex が並んでレビューし、両方が承認したときだけマージします。Codex がなければ Claude が、Claude がなければ Codex が別のモデルで 2 回見ます。小さな PR はレビュー 1 回で素早く済ませます</li>
+          <li data-t="f.rv.l6">Claude と Codex が並んでレビューし、両方が承認したときだけマージします。Codex がなければ Claude が別のモデルで 2 回見ます。小さな PR はレビュー 1 回で素早く済ませます</li>
           <li data-t="f.rv.l7">Claude が使用量の上限に達するとレビューは Codex に切り替わり、どのエンジンがレビューしたかを記録します。Codex のレビュアーはレビュー結果だけを書ける隔離サンドボックスで動くため、レビュー対象のコードは変更できません</li>
           <li data-t="f.rv.l5">自動 PR をオフにすると、プルリクエストを省いて作業ブランチを基準ブランチへ直接マージし、マージ設定にそのまま従います。広い変更(コードファイル 5 個以上・150 行以上・重要なパス)ならマージの前に自動レビューが入ります。マージが手動ならレビューしません</li>
         </ul>

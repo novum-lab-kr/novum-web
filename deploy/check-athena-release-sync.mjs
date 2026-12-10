@@ -38,7 +38,8 @@ const nextMinor = `${current[0]}.${current[1] + 1}`;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const line = (tag, en) => ({ tag, en, ko: `${en} ko`, ja: `${en} ja`, zh: `${en} zh` });
 const OLD_LINES = [line('new', 'Old line one.'), line('improved', 'Old line two.')];
-const ESCAPED = { tag: 'fixed', en: 'Fixed <b>"quotes"</b> & tags.', ko: '따옴표 "고침" <i>', ja: '修正しました。', zh: '已修复。' };
+// 다음 패치 새 줄 — new 태그라 지금 묶음이 New 로 꽉 차 있어도(태그 순 · 같은 태그는 새 줄 먼저) 밀리지 않는다
+const ESCAPED = { tag: 'new', en: 'Fixed <b>"quotes"</b> & tags.', ko: '따옴표 "고침" <i>', ja: '修正しました。', zh: '已修复。' };
 const NEW_MINOR_LINES = [line('fixed', 'A fix in the new minor.'), line('new', 'A new thing.')];
 
 // 가짜 바깥: 공개 저장소 latest, 소스 tags, 태그별 글 파일(notes: { "<버전>": 글 객체 | 글자 | undefined(404) })
@@ -141,7 +142,6 @@ const titleOf = (version) => `<div class="v"><b>v${version}</b><span `;
   expect(!releases.includes(titleOf(between)) && !releases.includes(titleOf(currentVersion)), '다음 패치: 옛 버전 제목이 남았다');
   expect(lineCount(firstGroup) === Math.min(lineCount(originalTop) + 1, MAX_LINES), `다음 패치: 줄이 ${lineCount(firstGroup)}개 — 기존 + 새 1줄(최대 ${MAX_LINES})이어야`);
   expect(!releases.includes('Old line one.'), '다음 패치: 지난 줄이 다시 붙었다');
-  expect(firstGroup.includes('<span class="tag fix" data-t="r.fix">Fixed</span>'), '다음 패치: fixed → fix 태그');
   expect(firstGroup.includes('Fixed &lt;b&gt;&quot;quotes&quot;&lt;/b&gt; &amp; tags.'), '다음 패치: 영어 글 이스케이프');
   expect(firstGroup.includes(`releases/tag/v${next}">See everything on GitHub`), '다음 패치: GitHub 링크');
   expect(/<div class="v"><b>[^<]*<\/b><span[^>]*>[^<]*2027</.test(firstGroup), '다음 패치: 묶음 날짜가 새 날짜까지');
@@ -167,6 +167,7 @@ const titleOf = (version) => `<div class="v"><b>v${version}</b><span `;
   expect(releases.includes(`data-t="r.${id}k1"`) && releases.includes(`data-t="r.${id}k2"`) && !releases.includes(`data-t="r.${id}k3"`), '새 minor: 항목 키 2개');
   expect(!releases.includes('Old line one.'), '새 minor: 다른 minor 줄이 붙었다');
   expect(releases.indexOf('A new thing.') < releases.indexOf('A fix in the new minor.'), '새 minor: New 가 Fixed 보다 앞');
+  expect(topGroup(releases).includes('<span class="tag fix" data-t="r.fix">Fixed</span>'), '새 minor: fixed → fix 태그');
   for (const lang of LANGS) {
     const values = dict(root, lang);
     expect(values[`r.${id}m`]?.includes(`v${next}`), `새 minor: ${lang} r.${id}m`);

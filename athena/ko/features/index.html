@@ -69,6 +69,7 @@
       <a href="#workspaces" data-t="f.ws.label">작업 공간</a>
       <a href="#setup" data-t="f.su.l">레포 분석 · 에이전트 생성</a>
       <a href="#how" data-t="f.hw.l">에이전트가 일하는 방식</a>
+      <a href="#roles" data-t="f.ro.l">역할 에이전트</a>
       <a href="#status" data-t="f.g2.l">진행과 질문</a>
       <a href="#decisions" data-t="f.g3.l">결정과 코드</a>
       <a href="#review" data-t="f.g4.l">리뷰와 학습</a>
@@ -166,6 +167,27 @@
   </div>
 </section>
 
+<section class="feat" id="roles">
+  <span id="role-agents" class="anchor"></span>
+  <div class="wrap">
+    <div class="grid">
+      <div class="sec-head">
+        <div class="label" data-t="f.ro.l">역할 에이전트</div>
+        <h2 data-t="f.ro.h">레포 전부터 사업 아이템을 맡는 여섯 역할.</h2>
+        <p data-t="f.ro.p"><code>/call pm</code>처럼 부릅니다. 역할끼리 일을 넘깁니다.</p>
+      </div>
+      <table class="key-table role-table">
+          <tr><td><code>/call pm</code></td><td><span class="do" data-t="f.ro.pm.d">무엇을 지금 만들지 정하고 최소판 범위를 잡습니다.</span><small data-t="f.ro.pm.p">착수 전 판정 · 설계 문서 · 화면설계서</small></td></tr>
+          <tr><td><code>/call strategy</code></td><td><span class="do" data-t="f.ro.st.d">경쟁 · 시장 크기 · 가격으로 이 사업이 될지 판단합니다.</span><small data-t="f.ro.st.p">결정 메모 · 레드팀 반론 · 접는 조건</small></td></tr>
+          <tr><td><code>/call growth</code></td><td><span class="do" data-t="f.ro.gr.d">첫 사용자를 모을 채널 · 메시지 · 실험을 설계합니다.</span><small data-t="f.ro.gr.p">실험 설계 · 발견 계획 · North Star 지표</small></td></tr>
+          <tr><td><code>/call legal</code></td><td><span class="do" data-t="f.ro.lg.d">수집 항목을 정리하고 개인정보 · 약관 위험을 짚습니다.</span><small data-t="f.ro.lg.p">수집 데이터 표 · 법 위험 메모 · 처리방침 · 약관 초안</small></td></tr>
+          <tr><td><code>/call tech</code></td><td><span class="do" data-t="f.ro.tc.d">만들 수 있는지, 비용 · 기간 · 외부 API 제약을 검토합니다.</span><small data-t="f.ro.tc.p">가능성 검토 · 외부 API 메모 · 못 되돌리는 설계</small></td></tr>
+          <tr><td><code>/call design</code></td><td><span class="do" data-t="f.ro.ds.d">화면설계서를 검토해 근거 있는 UI/UX 방향을 냅니다.</span><small data-t="f.ro.ds.p">화면설계서 검토 · 디자인 QA · 출시 후 지표</small></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
 <section class="feat" id="status">
   <div class="wrap">
     <div class="sec-head">
@@ -190,7 +212,7 @@
         <h3 data-t="h.f.work">작업</h3>
         <p data-t="f.wk.p">에이전트가 나를 찾으면 그 질문이나 결정이 [작업] 맨 위에 올라옵니다. 그 아래로 진행 중인 일과 지난 하루 동안 끝난 일이 있습니다. 거기서 답하면 에이전트가 멈춘 데서 이어서 합니다.</p>
         <p data-t="f.gi.p">레포의 열린 GitHub 이슈도 지켜볼 수 있습니다. 켜 두면 새 이슈가 작업으로 들어와 아테나에게 넘어가고, 에이전트 모니터에 이슈마다 한 줄이 뜹니다.</p>
-        <p data-t="f.wk.ap">권한 확인도 [작업]에 올라오고, 그 pane으로 바로 갈 수 있습니다. Codex의 승인 요청(명령 · 파일 변경 · 추가 권한 · 선택형 질문)은 원래 선택지와 범위 그대로 [작업]에서 바로 답합니다. Codex Browser 권한창과 시작 신뢰창도 [작업]과 메뉴 막대에 알립니다.</p>
+        <p data-t="f.wk.ap">권한 확인도 [작업]에 올라오고, 그 pane으로 바로 갈 수 있습니다.</p>
         <ul class="spots" id="mk-work">
           <li data-t="f.wk.m1" data-box="1.5,8.6,97,14.6" tabindex="0">나를 기다리는 것: 질문과 결정이 기다린 시간과 함께 올라옵니다. 누르면 그 자리에서 답합니다.</li>
           <li data-t="f.wk.m2" data-box="2,27,96,34.3" tabindex="0">진행 중: 계획서마다 한 줄로 막힌 이유나 상태 메모 · 다음 할 일과 3/5 같은 진행률을 보여 줍니다.</li>
@@ -247,7 +269,7 @@
           <li data-t="f.co.l1">필수 · 선택 결정, 추천 선택지 표시</li>
           <li data-t="f.co.l2">옆 브라우저(<kbd>⌘</kbd><kbd>⇧</kbd><kbd>B</kbd>)로 계획서 · 결정 콘솔 · 로컬 테스트 화면</li>
           <li data-t="f.co.l3">로그인은 따로, 샌드박스, http · https만</li>
-          <li data-t="f.co.l4"><code>/diagram</code>(Codex는 <code>$diagram</code>)으로 서비스를 그림으로 그립니다. 전체 구조 · 사용자 흐름 · 수정 파일 영향 세 가지이고, 상자를 누르면 자세히 칸이 열립니다</li>
+          <li data-t="f.co.l4"><code>/diagram</code>으로 서비스를 그림으로 그립니다. 전체 구조 · 사용자 흐름 · 수정 파일 영향 세 가지이고, 상자를 누르면 자세히 칸이 열립니다</li>
         </ul>
       </div>
       <figure class="shot"><img src="/assets/shots/browser-1200.webp" srcset="/assets/shots/browser-1200.webp 1200w, /assets/shots/browser.webp 2400w" sizes="(max-width: 900px) 100vw, 680px" width="1200" height="675" loading="lazy" alt="api 에이전트 터미널 옆, 옆 브라우저에 열린 결정 콘솔." data-ta="alt:f.co.alt"></figure>
@@ -283,7 +305,7 @@
           <li data-t="f.rv.l2">머지는 자동 · 확인 후([작업]에서 묻습니다) · 직접(내가 머지) 중에서 고릅니다</li>
           <li data-t="f.rv.l3">에이전트 · 리뷰어처럼 역할마다 모델을 고릅니다</li>
           <li data-t="f.rv.l4">리뷰 결과와 머지는 계획서와 PR에 기록됩니다</li>
-          <li data-t="f.rv.l6">Claude와 Codex가 나란히 리뷰하고 둘 다 승인해야 머지합니다. Codex가 없으면 Claude가, Claude가 없으면 Codex가 다른 모델로 두 번 봅니다. 작은 PR은 리뷰를 한 번만 빠르게 합니다</li>
+          <li data-t="f.rv.l6">Claude와 Codex가 나란히 리뷰하고 둘 다 승인해야 머지합니다. Codex가 없으면 Claude가 다른 모델로 두 번 봅니다. 작은 PR은 리뷰를 한 번만 빠르게 합니다</li>
           <li data-t="f.rv.l7">Claude가 사용량 한도에 걸리면 리뷰가 Codex로 넘어가고, 어느 엔진이 리뷰했는지 기록합니다. Codex 리뷰어는 리뷰 결과만 쓸 수 있는 격리 샌드박스에서 돌아 리뷰 대상 코드를 고치지 못합니다</li>
           <li data-t="f.rv.l5">자동 PR을 끄면 PR 없이 작업 브랜치를 기준 브랜치에 바로 머지하고, 머지 설정을 그대로 따릅니다. 넓은 수정(코드 파일 5개 이상 · 150줄 이상 · 민감 경로)이면 머지 앞에 자동 리뷰가 들어갑니다. 머지가 직접이면 리뷰하지 않습니다</li>
         </ul>

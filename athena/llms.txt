@@ -2,7 +2,7 @@
 
 > Athena Studio is a Mac app that runs a team of AI coding agents: a team lead that plans, and an agent per repository. Watch their terminals, answer their questions and review their pull requests.
 
-Free · macOS 13+ · Apple Silicon / Intel · Needs Claude Code or Codex. © 2026 Novum Lab
+Free · macOS 13+ · Apple Silicon / Intel · Needs Claude Code. © 2026 Novum Lab
 
 ## How it works
 
@@ -40,7 +40,7 @@ Every task gets a plan, its own worktree and a check before it ships.
   - Required and optional decisions, with recommended options marked
   - Side browser (⌘⇧B) for plans, consoles and your local test pages
   - Its own sign-ins, sandboxed, http and https only
-  - Ask for /diagram ($diagram in Codex) to draw a service as diagrams: overall structure, user flow and affected files. Click a box to open its details
+  - Ask for /diagram to draw a service as diagrams: overall structure, user flow and affected files. Click a box to open its details
 - Read the work beside the terminal: Browse the files and git changes of the current workspace and open them next to the terminal. Changed files open as a diff.
   - File tree with git status (M · U · A · D · R) and a list of changes
   - Syntax highlighting, line numbers and images
@@ -50,7 +50,7 @@ Every task gets a plan, its own worktree and a check before it ships.
   - Merge can be Auto, Confirm (asks you in Work) or Manual (left to you)
   - Choose the model for each role, from agents to reviewers
   - Review results and merges are recorded on the plan and the pull request
-  - Claude and Codex review side by side and both must approve; without Codex, Claude reviews twice with different models, and without Claude, Codex does. Small PRs get one quick review
+  - Claude and Codex review side by side and both must approve; without Codex, Claude reviews twice with different models. Small PRs get one quick review
   - When Claude hits its usage limit, reviews switch to Codex, and each review records which engine made it. Codex reviewers run in a sandbox that can only write review results, not the code under review
   - Turn Auto PR off to skip the pull request; the work branch merges straight into the base branch, following your Merge setting. A wide change (5 or more code files, 150 or more lines, or sensitive paths) still gets an automatic review before the merge, unless Merge is Manual
 - Notes you choose, for the next task: After a merge, the learning review reads the plan, the conversation and the merged changes with their review comments, and suggests notes. Only the ones you pick in Learning are kept for that repository, and agents read them at the start of the next task.

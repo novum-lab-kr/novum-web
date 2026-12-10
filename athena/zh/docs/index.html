@@ -46,15 +46,15 @@
           "name": "要花钱吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Athena Studio 可以免费下载和使用。智能体使用你自己的 Claude Code 或 Codex 套餐运行，用量照常由该服务商计费。"
+            "text": "Athena Studio 可以免费下载和使用。智能体使用你自己的 Claude Code 套餐运行，Codex 审查使用 Codex 套餐，用量照常由各服务商计费。"
           }
         },
         {
           "@type": "Question",
-          "name": "必须要有 Claude Code 或 Codex 吗？",
+          "name": "必须要有 Claude Code 吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "是的，你的 Mac 上至少要登录其中一个。智能体用哪个都能运行。PR 自动审查也只需其中一个：两者都有时，Claude 和 Codex 并行审查；只有一个时，由它用不同的模型审查两次。"
+            "text": "是的。Athena 的智能体在你 Mac 上已登录的 Claude Code 中工作。如果还没安装，Athena Studio 会引导你完成安装和登录。Codex 可选，只用于 PR 审查：有它时 Claude 和 Codex 并行审查，没有时由 Claude 用不同的模型审查两次。"
           }
         },
         {
@@ -148,6 +148,7 @@
         <a href="#pack" data-t="doc.pk.label">什么是包</a>
         <a href="#setup" data-t="s.label">首次设置</a>
         <a href="#workflow" data-t="doc.n.workflow">第一项任务</a>
+        <a href="#roles" data-t="f.ro.l">角色代理</a>
         <a href="#app" data-t="doc.n.app">应用各部分</a>
         <a href="#settings" data-t="doc.n.settings">设置</a>
         <a href="#shortcuts" data-t="f.k.label">快捷键</a>
@@ -165,7 +166,7 @@
   <h2 data-t="doc.q.h">三步开始</h2>
   <p class="doc-p" data-t="doc.q.p">第一次用 Athena？这三步就够了。下面各节会逐一详细说明。</p>
   <ol class="h3-steps-list">
-    <li data-t="doc.q1"><b>安装。</b>从<a href="/zh/download/">下载页面</a>下载 Athena Studio，拖进“应用程序”文件夹。用自己的账号登录 Claude Code 或 Codex，并用 <code>gh auth login</code> 登录 GitHub。</li>
+    <li data-t="doc.q1"><b>安装。</b>从<a href="/zh/download/">下载页面</a>下载 Athena Studio，拖进“应用程序”文件夹。用自己的账号登录 Claude Code(如果还没安装，Athena Studio 会引导你)，并用 <code>gh auth login</code> 登录 GitHub。</li>
     <li data-t="doc.q2"><b>选择仓库文件夹。</b>在开始界面点击“新建包”。Athena 会找到你 Mac 上的仓库并列出来。勾选你要处理的仓库并确认。它只读取代码。<a href="#setup">了解首次设置</a></li>
     <li data-t="doc.q3"><b>用平常的话提出请求。</b>设置报告出来后，在 athena 工作区写下你想做的事。例如：</li>
   </ol>
@@ -190,14 +191,14 @@
   <p class="doc-p" data-t="doc.b.p">Athena Studio 在你的 Mac 上运行，驱动你已在用的编程智能体。</p>
   <ul class="req">
       <li><b data-t="d.r1">macOS</b><span data-t="d.r1p">macOS 13 Ventura 或更高版本</span></li>
-      <li><b data-t="d.r2">AI 智能体</b><span data-t="d.r2p"><a href="https://docs.anthropic.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a> 或 <a href="https://github.com/openai/codex" target="_blank" rel="noopener">Codex</a>，用你自己的账号登录。</span></li>
+      <li><b data-t="d.r2">AI 智能体</b><span data-t="d.r2p"><a href="https://docs.anthropic.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a>，用你自己的账号登录。如果还没安装，Athena Studio 会引导你完成安装和登录。<a href="https://github.com/openai/codex" target="_blank" rel="noopener">Codex</a> 可选，只用于 PR 审查。</span></li>
       <li><b data-t="d.r3">git 和 Python 3</b><span data-t="d.r3p">如果没有，首次启动时 macOS 会提示安装。想提前安装，可在终端运行 <code>xcode-select --install</code></span></li>
       <li><b>Node.js</b><span data-t="d.r4p">Athena 应用使用 Node 24.22.1。</span></li>
       <li><b data-t="d.r5">GitHub</b><span data-t="d.r5p">需要能访问你的仓库。创建拉取请求和自动审查需要 <a href="https://cli.github.com" target="_blank" rel="noopener">gh CLI</a>。</span></li>
       </ul>
   <h3 class="doc-h3" data-t="doc.b.prep.h">首次设置前要准备的</h3>
   <ol class="h3-steps-list">
-    <li data-t="doc.b.prep1"><b>登录智能体。</b> 安装 Claude Code 或 Codex，并用你自己的账号登录。如果只装了一个，Athena Studio 就启动它；两者都有时，会在第一次询问用哪个并记住。在 athena 工作区中启动另一个工具，记住的选择也会随之改变。</li>
+    <li data-t="doc.b.prep1"><b>登录 Claude Code。</b> 安装 Claude Code，并用你自己的账号登录。如果还没安装，Athena Studio 会在你第一次打开时引导你完成安装和登录。Codex 可选：想让它作为 PR 的第二位审查者，也请登录 Codex。</li>
     <li data-t="doc.b.prep2"><b>登录 GitHub。</b> 安装 gh CLI 并运行 <code>gh auth login</code>。没有它，Athena 无法创建拉取请求。</li>
     <li data-t="doc.b.prep3"><b>克隆你的仓库。</b> 放在主文件夹下。Athena 会向下查找三层文件夹，所以按团队或公司文件夹归类也没问题。你不负责的仓库可以不放。</li>
     <li data-t="doc.b.prep4"><b>用 nvm 安装 Node，并安装包管理器。</b> 检查会使用每个仓库 <code>.nvmrc</code> 中的 Node 版本，并按仓库的 lock 文件选用 npm、pnpm 或 yarn。</li>
@@ -246,7 +247,7 @@
   <h3 class="doc-h3" data-t="doc.su.do.h">分步操作</h3>
   <ol class="h3-steps-list">
     <li data-t="doc.su.do1"><b>点击“新建包”。</b> 它在开始界面上，也在标签栏左侧的包菜单中。无需填写任何内容：Athena Studio 会创建一个空包及其专属的 Athena 文件夹，并把窗口切换到这个包。</li>
-    <li data-t="doc.su.do2"><b>等待 Athena 启动。</b> 你选择的工具会在 athena 工作区中启动，并自动开始首次设置。要手动开始，在 Claude Code 中输入 <code>/setup</code>，在 Codex 中输入 <code>$setup</code>。Codex 第一次会询问是否信任该文件夹及其钩子。如果两者都没有安装，请安装其一，再在 athena 工作区中启动。</li>
+    <li data-t="doc.su.do2"><b>等待 Athena 启动。</b> Claude Code 会在 athena 工作区中启动，并自动开始首次设置。要手动开始，输入 <code>/setup</code>。</li>
     <li data-t="doc.su.do3"><b>选择仓库。</b> Athena 会找出这台 Mac 上的仓库，按找到的顺序全部列在控制台中。勾选要加入的仓库(或顶部的“全部”)，然后确认。</li>
     <li data-t="doc.su.do4"><b>回答几个问题。</b> 公司名称(小写英文字母，会成为包的文件夹名)以及指代你们服务和品牌的名称。仓库的生产分支、PR 目标分支、类型或层级中推测错误的部分。智能体名称(默认是仓库名加 -fe 或 -be)。以及哪些仓库开启 PR 自动审查和合并：默认都不开启，之后可以在设置中更改。</li>
     <li data-t="doc.su.do5"><b>等待 Athena 读取。</b> 它为每个仓库配置智能体，读取每个仓库的生产分支，写下规则、结构笔记、路由表和服务概览。无法确认的内容不会去猜，而是标为“待确认”。</li>
@@ -416,7 +417,7 @@
   <h3 class="doc-h3" data-t="doc.su.stuck.h">首次设置卡住时</h3>
   <dl class="doc-dl">
       <div><dt data-t="doc.su.st1q">找不到某个仓库</dt><dd data-t="doc.su.st1a">告诉 Athena 它在哪个文件夹。Athena 会在其下查找三层。</dd></div>
-      <div><dt data-t="doc.su.st2q">智能体没有在 pane 中打开</dt><dd data-t="doc.su.st2a">确认是在 Athena Studio 窗口内的 athena 工作区中启动 claude 或 codex。在普通终端中，Athena 只会告诉你该运行什么。</dd></div>
+      <div><dt data-t="doc.su.st2q">智能体没有在 pane 中打开</dt><dd data-t="doc.su.st2a">确认是在 Athena Studio 窗口内的 athena 工作区中启动 claude。在普通终端中，Athena 只会告诉你该运行什么。</dd></div>
       <div><dt data-t="doc.su.st3q">检查显示 ❌ 或已跳过</dt><dd data-t="doc.su.st3a">首次设置不会把它算作通过，而是标为“待确认”，例如依赖还没有安装时。安装前 Athena 会先询问。</dd></div>
       <div><dt data-t="doc.su.st4q">出现 Node 版本警告</dt><dd data-t="doc.su.st4a">在该仓库的文件夹中运行 <code>nvm use</code>。</dd></div>
       <div><dt data-t="doc.su.st5q">想中止并丢弃新建的包</dt><dd data-t="doc.su.st5a">先把窗口切换到其他包，然后在窗口最左侧的包栏中右键点击新包的图标，选择“删除包…”。如果没有其他包，就在主 Athena 文件夹(<code>~/.athena-studio/core</code>)中运行 <code>bin/athena pack discard &lt;id&gt;</code>。id 是新包的 Athena 文件夹名，以 <code>new-</code> 开头。仓库文件夹不会被改动。</dd></div>
@@ -485,6 +486,12 @@
       </div>
     </div>
   </div>
+</section>
+
+<section class="doc-sec" id="roles">
+  <p class="doc-label" data-t="f.ro.l">角色代理</p>
+  <h2 data-t="doc.ro.h">调出角色来讨论想法。</h2>
+  <p class="doc-p" data-t="doc.ro.p">在 athena 工作区中用 <code>/call pm</code> 这样的方式按名字调出。<a href="/zh/features/#roles">各角色做什么</a></p>
 </section>
 
 <section class="doc-sec" id="app">
@@ -590,7 +597,7 @@
   <p class="doc-p" data-t="h.s.p">应用在你的电脑上运行。智能体仍会向其 AI 服务商发送请求，推送时代码会发到 GitHub。</p>
   <div class="sec-grid">
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><b data-t="h.s.1">在你的 Mac 上运行</b><span data-t="h.s.1p">智能体、终端和待办都在本地运行。应用不会把你的代码或文件发送到 Novum Lab 的服务器。开启移动连接后，它们会在 Mac 与移动设备之间端到端加密并经过中继服务器，中继服务器不会读取或保存其内容。</span></div>
-      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">使用你自己的 AI 账号</b><span data-t="h.s.2p">智能体以你已登录的 Claude Code 或 Codex 身份运行，遵循该服务商的条款和你的套餐。</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><b data-t="h.s.2">使用你自己的 AI 账号</b><span data-t="h.s.2p">智能体以你已登录的 Claude Code 身份运行，遵循该服务商的条款和你的套餐。如果有 Codex，它只参与 PR 审查。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2l7.5 3.6"/></svg></span><b data-t="h.s.3">智能体在分支上工作</b><span data-t="h.s.3p">每个智能体在自己的分支和工作树上工作。在你为某个仓库开启之前，自动合并一直是关闭的。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8z"/><path d="M9 12l2 2 4-4"/></svg></span><b data-t="h.s.4">签名与公证</b><span data-t="h.s.4p">公开发布版使用 Apple Developer ID 签名并经过 Apple 公证。</span></div>
       <div><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9"/></svg></span><b data-t="h.s.5">单独保存登录信息的浏览器</b><span data-t="h.s.5p">侧边浏览器运行在沙盒中，只打开 http 和 https，登录信息与你的常用浏览器分开保存。</span></div>
@@ -606,7 +613,7 @@
       <div><dt data-t="doc.t2q">重新连接也无效</dt><dd data-t="doc.t2a">“显示 → 重启工作窗口守护进程”。这会关闭所有打开的 pane 及其智能体。</dd></div>
       <div><dt data-t="doc.t3q">智能体好像卡住了</dt><dd data-t="doc.t3a">看看 [工作] 中是否有等你处理的问题，以及 pane 详情里是否有阻塞。</dd></div>
       <div><dt data-t="doc.t4q">拉取请求没有打开</dt><dd data-t="doc.t4a">确认已安装并登录 gh CLI(<code>gh auth login</code>)，且仓库设置了 GitHub 远程。</dd></div>
-      <div><dt data-t="doc.t5q">提示缺少 Claude Code、Codex、git 或 Python</dt><dd data-t="doc.t5a">在终端中安装并登录(git 和 Python 用 <code>xcode-select --install</code>)，然后重新打开 Athena Studio。</dd></div>
+      <div><dt data-t="doc.t5q">提示缺少 Claude Code、git 或 Python</dt><dd data-t="doc.t5a">Claude Code 由 Athena Studio 引导你完成安装和登录。git 和 Python 请在终端运行 <code>xcode-select --install</code>，然后重新打开 Athena Studio。</dd></div>
       <div><dt data-t="doc.t6q">还是不行</dt><dd data-t="doc.t6a">“显示 → 重置工作室”会删除所有包和 pane 并重启应用，仓库文件夹会保留。请先<a href="https://github.com/novum-lab-kr/athena-studio/issues/new/choose">反馈问题</a>，最后再使用。</dd></div>
   </dl>
   <p class="doc-note" data-t="doc.t.logs">日志位于 <code>~/Library/Application Support/Athena Studio</code>(daemon.log、board.log、pack.log)。反馈问题时请附上。</p>
@@ -617,8 +624,8 @@
   <h2 data-t="h.q.h2">常见问题</h2>
   <div class="faq">
       <details><summary data-t="h.q0">哪些 Mac 可以用？</summary><p data-t="h.q0a">macOS 13 Ventura 及以上的 Apple Silicon 或 Intel Mac 都可以使用，<a href="/zh/download/">免费下载</a>。</p></details>
-      <details><summary data-t="h.q2">要花钱吗？</summary><p data-t="h.q2a">Athena Studio 可以免费下载和使用。智能体使用你自己的 Claude Code 或 Codex 套餐运行，用量照常由该服务商计费。</p></details>
-      <details><summary data-t="h.q3">必须要有 Claude Code 或 Codex 吗？</summary><p data-t="h.q3a">是的，你的 Mac 上至少要登录其中一个。智能体用哪个都能运行。PR 自动审查也只需其中一个：两者都有时，Claude 和 Codex 并行审查；只有一个时，由它用不同的模型审查两次。</p></details>
+      <details><summary data-t="h.q2">要花钱吗？</summary><p data-t="h.q2a">Athena Studio 可以免费下载和使用。智能体使用你自己的 Claude Code 套餐运行，Codex 审查使用 Codex 套餐，用量照常由各服务商计费。</p></details>
+      <details><summary data-t="h.q3">必须要有 Claude Code 吗？</summary><p data-t="h.q3a">是的。Athena 的智能体在你 Mac 上已登录的 Claude Code 中工作。如果还没安装，Athena Studio 会引导你完成安装和登录。Codex 可选，只用于 PR 审查：有它时 Claude 和 Codex 并行审查，没有时由 Claude 用不同的模型审查两次。</p></details>
       <details><summary data-t="h.q6">智能体会自己合并代码吗？</summary><p data-t="h.q6a">只有在你开启时才会。自动合并默认关闭，按仓库设置，你也可以在每次合并前保留最后一次点击。</p></details>
       <details><summary data-t="h.q7">关闭应用后，智能体还会继续工作吗？</summary><p data-t="h.q7a">会。终端和智能体在后台继续运行。即使退出了应用，重新打开后也会回到同样的标签页和布局。</p></details>
       <details><summary data-t="h.q8">可以用于多家公司或多个项目吗？</summary><p data-t="h.q8a">可以。为每个创建一个包：包含其仓库、智能体和规则。切换包不会中断另一个包里的工作，你还可以导出包与团队共享。</p></details>
