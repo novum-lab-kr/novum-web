@@ -99,6 +99,9 @@ test('디버깅: 타고 가기(지도 기록) — 거르기 · 기기 앞 6자 �
   assert.equal(phoneLine({ ...map, battery: { start: 0.804, end: 0.72 }, thermal: 'serious', lowPower: true }), '배터리 80% → 72% (-8%) · 발열 최고 높음 · 절전 켜짐');
   assert.equal(phoneLine({ ...map, battery: { start: 0.5, end: 0.53 }, lowPower: false }), '배터리 50% → 53% (+3%) · 절전 꺼짐');   // 충전되면 +
   assert.equal(phoneLine({ ...map, thermal: 'nominal' }), '발열 최고 정상'); assert.equal(phoneLine(map), '');   // 웹 · 옛 기록은 칸 없음 → 안 보임
+  assert.equal(phoneLine({ ...map, mapModes: ['basic', 'simcity'], thermal: 'serious', lowPower: false }), '지도 모드 기본, 심시티 · 발열 최고 높음 · 절전 꺼짐');   // 쓴 차례대로
+  assert.equal(phoneLine({ ...map, mapModes: ['protoss'] }), '지도 모드 프로토스'); assert.equal(phoneLine({ ...map, mapModes: ['moon'] }), '지도 모드 moon');   // 모르는 id 는 그대로
+  assert.equal(phoneLine({ ...map, mapModes: [] }), '');   // 빈 목록도 안 보임
   assert.deepEqual(alongRows({ ...map, judges: undefined, answers: undefined }), []);   // 칸이 없는 옛 기록
   assert.deepEqual(alongRows(page), []);
   assert.equal(judgeLabel('walk@0'), '걷는 중 · 1번째 구간'); assert.equal(judgeLabel('ride@2'), '타는 중 · 3번째 구간');

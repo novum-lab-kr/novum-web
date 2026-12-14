@@ -16,6 +16,8 @@ export interface RideSummary {
   // 앱이 실은 폰 상태(syung PR #326 recent()): battery 처음 · 마지막 사건의 잔량(0~1) · thermal 가장 높은 발열 단계 · lowPower 한 번이라도 절전이면 true.
   // 그 값을 실은 사건이 없으면(웹 · 옛 기록) 칸 없음
   battery?:{ start:number; end:number }; thermal?:string; lowPower?:boolean;
+  // 그 탑승에서 쓴 지도 모드 id(처음 쓴 차례 · 한 번씩 — syung debug.py recent() mapModes · 2026-12-14). 모드를 실은 사건이 없으면(웹 · 옛 기록) 칸 없음
+  mapModes?:string[];
 }
 export interface Shot { at:number; type:string; bytes:number; note:string | null }
 export interface Recent { day?:string; days?:string[]; rides?:RideSummary[]; shots?:Shot[] }
@@ -169,13 +171,19 @@ export function judgeLabel(state:string | null):string | null {
 export const alongTitle = (ride:RideSummary):string => ride.origin && ride.dest ? `${ride.origin} → ${ride.dest}` : rideTitle(ride);
 // 가짜 GPS 탑승: true 일 때만(없거나 false 면 실제)
 export const isFakeGps = (ride:RideSummary):boolean => ride.fakeGps === true;
-// 폰 상태 한 줄: 「배터리 80% → 72% (-8%) · 발열 최고 높음 · 절전 켜짐」 — 있는 칸만(모두 없으면 '')
+// 폰 상태 한 줄: 「지도 모드 기본, 심시티 · 배터리 80% → 72% (-8%) · 발열 최고 높음 · 절전 켜짐」 — 있는 칸만(모두 없으면 '')
 const THERMAL_LABELS:Record<string, string> = { nominal: '정상', fair: '조금', serious: '높음', critical: '매우 높음' };   // 낮은 것부터(syung debug.py THERMAL)
+// 지도 모드 이름 — syung web/modes/*/index.mts 의 label(한국어) 그대로 · 모르는 id 는 id 를 그대로 보인다
+const MAP_MODE_LABELS:Record<string, string> = {
+  basic: '기본', simcity: '심시티', joseon: '조선', coaster: '롤러코스터', terran: '테란', zerg: '저그', protoss: '프로토스',
+  retro: '레트로', greece: '그리스', netherlands: '네덜란드', paris: '파리', egypt: '이집트',
+};
 const percent = (level:number):number => Math.round(level * 100);
 export function phoneLine(ride:RideSummary):string {
-  const { battery, thermal, lowPower } = ride;
+  const { battery, thermal, lowPower, mapModes } = ride;
   const change = battery ? percent(battery.end) - percent(battery.start) : 0;
   return [
+    mapModes?.length && `지도 모드 ${mapModes.map(id => MAP_MODE_LABELS[id] || id).join(', ')}`,
     battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? '+' : ''}${change}%)`,
     thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
     lowPower !== undefined && `절전 ${lowPower ? '켜짐' : '꺼짐'}`,

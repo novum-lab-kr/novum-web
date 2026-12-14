@@ -159,11 +159,26 @@ var THERMAL_LABELS = {
 	serious: "높음",
 	critical: "매우 높음"
 };
+var MAP_MODE_LABELS = {
+	basic: "기본",
+	simcity: "심시티",
+	joseon: "조선",
+	coaster: "롤러코스터",
+	terran: "테란",
+	zerg: "저그",
+	protoss: "프로토스",
+	retro: "레트로",
+	greece: "그리스",
+	netherlands: "네덜란드",
+	paris: "파리",
+	egypt: "이집트"
+};
 var percent = (level) => Math.round(level * 100);
 function phoneLine(ride) {
-	const { battery, thermal, lowPower } = ride;
+	const { battery, thermal, lowPower, mapModes } = ride;
 	const change = battery ? percent(battery.end) - percent(battery.start) : 0;
 	return [
+		mapModes?.length && `지도 모드 ${mapModes.map((id) => MAP_MODE_LABELS[id] || id).join(", ")}`,
 		battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? "+" : ""}${change}%)`,
 		thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
 		lowPower !== void 0 && `절전 ${lowPower ? "켜짐" : "꺼짐"}`
