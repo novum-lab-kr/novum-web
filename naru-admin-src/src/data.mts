@@ -1,8 +1,8 @@
 // 나루 어드민 — 화면 규칙과 글자(그리기는 *.tsx). Node 시험이 읽도록 .mts 에 둔다.
-// 값의 모양은 관리 API 계약(contract.mts · naru-server 08c25d8 docs/admin-api.md)을 그대로 쓴다.
+// 값의 모양은 관리 API 계약(contract.mts · naru-server 4a0e657 docs/admin-api.md)을 그대로 쓴다.
 // 규칙의 근거는 화면설계서 docs/knowledge/items/naru/sketches/m-admin-storyboard.html(화면 ID M-xx) · admin-plan.md 4절.
-import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotRef, TextLicense } from './contract.mts'
-import { HIDE_REASONS } from './contract.mts'
+import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotListItem, SpotRef, SpotStatus, TextLicense } from './contract.mts'
+import { HIDE_REASONS, LANGS } from './contract.mts'
 
 // ── 글자 ──────────────────────────────────────────────
 export const STATE_LABEL: Record<EventState, string> = { public: '공개', hidden: '숨김', pending: '확인 대기' }
@@ -24,6 +24,8 @@ export const sourceLabel = (source: string | null): string => source == null ? '
 export const HIDE_REASON_LABEL: Record<HideReason, string> = { ended: '끝남', duplicate: '중복', wrong: '잘못된 정보', other: '기타' }
 export const LANG_LABEL: Record<Lang, string> = { ko: '한', en: 'EN', ja: '日' }
 export const LANG_NAME: Record<Lang, string> = { ko: '한국어', en: '영어', ja: '일본어' }
+// 계절 명소 글 · 사진 상태 — 확인 대기 = AI 초안(앱에 안 나감 · 계약 6절)
+export const SPOT_STATUS_LABEL: Record<SpotStatus, string> = { draft: '확인 대기', public: '공개' }
 export const TEXT_LICENSE_LABEL: Record<TextLicense, string> = { own: '직접 씀', kogl1: '공공누리 1유형', kogl3: '공공누리 3유형' }
 export const RUN_STATUS_LABEL: Record<RunStatus, string> = { running: '도는 중', success: '성공', partial: '일부 실패', failed: '실패' }
 
@@ -149,9 +151,17 @@ export function textErrors(form: TextForm, lang: Lang, otherLangsWritten: boolea
     if (!webUrl(ref.url.trim())) errors.push(`링크 모양이 아니에요: ${ref.url.trim() || ref.name.trim()}`)
   }
   if (form.license === 'kogl3' && lang !== 'ko') errors.push('공공누리 3유형 글은 번역해 올릴 수 없어요')
-  if (form.license === 'kogl3' && lang === 'ko' && otherLangsWritten) errors.push('영어 · 일본어 글이 있어 3유형으로 바꿀 수 없어요')
+  // 확인 대기 글도 「있음」으로 본다(계약 6절)
+  if (form.license === 'kogl3' && lang === 'ko' && otherLangsWritten) errors.push('영어 · 일본어 글(확인 대기 포함)이 있어 3유형으로 바꿀 수 없어요 · 먼저 지워 주세요')
   return errors
 }
+
+// 확인 대기(AI 초안) 글이나 사진이 있는 명소(M-13 거르기)
+export const hasDraft = (spot: SpotListItem): boolean => LANGS.some(lang => spot.textStatus[lang] === 'draft') || spot.images.draft > 0
+// 앱에 소개가 나가나 — 공개된 한국어 글이 있어야 한다(확인 대기는 안 나감 · 계약 6절)
+export const koShown = (spot: SpotListItem): boolean => spot.textStatus.ko === 'public'
+// 소개 글 아래 버튼(M-14) — 확인 대기 초안을 고치지 않았으면 그대로 공개(POST publish) · 고쳤거나 공개 글 · 새 글이면 저장(PUT = 공개)
+export const textAction = (status: SpotStatus | null, dirty: boolean): 'publish' | 'save' => status === 'draft' && !dirty ? 'publish' : 'save'
 
 // 앱이 실제로 보일 글(M-15) — 그 언어 글이 없으면 한국어
 export function appText(bodies: Partial<Record<Lang, string>>, lang: Lang): { text: string | null; fallback: boolean } {
@@ -171,10 +181,12 @@ export const changeLine = (changes: ChangeCounts | null): string => changes
 export const counted = (day: string, since: string | null): boolean => since != null && day >= since
 
 // 변경 이력(M-18) — 고친 칸 이름과 전 · 후 값을 사람 말로
-const FIELD_LABEL: Record<string, string> = { state: '상태', category: '종류', banner: '배너 등록', period: '노출 기간', take_down: '내림', order: '배너 순서' }
+const FIELD_LABEL: Record<string, string> = { state: '상태', category: '종류', banner: '배너 등록', period: '노출 기간', take_down: '내림', order: '배너 순서', image: '사진', image_status: '사진 공개' }
 export function fieldLabel(field: string): string {
   const text = /^text:(ko|en|ja)$/.exec(field)
   if (text) return `소개 글(${LANG_LABEL[text[1] as Lang]})`
+  const status = /^text_status:(ko|en|ja)$/.exec(field)
+  if (status) return `소개 글 공개(${LANG_LABEL[status[1] as Lang]})`
   return FIELD_LABEL[field] ?? field
 }
 export function changeValue(change: ChangeItem, value: unknown): string {
@@ -182,10 +194,13 @@ export function changeValue(change: ChangeItem, value: unknown): string {
   if (change.field === 'state' && typeof value === 'string' && value in STATE_LABEL) return STATE_LABEL[value as EventState]
   if (change.field === 'category' && typeof value === 'string' && value in CATEGORY_LABEL) return CATEGORY_LABEL[value as Category]
   if (change.field === 'take_down' && typeof value === 'string') return kstTime(value)
+  if ((change.field === 'image_status' || change.field.startsWith('text_status:')) && (value === 'draft' || value === 'public')) return SPOT_STATUS_LABEL[value]
   if (Array.isArray(value)) return value.join(', ')
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>
     if (typeof record.startDate === 'string' && typeof record.endDate === 'string') return period(record.startDate, record.endDate)
+    // 사진(AI 초안 넣기 · 지우기) — 가져온 관광지 이름
+    if (change.field === 'image' && typeof record.placeName === 'string') return `${record.placeName} 사진`
     if (typeof record.body === 'string') return [...record.body].length > 30 ? `${[...record.body].slice(0, 30).join('')}…` : record.body
     return JSON.stringify(value)
   }
@@ -195,6 +210,8 @@ export function changeValue(change: ChangeItem, value: unknown): string {
 // 변경 이유 — 숨김이면 서버가 "<이유 코드> · 한 줄" 로 준다(계약 7절) → 이유 코드만 한글로
 export function changeReason(reason: string | null): string | null {
   if (!reason) return null
+  // AI 초안을 넣은 기록(운영자 naru-ai · 계약 7절)
+  if (reason === 'ai_draft') return 'AI 초안'
   const [code, ...rest] = reason.split(' · ')
   const label = HIDE_REASONS.find(item => item === code)
   return label ? [HIDE_REASON_LABEL[label], ...rest].join(' · ') : reason

@@ -1,10 +1,10 @@
 // 나루 어드민 미리보기(?demo) — 관리 API 계약 모양 그대로 답하는 가짜 서버. 실제 데이터가 아니다.
 // 화면 코드는 같은 api 함수를 부르고, ?demo 면 이 파일이 답한다(api.mts setTransport).
 // 바꾼 것은 이 탭 안에서만 남는다(sessionStorage) · ?state= 로 불러오기 · 저장 실패 · 빈 화면을 고른다(preview.mts).
-// 계절 명소 이름 · 날짜는 naru-server 08c25d8 content/seasons.json 에서 몇 곳 옮겼다. 행사는 지어낸 예시.
+// 계절 명소 이름 · 날짜는 naru-server 08c25d8 content/seasons.json 에서 몇 곳 옮겼다. 행사 · AI 초안 글 · 사진 후보는 지어낸 예시.
 import { ApiError } from './api.mts'
 import type { Method, Transport } from './api.mts'
-import type { Banner, BannerList, Category, ChangeItem, ChangeTargetKind, CollectRun, EventDetail, EventImage, EventListItem, EventSource, HideReason, Lang, ReviewReason, SeasonSpot, SpotText } from './contract.mts'
+import type { Banner, BannerList, Category, ChangeItem, ChangeTargetKind, CollectRun, EventDetail, EventImage, EventListItem, EventSource, HideReason, Lang, ReviewReason, SeasonSpot, SpotImage, SpotStatus, SpotText, SpotTextInput } from './contract.mts'
 import { CATEGORIES, LANGS, REVIEW_REASONS } from './contract.mts'
 import type { PreviewState } from './preview.mts'
 
@@ -55,13 +55,26 @@ const SPOTS: SeasonSpot[] = [
   { id: 'ss-snow-gamaksan', title: '감악산 설산', titleEn: 'Snow-capped Gamaksan', titleJa: '紺岳山の冠雪', startDate: '2026-12-02', endDate: '2027-03-24', region: '경남', place: '감악산(거창)', sourceName: '기상청 기상자료개방포털 · 계절관측 평년값(1991~2020)', sourceUrl: 'https://data.kma.go.kr/data/seasonObs/seasonObsDataList.do?pgmNo=648&tabNo=1' },
 ]
 
-const ownText = (body: string): SpotText => ({ body, refs: [{ name: '기상청 날씨누리', url: 'https://www.weather.go.kr/' }], license: 'own' })
+const ownText = (body: string): SpotText => ({ body, refs: [{ name: '기상청 날씨누리', url: 'https://www.weather.go.kr/' }], license: 'own', status: 'public', author: 'operator', updatedAt: '2026-12-15T12:31:00Z' })
+// AI 초안(확인 대기) — refs = 날짜 출처 + 쓴 위키 문서(계약 6절)
+const aiText = (body: string, wiki: string): SpotText => ({ body, refs: [{ name: '기상청 기상자료개방포털', url: 'https://data.kma.go.kr/' }, { name: '위키백과', url: wiki }], license: 'own', status: 'draft', author: 'ai', updatedAt: '2026-12-16T18:30:00Z' })
 const TEXTS: Record<string, Partial<Record<Lang, SpotText>>> = {
   'ss-cherry-yeouido': { ko: ownText('봄이면 윤중로 1.7km 가 벚꽃 터널이 됩니다. 국회의사당 뒤편 길을 따라 걷기 좋아요.') },
   'ss-foliage-odaesan': { ko: ownText('월정사 전나무 숲길과 함께 단풍을 보는 길입니다.'), en: ownText('Autumn leaves along the fir forest path to Woljeongsa.'), ja: ownText('月精寺のモミの森の道と一緒に紅葉を楽しめます。') },
-  'ss-foliage-jirisan': { ko: ownText('뱀사골 계곡을 따라 붉은 단풍이 이어집니다.'), en: ownText('Red maples line the Baemsagol valley.') },
-  'ss-snow-gwanggyosan': {},
-  'ss-snow-gamaksan': { ko: { body: '거창 감악산은 겨울이면 능선이 하얗게 덮입니다.', refs: [{ name: '거창군청', url: 'https://www.geochang.go.kr/' }], license: 'kogl3' } },
+  'ss-foliage-jirisan': { ko: ownText('뱀사골 계곡을 따라 붉은 단풍이 이어집니다.'), en: ownText('Red maples line the Baemsagol valley.'), ja: aiText('盤沙谷の渓谷に沿って赤い紅葉が続きます。', 'https://ja.wikipedia.org/wiki/%E6%99%BA%E7%95%B0%E5%B1%B1') },
+  'ss-snow-gwanggyosan': {
+    ko: aiText('광교산은 수원과 용인에 걸친 산으로, 겨울이면 형제봉에서 시루봉까지 능선이 하얗게 덮입니다. 광교저수지에서 오르는 길이 잘 나 있어요.', 'https://ko.wikipedia.org/wiki/%EA%B4%91%EA%B5%90%EC%82%B0'),
+    en: aiText('Gwanggyosan spans Suwon and Yongin. In winter, the ridge from Hyeongjebong to Sirubong turns white.', 'https://en.wikipedia.org/wiki/Gwanggyosan'),
+    ja: aiText('光教山は水原と龍仁にまたがる山で、冬には稜線が白く覆われます。', 'https://ja.wikipedia.org/wiki/%E5%85%89%E6%95%99%E5%B1%B1'),
+  },
+  'ss-snow-gamaksan': { ko: { body: '거창 감악산은 겨울이면 능선이 하얗게 덮입니다.', refs: [{ name: '거창군청', url: 'https://www.geochang.go.kr/' }], license: 'kogl3', status: 'public', author: 'operator', updatedAt: '2026-12-14T09:00:00Z' } },
+}
+
+// 사진 후보(TourAPI 관광지 · 공공누리 1 · 3유형 · 2장까지)
+const spotImage = (id: number, placeName: string, license: SpotImage['license'], status: SpotStatus): SpotImage => ({ id, url: photo(placeName), thumbnailUrl: photo(placeName), license, source: 'tourapi_kor', contentId: String(120000 + id), placeName, status })
+const IMAGES: Record<string, SpotImage[]> = {
+  'ss-snow-gwanggyosan': [spotImage(41, '광교산', 'Type1', 'draft'), spotImage(42, '광교저수지', 'Type3', 'draft')],
+  'ss-foliage-odaesan': [spotImage(31, '월정사', 'Type1', 'public'), spotImage(32, '오대산 상원사', 'Type3', 'draft')],
 }
 
 const BANNERS: Banner[] = [
@@ -90,6 +103,7 @@ function runs(days: number): CollectRun[] {
 }
 
 const CHANGES: ChangeItem[] = [
+  { id: 32, at: '2026-12-16T18:30:00Z', operator: { id: 2, login: 'naru-ai' }, targetKind: 'season_spot_image', targetId: '41', targetName: '광교산 설산', field: 'image', before: null, after: spotImage(41, '광교산', 'Type1', 'draft'), reason: 'ai_draft' },
   { id: 31, at: '2026-12-16T00:12:00Z', operator: { id: 1, login: 'operator' }, targetKind: 'event', targetId: 'cultureinfo:390', targetName: '연말 갈라 콘서트', field: 'state', before: 'public', after: 'hidden', reason: 'duplicate · 같은 행사가 두 출처에서 들어옴' },
   { id: 30, at: '2026-12-15T12:40:00Z', operator: { id: 1, login: 'operator' }, targetKind: 'banner', targetId: 'order', targetName: '배너 순서', field: 'order', before: [14, 12, 15], after: [12, 14, 15], reason: null },
   { id: 29, at: '2026-12-15T12:31:00Z', operator: { id: 1, login: 'operator' }, targetKind: 'season_spot_text', targetId: 'ss-cherry-yeouido', targetName: '여의도 윤중로 벚꽃', field: 'text:ko', before: null, after: ownText('봄이면 윤중로 1.7km 가 벚꽃 터널이 됩니다.'), reason: null },
@@ -98,9 +112,10 @@ const CHANGES: ChangeItem[] = [
 ]
 
 // ── 가짜 저장소(이 탭 안) ───────────────────────────────
-interface Store { events: DemoEvent[]; banners: Banner[]; texts: Record<string, Partial<Record<Lang, SpotText>>>; changes: ChangeItem[]; nextId: number }
-const KEY = 'naru-admin-demo-1'
-const fresh = (): Store => structuredClone({ events: EVENTS, banners: BANNERS, texts: TEXTS, changes: CHANGES, nextId: 100 })
+interface Store { events: DemoEvent[]; banners: Banner[]; texts: Record<string, Partial<Record<Lang, SpotText>>>; images: Record<string, SpotImage[]>; changes: ChangeItem[]; nextId: number }
+// 모양이 바뀌면 숫자를 올린다(전 탭에 남은 옛 모양을 읽지 않게)
+const KEY = 'naru-admin-demo-2'
+const fresh = (): Store => structuredClone({ events: EVENTS, banners: BANNERS, texts: TEXTS, images: IMAGES, changes: CHANGES, nextId: 100 })
 let memory: Store | null = null
 function readStore(): Store {
   if (memory) return memory
@@ -161,6 +176,10 @@ function get(store: Store, path: string, params: URLSearchParams, empty: boolean
   const active = banners.filter(banner => banner.status !== 'ended').sort((left, right) => left.position - right.position)
   const spots = empty ? [] : SPOTS
   const written = (spotId: string, lang: Lang) => Boolean(store.texts[spotId]?.[lang])
+  const statusOf = (spotId: string, lang: Lang): SpotStatus | null => store.texts[spotId]?.[lang]?.status ?? null
+  const imagesOf = (spotId: string) => store.images[spotId] ?? []
+  const imageCount = (spotId: string) => ({ public: imagesOf(spotId).filter(item => item.status === 'public').length, draft: imagesOf(spotId).filter(item => item.status === 'draft').length })
+  const drafts = { texts: spots.reduce((sum, spot) => sum + LANGS.filter(lang => statusOf(spot.id, lang) === 'draft').length, 0), images: spots.reduce((sum, spot) => sum + imageCount(spot.id).draft, 0) }
   const missing = Object.fromEntries(LANGS.map(lang => [lang, spots.filter(spot => !written(spot.id, lang)).length])) as Record<Lang, number>
   const runList = empty ? [] : runs(Number(params.get('days') ?? 7))
   if (path === '/auth/me') return { operator: { id: 1, login: 'operator' } }
@@ -168,7 +187,7 @@ function get(store: Store, path: string, params: URLSearchParams, empty: boolean
     const last = runList[0] ?? null
     return { today: DEMO_TODAY, review: { total: pending.length, byReason: counts }, hiddenEvents: events.filter(row => row.state === 'hidden').length,
       lastCollect: last ? { startedAt: last.startedAt, finishedAt: last.finishedAt, status: last.status, changes: last.changes } : null,
-      banners: { live: banners.filter(banner => banner.status === 'live').length, limit: BANNER_LIMIT }, seasonSpots: { total: spots.length, missing } }
+      banners: { live: banners.filter(banner => banner.status === 'live').length, limit: BANNER_LIMIT }, seasonSpots: { total: spots.length, missing, drafts } }
   }
   if (path === '/events/review') {
     const reason = REVIEW_REASONS.find(item => item === params.get('reason'))
@@ -193,12 +212,13 @@ function get(store: Store, path: string, params: URLSearchParams, empty: boolean
     return { limit: BANNER_LIMIT, active, ended } satisfies BannerList
   }
   if (path === '/season-spots') {
-    return { items: spots.map(spot => ({ id: spot.id, title: spot.title, region: spot.region, startDate: spot.startDate, endDate: spot.endDate, texts: { ko: written(spot.id, 'ko'), en: written(spot.id, 'en'), ja: written(spot.id, 'ja') } })), missing }
+    return { items: spots.map(spot => ({ id: spot.id, title: spot.title, region: spot.region, startDate: spot.startDate, endDate: spot.endDate, texts: { ko: written(spot.id, 'ko'), en: written(spot.id, 'en'), ja: written(spot.id, 'ja') },
+      textStatus: { ko: statusOf(spot.id, 'ko'), en: statusOf(spot.id, 'en'), ja: statusOf(spot.id, 'ja') }, images: imageCount(spot.id) })), missing, drafts }
   }
   const spotMatch = /^\/season-spots\/([^/]+)$/.exec(path)
   if (spotMatch) {
     const spot = spots.find(item => item.id === decodeURIComponent(spotMatch[1] ?? ''))
-    return spot ? { spot, texts: textsOf(store, spot.id) } : fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
+    return spot ? { spot, texts: textsOf(store, spot.id), images: imagesOf(spot.id) } : fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
   }
   if (path === '/collect-runs') {
     const latest = runList[0]
@@ -216,7 +236,7 @@ function get(store: Store, path: string, params: URLSearchParams, empty: boolean
   return fail(404, 'NOT_FOUND', '없는 경로')
 }
 
-// 바꾸는 요청 — 서버 규칙 중 화면이 부딪히는 것만 흉내 낸다(배너 5개 · 순서 409 · 3유형)
+// 바꾸는 요청 — 서버 규칙 중 화면이 부딪히는 것만 흉내 낸다(배너 5개 · 순서 409 · 3유형 · 초안 공개)
 function change(store: Store, method: Method, path: string, body: Record<string, unknown>): unknown {
   const eventMatch = /^\/events\/([^/]+)\/(publish|hide|category)$/.exec(path)
   if (eventMatch) {
@@ -281,7 +301,8 @@ function change(store: Store, method: Method, path: string, body: Record<string,
     const spot = SPOTS.find(item => item.id === decodeURIComponent(textMatch[1] ?? '')) ?? fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
     const lang = textMatch[2] as Lang
     const texts = store.texts[spot.id] ?? {}
-    const next = method === 'DELETE' ? null : body as unknown as SpotText
+    const input = method === 'DELETE' ? null : body as unknown as SpotTextInput
+    const next: SpotText | null = input ? { ...input, status: 'public', author: 'operator', updatedAt: new Date().toISOString() } : null
     if (next?.license === 'kogl3' && lang !== 'ko') fail(409, 'ADMIN_TEXT_KOGL3', '3유형은 한국어만')
     if (lang !== 'ko' && next && texts.ko?.license === 'kogl3') fail(409, 'ADMIN_TEXT_KOGL3', '한국어가 3유형')
     if (lang === 'ko' && next?.license === 'kogl3' && (texts.en || texts.ja)) fail(409, 'ADMIN_TEXT_KOGL3', '영·일 글이 있음')
@@ -289,6 +310,38 @@ function change(store: Store, method: Method, path: string, body: Record<string,
     if (next) texts[lang] = next
     else delete texts[lang]
     store.texts[spot.id] = texts
+    return undefined
+  }
+  const publishMatch = /^\/season-spots\/([^/]+)\/texts\/(ko|en|ja)\/publish$/.exec(path)
+  if (publishMatch) {
+    const spot = SPOTS.find(item => item.id === decodeURIComponent(publishMatch[1] ?? '')) ?? fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
+    const lang = publishMatch[2] as Lang
+    const texts = store.texts[spot.id] ?? {}
+    const text = texts[lang] ?? fail(404, 'ADMIN_NOT_FOUND', '없는 글')
+    if (text.status === 'public') return undefined
+    if (lang !== 'ko' && texts.ko?.license === 'kogl3') fail(409, 'ADMIN_TEXT_KOGL3', '한국어 글이 공공누리 3유형')
+    text.status = 'public'
+    record(store, { targetKind: 'season_spot_text', targetId: spot.id, targetName: spot.title, field: `text_status:${lang}`, before: 'draft', after: 'public', reason: null })
+    return undefined
+  }
+  const imageMatch = /^\/season-spots\/([^/]+)\/images\/(\d+)(\/publish)?$/.exec(path)
+  if (imageMatch) {
+    const spot = SPOTS.find(item => item.id === decodeURIComponent(imageMatch[1] ?? '')) ?? fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
+    const list = store.images[spot.id] ?? []
+    const image = list.find(item => item.id === Number(imageMatch[2]))
+    if (imageMatch[3]) {
+      if (!image) return fail(404, 'ADMIN_NOT_FOUND', '없는 사진')
+      if (image.status === 'draft') {
+        image.status = 'public'
+        record(store, { targetKind: 'season_spot_image', targetId: String(image.id), targetName: spot.title, field: 'image_status', before: 'draft', after: 'public', reason: null })
+      }
+      return undefined
+    }
+    // 지우기 — 없는 사진도 204
+    if (image) {
+      store.images[spot.id] = list.filter(item => item.id !== image.id)
+      record(store, { targetKind: 'season_spot_image', targetId: String(image.id), targetName: spot.title, field: 'image', before: image, after: null, reason: null })
+    }
     return undefined
   }
   if (path === '/auth/logout') return undefined

@@ -65,12 +65,23 @@ function CollectCard({ last }) {
 	});
 }
 function SpotCard({ spots }) {
-	if (!LANGS.some((lang) => spots.missing[lang])) return null;
+	const drafts = spots.drafts.texts + spots.drafts.images;
+	if (!drafts && !LANGS.some((lang) => spots.missing[lang])) return null;
 	return /* @__PURE__ */ a("section", {
 		class: "box card",
 		children: [/* @__PURE__ */ a("h2", { children: "계절 명소 소개 글" }), /* @__PURE__ */ a("p", {
 			class: "chips",
 			children: [
+				drafts ? /* @__PURE__ */ a("a", {
+					class: "chip",
+					href: go("./spots.html", { draft: "1" }),
+					children: [
+						"확인 대기 글 ",
+						spots.drafts.texts,
+						" · 사진 ",
+						spots.drafts.images
+					]
+				}) : null,
 				spots.missing.ko ? /* @__PURE__ */ a("a", {
 					class: "chip",
 					href: go("./spots.html", { missing: "ko" }),
@@ -127,7 +138,8 @@ function MainPage() {
 			retry: () => reload(),
 			skeleton: 4,
 			children: (data) => {
-				const nothing = !data.review.total && !LANGS.some((lang) => data.seasonSpots.missing[lang]);
+				const { missing, drafts } = data.seasonSpots;
+				const nothing = !data.review.total && !LANGS.some((lang) => missing[lang]) && !drafts.texts && !drafts.images;
 				return /* @__PURE__ */ a("div", {
 					class: "cards",
 					children: [

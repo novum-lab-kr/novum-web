@@ -290,3 +290,7 @@ img.app-photo.contain{object-fit:contain;background:var(--wash)}
 .ref-row input[type=text]{width:160px;flex:none}
 @media (max-width:799px){.ref-row{flex-wrap:wrap}.ref-row input[type=text]{width:100%}}
 .pick-search{display:block;width:100%;margin-top:8px}
+/* 계절 명소 사진(M-14 · AI 초안 후보) — 줄 = 작은 사진 · 관광지 이름 · 상태 · 버튼 */
+.spot-photos{list-style:none;margin:0 0 8px;padding:0;border-top:1px solid var(--line)}
+.spot-photos li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.spot-photos .row{margin:0}

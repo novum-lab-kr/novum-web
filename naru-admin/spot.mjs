@@ -1,8 +1,8 @@
 import { Fragment as M } from "./npm/preact/dist/preact.mjs";
-import { useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
+import { useRef as T, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
 import { Empty, Icon, Loaded, PhonePreview, Sheet, Shell, go, mount, useApi, useSave } from "./parts.mjs";
-import { api } from "./api.mjs";
-import { BODY_MAX, LANG_LABEL, LANG_NAME, TEXT_LICENSE_LABEL, appText, langLocked, period, shown, textErrors, webUrl } from "./data.mjs";
+import { ApiError, api } from "./api.mjs";
+import { BODY_MAX, LANG_LABEL, LANG_NAME, SPOT_STATUS_LABEL, TEXT_LICENSE_LABEL, appText, imageLicense, langLocked, period, shown, textAction, textErrors, webUrl } from "./data.mjs";
 import { LANGS, TEXT_LICENSES } from "./contract.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/spot.tsx
@@ -40,8 +40,17 @@ var TITLE_KEY = {
 	en: "titleEn",
 	ja: "titleJa"
 };
+var tabState = (text) => {
+	if (!text) return "아직";
+	return text.status === "draft" ? SPOT_STATUS_LABEL.draft : "✓";
+};
+var saveLabelOf = (lang, action, status) => {
+	if (action === "publish") return `${LANG_LABEL[lang]} 공개`;
+	if (status === "draft") return `${LANG_LABEL[lang]} 고쳐서 공개`;
+	return `${LANG_LABEL[lang]} 저장`;
+};
 var titleIn = (spot, lang) => (lang === "ko" ? null : spot[TITLE_KEY[lang]]) ?? spot.title;
-function SpotPreview({ spot, forms, onClose }) {
+function SpotPreview({ spot, forms, saved, onClose }) {
 	const [lang, setLang] = d("ko");
 	const text = appText({
 		ko: forms.ko.body,
@@ -49,12 +58,14 @@ function SpotPreview({ spot, forms, onClose }) {
 		ja: forms.ja.body
 	}, lang);
 	const refs = toText(text.fallback ? forms.ko : forms[lang]).refs;
+	const draft = saved[text.fallback ? "ko" : lang]?.status === "draft";
+	const notes = [text.fallback ? "그 언어 글이 없어 한국어 글이 보여요" : null, draft ? "확인 대기 글이라 공개해야 앱에 나가요" : null].filter(Boolean);
 	return /* @__PURE__ */ a(PhonePreview, {
 		title: "앱 미리보기 — 계절 명소",
 		lang,
 		onLang: setLang,
 		onClose,
-		note: text.fallback ? "그 언어 글이 없어 한국어 글이 보여요" : void 0,
+		note: notes.length ? notes.join(" · ") : void 0,
 		children: [/* @__PURE__ */ a("div", {
 			class: "app-photo",
 			children: "사진"
@@ -82,10 +93,69 @@ function SpotPreview({ spot, forms, onClose }) {
 		})]
 	});
 }
+function Photos({ images, busy, onPublish, onDelete }) {
+	return /* @__PURE__ */ a("section", {
+		class: "box",
+		children: [
+			/* @__PURE__ */ a("h2", { children: "사진" }),
+			!images.length ? /* @__PURE__ */ a("p", {
+				class: "muted",
+				children: "사진이 없어요"
+			}) : /* @__PURE__ */ a("ul", {
+				class: "spot-photos",
+				children: images.map((image) => /* @__PURE__ */ a("li", { children: [
+					/* @__PURE__ */ a("img", {
+						class: "thumb",
+						src: image.thumbnailUrl ?? image.url,
+						alt: `${image.placeName} 사진`,
+						referrerpolicy: "no-referrer"
+					}),
+					/* @__PURE__ */ a("span", {
+						class: "grow",
+						children: [
+							/* @__PURE__ */ a("b", { children: image.placeName }),
+							/* @__PURE__ */ a("br", {}),
+							/* @__PURE__ */ a("span", {
+								class: "muted small",
+								children: ["TourAPI · ", imageLicense(image) ?? "이용 조건 확인 필요"]
+							})
+						]
+					}),
+					/* @__PURE__ */ a("span", {
+						class: image.status === "draft" ? "tag pending" : "tag public",
+						children: SPOT_STATUS_LABEL[image.status]
+					}),
+					/* @__PURE__ */ a("span", {
+						class: "row",
+						children: [image.status === "draft" ? /* @__PURE__ */ a("button", {
+							class: "btn primary small",
+							type: "button",
+							disabled: busy,
+							onClick: () => onPublish(image),
+							children: "공개"
+						}) : null, /* @__PURE__ */ a("button", {
+							class: "btn quiet small danger-text",
+							type: "button",
+							disabled: busy,
+							onClick: () => onDelete(image),
+							children: image.status === "draft" ? "버리기" : "내리기"
+						})]
+					})
+				] }))
+			}),
+			/* @__PURE__ */ a("p", {
+				class: "muted small",
+				children: "명소에서 2km 안 가장 가까운 관광지(TourAPI)의 공공누리 1 · 3유형 사진이에요. 같은 곳인지 보고 공개해 주세요."
+			})
+		]
+	});
+}
 function Editor({ detail, onSaved }) {
 	const { spot } = detail;
 	const { run, busy, bar, toast } = useSave();
 	const [saved, setSaved] = d(detail.texts);
+	const [images, setImages] = d(detail.images);
+	const [dropping, setDropping] = d(null);
 	const [forms, setForms] = d(() => formsOf(detail.texts));
 	const [lang, setLang] = d("ko");
 	const [tried, setTried] = d(false);
@@ -94,7 +164,11 @@ function Editor({ detail, onSaved }) {
 	const base = formsOf(saved);
 	const dirtyIn = (item) => JSON.stringify(toText(forms[item])) !== JSON.stringify(toText(base[item]));
 	const dirty = LANGS.some(dirtyIn);
+	const dirtyNow = T(dirtyIn);
+	dirtyNow.current = dirtyIn;
 	const locked = langLocked(saved.ko?.license ?? null, lang);
+	const current = saved[lang];
+	const action = textAction(current?.status ?? null, dirtyIn(lang));
 	const errors = textErrors(form, lang, Boolean(saved.en || saved.ja));
 	const set = (change) => setForms({
 		...forms,
@@ -108,14 +182,37 @@ function Editor({ detail, onSaved }) {
 		...change
 	} : ref) });
 	const submit = async () => {
+		const at = lang;
+		if (action === "publish") {
+			if (busy) return;
+			const publish = () => dirtyNow.current(at) ? Promise.reject(new ApiError(409, "TEXT_EDITED", "초안을 고쳤어요 · [고쳐서 공개]를 눌러 주세요")) : api.publishText(spot.id, at);
+			await run(publish, `${LANG_NAME[at]} 글을 공개했어요`, () => {
+				setSaved((state) => {
+					const text = state[at];
+					return text ? {
+						...state,
+						[at]: {
+							...text,
+							status: "public"
+						}
+					} : state;
+				});
+			});
+			return;
+		}
 		setTried(true);
 		if (errors.length || busy) return;
 		const text = toText(form);
-		const at = lang;
-		await run(() => api.putText(spot.id, at, text), `${LANG_NAME[at]} 글을 저장했어요`, () => {
-			setSaved((current) => ({
-				...current,
-				[at]: text
+		const draft = current?.status === "draft";
+		await run(() => api.putText(spot.id, at, text), draft ? `${LANG_NAME[at]} 글을 고쳐 공개했어요` : `${LANG_NAME[at]} 글을 저장했어요`, () => {
+			setSaved((state) => ({
+				...state,
+				[at]: {
+					...text,
+					status: "public",
+					author: "operator",
+					updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+				}
 			}));
 			setForms((current) => ({
 				...current,
@@ -129,8 +226,8 @@ function Editor({ detail, onSaved }) {
 		setSheet(null);
 		const at = lang;
 		await run(() => api.deleteText(spot.id, at), `${LANG_NAME[at]} 글을 지웠어요`, () => {
-			setSaved((current) => ({
-				...current,
+			setSaved((state) => ({
+				...state,
 				[at]: null
 			}));
 			setForms((current) => ({
@@ -139,7 +236,22 @@ function Editor({ detail, onSaved }) {
 			}));
 		});
 	};
+	const publishImage = (image) => run(() => api.publishImage(spot.id, image.id), `사진을 공개했어요 · ${image.placeName}`, () => {
+		setImages((list) => list.map((item) => item.id === image.id ? {
+			...item,
+			status: "public"
+		} : item));
+	});
+	const dropImage = async () => {
+		const image = dropping;
+		setDropping(null);
+		if (!image) return;
+		await run(() => api.deleteImage(spot.id, image.id), image.status === "draft" ? "사진 후보를 버렸어요" : "사진을 내렸어요", () => {
+			setImages((list) => list.filter((item) => item.id !== image.id));
+		});
+	};
 	const source = webUrl(spot.sourceUrl);
+	const saveLabel = saveLabelOf(lang, action, current?.status ?? null);
 	return /* @__PURE__ */ a(M, { children: [
 		bar,
 		/* @__PURE__ */ a("div", {
@@ -191,7 +303,7 @@ function Editor({ detail, onSaved }) {
 				children: [
 					LANG_LABEL[item],
 					" ",
-					saved[item] ? "✓" : "아직",
+					tabState(saved[item]),
 					dirtyIn(item) ? " ·" : ""
 				]
 			}))
@@ -199,6 +311,11 @@ function Editor({ detail, onSaved }) {
 		/* @__PURE__ */ a("section", {
 			class: "box",
 			children: [
+				current?.status === "draft" ? /* @__PURE__ */ a("p", {
+					class: "warn",
+					role: "status",
+					children: [current.author === "ai" ? "AI 가 쓴 초안이에요" : "확인 대기 글이에요", " · 앱에 아직 안 나가요. 읽어 보고 그대로 공개하거나 고쳐서 공개해 주세요."]
+				}) : null,
 				locked ? /* @__PURE__ */ a("p", {
 					class: "warn",
 					role: "status",
@@ -298,6 +415,14 @@ function Editor({ detail, onSaved }) {
 				})
 			]
 		}),
+		/* @__PURE__ */ a(Photos, {
+			images,
+			busy,
+			onPublish: (image) => {
+				publishImage(image);
+			},
+			onDelete: setDropping
+		}),
 		tried && errors.length ? /* @__PURE__ */ a("ul", {
 			class: "errors",
 			role: "alert",
@@ -325,13 +450,14 @@ function Editor({ detail, onSaved }) {
 					type: "button",
 					disabled: busy || locked,
 					onClick: submit,
-					children: [LANG_LABEL[lang], " 저장"]
+					children: saveLabel
 				})
 			]
 		}),
 		sheet === "preview" ? /* @__PURE__ */ a(SpotPreview, {
 			spot,
 			forms,
+			saved,
 			onClose: () => setSheet(null)
 		}) : null,
 		sheet === "leave" ? /* @__PURE__ */ a(Sheet, {
@@ -354,7 +480,7 @@ function Editor({ detail, onSaved }) {
 		sheet === "delete" ? /* @__PURE__ */ a(Sheet, {
 			title: `${LANG_NAME[lang]} 글을 지울까요?`,
 			onClose: () => setSheet(null),
-			children: [/* @__PURE__ */ a("p", { children: lang === "ko" ? "한국어 글이 없으면 앱에 소개가 나가지 않아요." : "앱에는 한국어 글이 보여요." }), /* @__PURE__ */ a("div", {
+			children: [/* @__PURE__ */ a("p", { children: [lang === "ko" ? "한국어 글이 없으면 앱에 소개가 나가지 않아요." : "앱에는 한국어 글이 보여요.", saved[lang]?.author === "ai" ? " 지운 AI 초안은 다시 만들지 않아요." : ""] }), /* @__PURE__ */ a("div", {
 				class: "sheet-foot",
 				children: [/* @__PURE__ */ a("button", {
 					class: "btn quiet",
@@ -366,6 +492,24 @@ function Editor({ detail, onSaved }) {
 					type: "button",
 					onClick: remove,
 					children: "지우기"
+				})]
+			})]
+		}) : null,
+		dropping ? /* @__PURE__ */ a(Sheet, {
+			title: dropping.status === "draft" ? "사진 후보를 버릴까요?" : "사진을 내릴까요?",
+			onClose: () => setDropping(null),
+			children: [/* @__PURE__ */ a("p", { children: [dropping.placeName, " 사진을 지워요. 지운 사진은 AI 가 다시 넣지 않아요."] }), /* @__PURE__ */ a("div", {
+				class: "sheet-foot",
+				children: [/* @__PURE__ */ a("button", {
+					class: "btn quiet",
+					type: "button",
+					onClick: () => setDropping(null),
+					children: "그대로 두기"
+				}), /* @__PURE__ */ a("button", {
+					class: "btn danger",
+					type: "button",
+					onClick: dropImage,
+					children: dropping.status === "draft" ? "버리기" : "내리기"
 				})]
 			})]
 		}) : null,

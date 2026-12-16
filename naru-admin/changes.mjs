@@ -7,17 +7,27 @@ import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 var KINDS = [
 	"event",
 	"banner",
-	"season_spot_text"
+	"season_spot_text",
+	"season_spot_image"
 ];
 var KIND_LABEL = {
 	event: "행사",
 	banner: "배너",
-	season_spot_text: "소개 글"
+	season_spot_text: "소개 글",
+	season_spot_image: "명소 사진"
 };
 function targetHref(change) {
+	if (change.targetKind === "season_spot_image") return null;
 	if (change.targetKind === "event") return go("./review.html", { id: change.targetId });
 	if (change.targetKind === "season_spot_text") return go("./spot.html", { id: change.targetId });
 	return change.field === "order" ? go("./banners.html") : go("./banner.html", { id: change.targetId });
+}
+function TargetName({ change }) {
+	const href = targetHref(change);
+	return href ? /* @__PURE__ */ a("a", {
+		href,
+		children: change.targetName
+	}) : /* @__PURE__ */ a("span", { children: change.targetName });
 }
 function ChangesPage() {
 	const [kind, setKind] = d(null);
@@ -72,10 +82,7 @@ function ChangesPage() {
 									/* @__PURE__ */ a("span", { children: [
 										/* @__PURE__ */ a("b", { children: fieldLabel(change.field) }),
 										" · ",
-										/* @__PURE__ */ a("a", {
-											href: targetHref(change),
-											children: change.targetName
-										})
+										/* @__PURE__ */ a(TargetName, { change })
 									] }),
 									/* @__PURE__ */ a("span", { children: [
 										changeValue(change, change.before),

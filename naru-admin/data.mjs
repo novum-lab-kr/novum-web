@@ -1,4 +1,4 @@
-import { HIDE_REASONS } from "./contract.mjs";
+import { HIDE_REASONS, LANGS } from "./contract.mjs";
 // src/data.mts
 var STATE_LABEL = {
 	public: "공개",
@@ -48,6 +48,10 @@ var LANG_NAME = {
 	ko: "한국어",
 	en: "영어",
 	ja: "일본어"
+};
+var SPOT_STATUS_LABEL = {
+	draft: "확인 대기",
+	public: "공개"
 };
 var TEXT_LICENSE_LABEL = {
 	own: "직접 씀",
@@ -161,9 +165,12 @@ function textErrors(form, lang, otherLangsWritten) {
 		if (!webUrl(ref.url.trim())) errors.push(`링크 모양이 아니에요: ${ref.url.trim() || ref.name.trim()}`);
 	}
 	if (form.license === "kogl3" && lang !== "ko") errors.push("공공누리 3유형 글은 번역해 올릴 수 없어요");
-	if (form.license === "kogl3" && lang === "ko" && otherLangsWritten) errors.push("영어 · 일본어 글이 있어 3유형으로 바꿀 수 없어요");
+	if (form.license === "kogl3" && lang === "ko" && otherLangsWritten) errors.push("영어 · 일본어 글(확인 대기 포함)이 있어 3유형으로 바꿀 수 없어요 · 먼저 지워 주세요");
 	return errors;
 }
+var hasDraft = (spot) => LANGS.some((lang) => spot.textStatus[lang] === "draft") || spot.images.draft > 0;
+var koShown = (spot) => spot.textStatus.ko === "public";
+var textAction = (status, dirty) => status === "draft" && !dirty ? "publish" : "save";
 function appText(bodies, lang) {
 	const own = bodies[lang]?.trim();
 	if (own) return {
@@ -183,11 +190,15 @@ var FIELD_LABEL = {
 	banner: "배너 등록",
 	period: "노출 기간",
 	take_down: "내림",
-	order: "배너 순서"
+	order: "배너 순서",
+	image: "사진",
+	image_status: "사진 공개"
 };
 function fieldLabel(field) {
 	const text = /^text:(ko|en|ja)$/.exec(field);
 	if (text) return `소개 글(${LANG_LABEL[text[1]]})`;
+	const status = /^text_status:(ko|en|ja)$/.exec(field);
+	if (status) return `소개 글 공개(${LANG_LABEL[status[1]]})`;
 	return FIELD_LABEL[field] ?? field;
 }
 function changeValue(change, value) {
@@ -195,10 +206,12 @@ function changeValue(change, value) {
 	if (change.field === "state" && typeof value === "string" && value in STATE_LABEL) return STATE_LABEL[value];
 	if (change.field === "category" && typeof value === "string" && value in CATEGORY_LABEL) return CATEGORY_LABEL[value];
 	if (change.field === "take_down" && typeof value === "string") return kstTime(value);
+	if ((change.field === "image_status" || change.field.startsWith("text_status:")) && (value === "draft" || value === "public")) return SPOT_STATUS_LABEL[value];
 	if (Array.isArray(value)) return value.join(", ");
 	if (typeof value === "object") {
 		const record = value;
 		if (typeof record.startDate === "string" && typeof record.endDate === "string") return period(record.startDate, record.endDate);
+		if (change.field === "image" && typeof record.placeName === "string") return `${record.placeName} 사진`;
 		if (typeof record.body === "string") return [...record.body].length > 30 ? `${[...record.body].slice(0, 30).join("")}…` : record.body;
 		return JSON.stringify(value);
 	}
@@ -206,9 +219,10 @@ function changeValue(change, value) {
 }
 function changeReason(reason) {
 	if (!reason) return null;
+	if (reason === "ai_draft") return "AI 초안";
 	const [code, ...rest] = reason.split(" · ");
 	const label = HIDE_REASONS.find((item) => item === code);
 	return label ? [HIDE_REASON_LABEL[label], ...rest].join(" · ") : reason;
 }
 var minutesLeft = (seconds) => Math.max(1, Math.ceil(seconds / 60));
-export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, compareRows, counted, fieldLabel, hideError, imageLicense, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, quickPublish, shown, sourceLabel, textErrors, webUrl };
+export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, compareRows, counted, fieldLabel, hasDraft, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, quickPublish, shown, sourceLabel, textAction, textErrors, webUrl };

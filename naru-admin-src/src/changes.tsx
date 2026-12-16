@@ -7,13 +7,20 @@ import { api } from './api.mts'
 import { changeReason, changeValue, fieldLabel, kstTime, pages } from './data.mts'
 import type { ChangeItem, ChangeTargetKind } from './contract.mts'
 
-const KINDS: ChangeTargetKind[] = ['event', 'banner', 'season_spot_text']
-const KIND_LABEL: Record<ChangeTargetKind, string> = { event: '행사', banner: '배너', season_spot_text: '소개 글' }
+const KINDS: ChangeTargetKind[] = ['event', 'banner', 'season_spot_text', 'season_spot_image']
+const KIND_LABEL: Record<ChangeTargetKind, string> = { event: '행사', banner: '배너', season_spot_text: '소개 글', season_spot_image: '명소 사진' }
 
-function targetHref(change: ChangeItem): string {
+// 사진 기록은 targetId 가 사진 id 라(계약 7절) 명소로 갈 주소가 없다 — 이름만 보인다
+function targetHref(change: ChangeItem): string | null {
+  if (change.targetKind === 'season_spot_image') return null
   if (change.targetKind === 'event') return go('./review.html', { id: change.targetId })
   if (change.targetKind === 'season_spot_text') return go('./spot.html', { id: change.targetId })
   return change.field === 'order' ? go('./banners.html') : go('./banner.html', { id: change.targetId })
+}
+
+function TargetName({ change }: { change: ChangeItem }) {
+  const href = targetHref(change)
+  return href ? <a href={href}>{change.targetName}</a> : <span>{change.targetName}</span>
 }
 
 function ChangesPage() {
@@ -32,7 +39,7 @@ function ChangesPage() {
       return <section class="box"><ul class="change-list">{data.items.map(change => <li>
         <span class="muted">{kstTime(change.at)}</span>
         <span class="wide-cell muted">{change.operator.login}</span>
-        <span><b>{fieldLabel(change.field)}</b> · <a href={targetHref(change)}>{change.targetName}</a></span>
+        <span><b>{fieldLabel(change.field)}</b> · <TargetName change={change} /></span>
         <span>{changeValue(change, change.before)} → {changeValue(change, change.after)}</span>
         <span class="muted">{change.reason ? `이유: ${changeReason(change.reason)}` : ''}</span>
       </li>)}</ul>

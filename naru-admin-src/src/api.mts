@@ -1,8 +1,8 @@
-// 나루 관리 API 부르기 — 계약 naru-server 08c25d8 docs/admin-api.md(모양 contract.mts).
+// 나루 관리 API 부르기 — 계약 naru-server 4a0e657 docs/admin-api.md(모양 contract.mts).
 // 화면은 같은 호스트의 /api/<계약 경로에서 /admin 뺀 것> 을 부르고, 웹 서버(Caddy)가 naru-server /admin/… 으로 넘긴다.
 // 쿠키(naru_admin)는 브라우저가 붙인다 · 바꾸는 요청(GET 아닌 것)에는 머리말 X-Naru-Admin: 1(계약 1절).
 // 미리보기(?demo)는 같은 함수가 가짜 서버(demo.mts)를 부른다 — setTransport.
-import type { ApiErrorBody, Banner, BannerList, BannerTargetKind, Category, ChangePage, ChangeTargetKind, CollectRuns, Dashboard, EventDetail, EventPage, EventSource, EventState, HideReason, Lang, MemberStats, Operator, ReviewPage, ReviewReason, SpotDetail, SpotList, SpotText } from './contract.mts'
+import type { ApiErrorBody, Banner, BannerList, BannerTargetKind, Category, ChangePage, ChangeTargetKind, CollectRuns, Dashboard, EventDetail, EventPage, EventSource, EventState, HideReason, Lang, MemberStats, Operator, ReviewPage, ReviewReason, SpotDetail, SpotList, SpotTextInput } from './contract.mts'
 
 export class ApiError extends Error {
   readonly status: number
@@ -104,11 +104,17 @@ export const api = {
   editBanner: (bannerId: number, startDate: string, endDate: string) => call<void>('PUT', `/banners/${id(bannerId)}`, { startDate, endDate }),
   takeDown: (bannerId: number) => call<void>('POST', `/banners/${id(bannerId)}/take-down`),
   order: (ids: number[]) => call<void>('PUT', '/banners/order', { ids }),
-  // 6절 계절 명소 소개 글
+  // 6절 계절 명소 소개 글 · 사진
   spots: () => call<SpotList>('GET', '/season-spots'),
   spot: (spotId: string) => call<SpotDetail>('GET', `/season-spots/${id(spotId)}`),
-  putText: (spotId: string, lang: Lang, text: SpotText) => call<void>('PUT', `/season-spots/${id(spotId)}/texts/${lang}`, text),
+  // 저장하면 공개(초안을 고쳐 올리기)
+  putText: (spotId: string, lang: Lang, text: SpotTextInput) => call<void>('PUT', `/season-spots/${id(spotId)}/texts/${lang}`, text),
+  // 초안을 고치지 않고 그대로 공개
+  publishText: (spotId: string, lang: Lang) => call<void>('POST', `/season-spots/${id(spotId)}/texts/${lang}/publish`),
   deleteText: (spotId: string, lang: Lang) => call<void>('DELETE', `/season-spots/${id(spotId)}/texts/${lang}`),
+  publishImage: (spotId: string, imageId: number) => call<void>('POST', `/season-spots/${id(spotId)}/images/${id(imageId)}/publish`),
+  // 초안 버리기 · 공개 사진 내리기
+  deleteImage: (spotId: string, imageId: number) => call<void>('DELETE', `/season-spots/${id(spotId)}/images/${id(imageId)}`),
   // 7절 보기만
   collect: (days: 7 | 30) => call<CollectRuns>('GET', `/collect-runs?days=${days}`),
   members: (days: 7 | 30) => call<MemberStats>('GET', `/members/stats?days=${days}`),
@@ -131,7 +137,8 @@ export function errorText(error: unknown): string {
     case 'ADMIN_BANNER_FULL': return '배너는 5개까지예요 · 노출 중 배너를 내리거나 끝내면 넣을 수 있어요'
     case 'ADMIN_BANNER_ORDER': return '그 사이 배너가 바뀌었어요 · 다시 불러왔으니 순서를 다시 바꿔 주세요'
     case 'ADMIN_BANNER_ENDED': return '내린 배너는 기간을 바꿀 수 없어요 · 새 배너로 넣어 주세요'
-    case 'ADMIN_TEXT_KOGL3': return '공공누리 3유형 글은 한국어로만 둘 수 있어요'
+    // 3유형은 한국어로만 · 확인 대기 글도 「있음」으로 본다(계약 6절 · 서버 409 세 경우를 한 문구로)
+    case 'ADMIN_TEXT_KOGL3': return '공공누리 3유형 글은 한국어로만 둘 수 있어요 · 한국어가 3유형이면 영어 · 일본어 글(확인 대기 포함)을 저장 · 공개할 수 없고, 영어 · 일본어 글이 있으면 먼저 지워야 한국어를 3유형으로 둘 수 있어요'
     default: return error.status >= 500 ? '서버에 문제가 생겼어요 · 잠시 뒤 다시 시도해 주세요' : error.message
   }
 }

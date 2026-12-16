@@ -107,7 +107,10 @@ var api = {
 	spots: () => call("GET", "/season-spots"),
 	spot: (spotId) => call("GET", `/season-spots/${id(spotId)}`),
 	putText: (spotId, lang, text) => call("PUT", `/season-spots/${id(spotId)}/texts/${lang}`, text),
+	publishText: (spotId, lang) => call("POST", `/season-spots/${id(spotId)}/texts/${lang}/publish`),
 	deleteText: (spotId, lang) => call("DELETE", `/season-spots/${id(spotId)}/texts/${lang}`),
+	publishImage: (spotId, imageId) => call("POST", `/season-spots/${id(spotId)}/images/${id(imageId)}/publish`),
+	deleteImage: (spotId, imageId) => call("DELETE", `/season-spots/${id(spotId)}/images/${id(imageId)}`),
 	collect: (days) => call("GET", `/collect-runs?days=${days}`),
 	members: (days) => call("GET", `/members/stats?days=${days}`),
 	changes: (targetKind, page) => call("GET", `/changes${query({
@@ -130,7 +133,7 @@ function errorText(error) {
 		case "ADMIN_BANNER_FULL": return "배너는 5개까지예요 · 노출 중 배너를 내리거나 끝내면 넣을 수 있어요";
 		case "ADMIN_BANNER_ORDER": return "그 사이 배너가 바뀌었어요 · 다시 불러왔으니 순서를 다시 바꿔 주세요";
 		case "ADMIN_BANNER_ENDED": return "내린 배너는 기간을 바꿀 수 없어요 · 새 배너로 넣어 주세요";
-		case "ADMIN_TEXT_KOGL3": return "공공누리 3유형 글은 한국어로만 둘 수 있어요";
+		case "ADMIN_TEXT_KOGL3": return "공공누리 3유형 글은 한국어로만 둘 수 있어요 · 한국어가 3유형이면 영어 · 일본어 글(확인 대기 포함)을 저장 · 공개할 수 없고, 영어 · 일본어 글이 있으면 먼저 지워야 한국어를 3유형으로 둘 수 있어요";
 		default: return error.status >= 500 ? "서버에 문제가 생겼어요 · 잠시 뒤 다시 시도해 주세요" : error.message;
 	}
 }

@@ -280,7 +280,24 @@ var ownText = (body) => ({
 		name: "기상청 날씨누리",
 		url: "https://www.weather.go.kr/"
 	}],
-	license: "own"
+	license: "own",
+	status: "public",
+	author: "operator",
+	updatedAt: "2026-12-15T12:31:00Z"
+});
+var aiText = (body, wiki) => ({
+	body,
+	refs: [{
+		name: "기상청 기상자료개방포털",
+		url: "https://data.kma.go.kr/"
+	}, {
+		name: "위키백과",
+		url: wiki
+	}],
+	license: "own",
+	status: "draft",
+	author: "ai",
+	updatedAt: "2026-12-16T18:30:00Z"
 });
 var TEXTS = {
 	"ss-cherry-yeouido": { ko: ownText("봄이면 윤중로 1.7km 가 벚꽃 터널이 됩니다. 국회의사당 뒤편 길을 따라 걷기 좋아요.") },
@@ -291,17 +308,39 @@ var TEXTS = {
 	},
 	"ss-foliage-jirisan": {
 		ko: ownText("뱀사골 계곡을 따라 붉은 단풍이 이어집니다."),
-		en: ownText("Red maples line the Baemsagol valley.")
+		en: ownText("Red maples line the Baemsagol valley."),
+		ja: aiText("盤沙谷の渓谷に沿って赤い紅葉が続きます。", "https://ja.wikipedia.org/wiki/%E6%99%BA%E7%95%B0%E5%B1%B1")
 	},
-	"ss-snow-gwanggyosan": {},
+	"ss-snow-gwanggyosan": {
+		ko: aiText("광교산은 수원과 용인에 걸친 산으로, 겨울이면 형제봉에서 시루봉까지 능선이 하얗게 덮입니다. 광교저수지에서 오르는 길이 잘 나 있어요.", "https://ko.wikipedia.org/wiki/%EA%B4%91%EA%B5%90%EC%82%B0"),
+		en: aiText("Gwanggyosan spans Suwon and Yongin. In winter, the ridge from Hyeongjebong to Sirubong turns white.", "https://en.wikipedia.org/wiki/Gwanggyosan"),
+		ja: aiText("光教山は水原と龍仁にまたがる山で、冬には稜線が白く覆われます。", "https://ja.wikipedia.org/wiki/%E5%85%89%E6%95%99%E5%B1%B1")
+	},
 	"ss-snow-gamaksan": { ko: {
 		body: "거창 감악산은 겨울이면 능선이 하얗게 덮입니다.",
 		refs: [{
 			name: "거창군청",
 			url: "https://www.geochang.go.kr/"
 		}],
-		license: "kogl3"
+		license: "kogl3",
+		status: "public",
+		author: "operator",
+		updatedAt: "2026-12-14T09:00:00Z"
 	} }
+};
+var spotImage = (id, placeName, license, status) => ({
+	id,
+	url: photo(placeName),
+	thumbnailUrl: photo(placeName),
+	license,
+	source: "tourapi_kor",
+	contentId: String(12e4 + id),
+	placeName,
+	status
+});
+var IMAGES = {
+	"ss-snow-gwanggyosan": [spotImage(41, "광교산", "Type1", "draft"), spotImage(42, "광교저수지", "Type3", "draft")],
+	"ss-foliage-odaesan": [spotImage(31, "월정사", "Type1", "public"), spotImage(32, "오대산 상원사", "Type3", "draft")]
 };
 var BANNERS = [
 	{
@@ -417,6 +456,21 @@ function runs(days) {
 }
 var CHANGES = [
 	{
+		id: 32,
+		at: "2026-12-16T18:30:00Z",
+		operator: {
+			id: 2,
+			login: "naru-ai"
+		},
+		targetKind: "season_spot_image",
+		targetId: "41",
+		targetName: "광교산 설산",
+		field: "image",
+		before: null,
+		after: spotImage(41, "광교산", "Type1", "draft"),
+		reason: "ai_draft"
+	},
+	{
 		id: 31,
 		at: "2026-12-16T00:12:00Z",
 		operator: {
@@ -506,11 +560,12 @@ var CHANGES = [
 		reason: null
 	}
 ];
-var KEY = "naru-admin-demo-1";
+var KEY = "naru-admin-demo-2";
 var fresh = () => structuredClone({
 	events: EVENTS,
 	banners: BANNERS,
 	texts: TEXTS,
+	images: IMAGES,
 	changes: CHANGES,
 	nextId: 100
 });
@@ -640,6 +695,16 @@ function get(store, path, params, empty) {
 	const active = banners.filter((banner) => banner.status !== "ended").sort((left, right) => left.position - right.position);
 	const spots = empty ? [] : SPOTS;
 	const written = (spotId, lang) => Boolean(store.texts[spotId]?.[lang]);
+	const statusOf = (spotId, lang) => store.texts[spotId]?.[lang]?.status ?? null;
+	const imagesOf = (spotId) => store.images[spotId] ?? [];
+	const imageCount = (spotId) => ({
+		public: imagesOf(spotId).filter((item) => item.status === "public").length,
+		draft: imagesOf(spotId).filter((item) => item.status === "draft").length
+	});
+	const drafts = {
+		texts: spots.reduce((sum, spot) => sum + LANGS.filter((lang) => statusOf(spot.id, lang) === "draft").length, 0),
+		images: spots.reduce((sum, spot) => sum + imageCount(spot.id).draft, 0)
+	};
 	const missing = Object.fromEntries(LANGS.map((lang) => [lang, spots.filter((spot) => !written(spot.id, lang)).length]));
 	const runList = empty ? [] : runs(Number(params.get("days") ?? 7));
 	if (path === "/auth/me") return { operator: {
@@ -667,7 +732,8 @@ function get(store, path, params, empty) {
 			},
 			seasonSpots: {
 				total: spots.length,
-				missing
+				missing,
+				drafts
 			}
 		};
 	}
@@ -703,16 +769,24 @@ function get(store, path, params, empty) {
 				ko: written(spot.id, "ko"),
 				en: written(spot.id, "en"),
 				ja: written(spot.id, "ja")
-			}
+			},
+			textStatus: {
+				ko: statusOf(spot.id, "ko"),
+				en: statusOf(spot.id, "en"),
+				ja: statusOf(spot.id, "ja")
+			},
+			images: imageCount(spot.id)
 		})),
-		missing
+		missing,
+		drafts
 	};
 	const spotMatch = /^\/season-spots\/([^/]+)$/.exec(path);
 	if (spotMatch) {
 		const spot = spots.find((item) => item.id === decodeURIComponent(spotMatch[1] ?? ""));
 		return spot ? {
 			spot,
-			texts: textsOf(store, spot.id)
+			texts: textsOf(store, spot.id),
+			images: imagesOf(spot.id)
 		} : fail(404, "ADMIN_NOT_FOUND", "명소 없음");
 	}
 	if (path === "/collect-runs") {
@@ -885,7 +959,13 @@ function change(store, method, path, body) {
 		const spot = SPOTS.find((item) => item.id === decodeURIComponent(textMatch[1] ?? "")) ?? fail(404, "ADMIN_NOT_FOUND", "명소 없음");
 		const lang = textMatch[2];
 		const texts = store.texts[spot.id] ?? {};
-		const next = method === "DELETE" ? null : body;
+		const input = method === "DELETE" ? null : body;
+		const next = input ? {
+			...input,
+			status: "public",
+			author: "operator",
+			updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+		} : null;
 		if (next?.license === "kogl3" && lang !== "ko") fail(409, "ADMIN_TEXT_KOGL3", "3유형은 한국어만");
 		if (lang !== "ko" && next && texts.ko?.license === "kogl3") fail(409, "ADMIN_TEXT_KOGL3", "한국어가 3유형");
 		if (lang === "ko" && next?.license === "kogl3" && (texts.en || texts.ja)) fail(409, "ADMIN_TEXT_KOGL3", "영·일 글이 있음");
@@ -901,6 +981,61 @@ function change(store, method, path, body) {
 		if (next) texts[lang] = next;
 		else delete texts[lang];
 		store.texts[spot.id] = texts;
+		return;
+	}
+	const publishMatch = /^\/season-spots\/([^/]+)\/texts\/(ko|en|ja)\/publish$/.exec(path);
+	if (publishMatch) {
+		const spot = SPOTS.find((item) => item.id === decodeURIComponent(publishMatch[1] ?? "")) ?? fail(404, "ADMIN_NOT_FOUND", "명소 없음");
+		const lang = publishMatch[2];
+		const texts = store.texts[spot.id] ?? {};
+		const text = texts[lang] ?? fail(404, "ADMIN_NOT_FOUND", "없는 글");
+		if (text.status === "public") return void 0;
+		if (lang !== "ko" && texts.ko?.license === "kogl3") fail(409, "ADMIN_TEXT_KOGL3", "한국어 글이 공공누리 3유형");
+		text.status = "public";
+		record(store, {
+			targetKind: "season_spot_text",
+			targetId: spot.id,
+			targetName: spot.title,
+			field: `text_status:${lang}`,
+			before: "draft",
+			after: "public",
+			reason: null
+		});
+		return;
+	}
+	const imageMatch = /^\/season-spots\/([^/]+)\/images\/(\d+)(\/publish)?$/.exec(path);
+	if (imageMatch) {
+		const spot = SPOTS.find((item) => item.id === decodeURIComponent(imageMatch[1] ?? "")) ?? fail(404, "ADMIN_NOT_FOUND", "명소 없음");
+		const list = store.images[spot.id] ?? [];
+		const image = list.find((item) => item.id === Number(imageMatch[2]));
+		if (imageMatch[3]) {
+			if (!image) return fail(404, "ADMIN_NOT_FOUND", "없는 사진");
+			if (image.status === "draft") {
+				image.status = "public";
+				record(store, {
+					targetKind: "season_spot_image",
+					targetId: String(image.id),
+					targetName: spot.title,
+					field: "image_status",
+					before: "draft",
+					after: "public",
+					reason: null
+				});
+			}
+			return;
+		}
+		if (image) {
+			store.images[spot.id] = list.filter((item) => item.id !== image.id);
+			record(store, {
+				targetKind: "season_spot_image",
+				targetId: String(image.id),
+				targetName: spot.title,
+				field: "image",
+				before: image,
+				after: null,
+				reason: null
+			});
+		}
 		return;
 	}
 	if (path === "/auth/logout") return void 0;

@@ -1,4 +1,4 @@
-// 나루 관리 API 계약 — naru-server main 08c25d8 docs/admin-api.md(모양의 정본은 서버 src/admin/*.ts).
+// 나루 관리 API 계약 — naru-server main 4a0e657 docs/admin-api.md(#12 계절 명소 AI 초안 · 사진)(모양의 정본은 서버 src/admin/*.ts).
 // 화면은 같은 호스트의 /api/… 를 부르고, 웹 서버(Caddy)가 naru-server /admin/… 으로 넘긴다(api.mts).
 // 계약이 바뀌면 naru-server 가 알려 주는 대로 여기를 먼저 고친다.
 
@@ -79,7 +79,8 @@ export interface Dashboard {
   hiddenEvents: number
   lastCollect: { startedAt: string; finishedAt: string | null; status: RunStatus; changes: ChangeCounts | null } | null
   banners: { live: number; limit: number }
-  seasonSpots: { total: number; missing: Record<Lang, number> }
+  // drafts — 확인 대기(AI 초안) 글 수(언어마다 하나) · 사진 수(계약 3절)
+  seasonSpots: { total: number; missing: Record<Lang, number>; drafts: SpotDrafts }
 }
 
 // ── 홈 배너 ───────────────────────────────────────────
@@ -99,18 +100,27 @@ export interface Banner {
 }
 export interface BannerList { limit: number; active: Banner[]; ended: Banner[] }
 
-// ── 계절 명소 소개 글 ─────────────────────────────────
+// ── 계절 명소 소개 글 · 사진 ──────────────────────────
 export const LANGS = ['ko', 'en', 'ja'] as const
 export type Lang = (typeof LANGS)[number]
 export const TEXT_LICENSES = ['own', 'kogl1', 'kogl3'] as const
 export type TextLicense = (typeof TEXT_LICENSES)[number]
+// draft = 확인 대기(AI 초안 · 앱에 안 나감) · public = 앱에 나감(계약 6절)
+export type SpotStatus = 'draft' | 'public'
 export interface SpotRef { name: string; url: string }
-export interface SpotText { body: string; refs: SpotRef[]; license: TextLicense }
-export interface SpotListItem { id: string; title: string; region: string | null; startDate: string; endDate: string; texts: Record<Lang, boolean> }
-export interface SpotList { items: SpotListItem[]; missing: Record<Lang, number> }
+// 저장(PUT)할 때 보내는 모양
+export interface SpotTextInput { body: string; refs: SpotRef[]; license: TextLicense }
+// 받는 모양 — 운영자가 저장하면 public · author operator
+export interface SpotText extends SpotTextInput { status: SpotStatus; author: 'operator' | 'ai'; updatedAt: string }
+// AI 초안 사진(TourAPI 관광지 · 공공누리 1 · 3유형) — placeName 은 사진을 가져온 관광지 이름(명소와 같은 곳인지 운영자가 본다)
+export interface SpotImage { id: number; url: string; thumbnailUrl: string | null; license: 'Type1' | 'Type3'; source: 'tourapi_kor'; contentId: string; placeName: string; status: SpotStatus }
+export interface SpotDrafts { texts: number; images: number }
+// texts = 글 줄이 있는지(확인 대기 포함) · textStatus 로 공개 · 확인 대기를 가른다
+export interface SpotListItem { id: string; title: string; region: string | null; startDate: string; endDate: string; texts: Record<Lang, boolean>; textStatus: Record<Lang, SpotStatus | null>; images: Record<SpotStatus, number> }
+export interface SpotList { items: SpotListItem[]; missing: Record<Lang, number>; drafts: SpotDrafts }
 // 서버 파일 content/seasons.json 의 명소 하나(화면이 쓰는 칸)
 export interface SeasonSpot { id: string; title: string; titleEn: string | null; titleJa: string | null; startDate: string; endDate: string; region: string | null; place: string | null; sourceName: string; sourceUrl: string }
-export interface SpotDetail { spot: SeasonSpot; texts: Record<Lang, SpotText | null> }
+export interface SpotDetail { spot: SeasonSpot; texts: Record<Lang, SpotText | null>; images: SpotImage[] }
 
 // ── 보기만 ────────────────────────────────────────────
 export interface CollectRun {
@@ -125,6 +135,6 @@ export interface CollectRun {
 }
 export interface CollectRuns { days: number; runs: CollectRun[]; apiCalls: { day: string; sources: { source: string; calls: number; dailyLimit: number | null }[] }[] }
 export interface MemberStats { days: { day: string; signups: number; deletions: number; tripAdds: number }[]; members: number; countingSince: string | null }
-export type ChangeTargetKind = 'event' | 'banner' | 'season_spot_text'
+export type ChangeTargetKind = 'event' | 'banner' | 'season_spot_text' | 'season_spot_image'
 export interface ChangeItem { id: number; at: string; operator: Operator; targetKind: ChangeTargetKind; targetId: string; targetName: string; field: string; before: unknown; after: unknown; reason: string | null }
 export interface ChangePage { items: ChangeItem[]; total: number; page: number; pageSize: number }

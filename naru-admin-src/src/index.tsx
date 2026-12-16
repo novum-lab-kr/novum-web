@@ -1,6 +1,6 @@
 // 나루 어드민 메인(대시보드) — M-02 "오늘 할 일" · GET /admin/dashboard 하나로 그린다.
 // 카드 순서 = 할 일 순서(운영자 1명 · 하루 30분 — admin-plan 4절): 확인 대기(사유별) → 어제 수집 → 계절 명소 영·일 "아직" → 홈 배너.
-// 확인 대기 0 · 소개 글 빈 곳 0 이면 "오늘 할 일 없음"(계약 3절).
+// 확인 대기 0 · 소개 글 빈 곳 0 · 계절 명소 확인 대기(AI 초안 글 · 사진) 0 이면 "오늘 할 일 없음"(계약 3절).
 import { Icon, Shell, Loaded, useApi, go, mount } from './parts.tsx'
 import { api } from './api.mts'
 import { REASON_LABEL, RUN_STATUS_LABEL, changeLine, kstTime } from './data.mts'
@@ -29,11 +29,13 @@ function CollectCard({ last }: { last: Dashboard['lastCollect'] }) {
 }
 
 function SpotCard({ spots }: { spots: Dashboard['seasonSpots'] }) {
-  // 모두 채우면 카드 숨김
-  if (!LANGS.some(lang => spots.missing[lang])) return null
+  const drafts = spots.drafts.texts + spots.drafts.images
+  // 모두 채우고 확인 대기도 없으면 카드 숨김
+  if (!drafts && !LANGS.some(lang => spots.missing[lang])) return null
   return <section class="box card">
     <h2>계절 명소 소개 글</h2>
     <p class="chips">
+      {drafts ? <a class="chip" href={go('./spots.html', { draft: '1' })}>확인 대기 글 {spots.drafts.texts} · 사진 {spots.drafts.images}</a> : null}
       {spots.missing.ko ? <a class="chip" href={go('./spots.html', { missing: 'ko' })}>한국어 아직 {spots.missing.ko}곳</a> : null}
       {spots.missing.en ? <a class="chip" href={go('./spots.html', { missing: 'en' })}>영어 아직 {spots.missing.en}곳</a> : null}
       {spots.missing.ja ? <a class="chip" href={go('./spots.html', { missing: 'ja' })}>일본어 아직 {spots.missing.ja}곳</a> : null}
@@ -53,7 +55,8 @@ function MainPage() {
   return <Shell active="index" title="메인">
     <h1>오늘 할 일</h1>
     <Loaded load={load} retry={() => reload()} skeleton={4}>{data => {
-      const nothing = !data.review.total && !LANGS.some(lang => data.seasonSpots.missing[lang])
+      const { missing, drafts } = data.seasonSpots
+      const nothing = !data.review.total && !LANGS.some(lang => missing[lang]) && !drafts.texts && !drafts.images
       return <div class="cards">
         {nothing ? <p class="all-done">오늘 할 일 없음</p> : null}
         <PendingCard review={data.review} />
