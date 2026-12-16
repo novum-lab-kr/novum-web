@@ -1,0 +1,133 @@
+// 계절 명소 소개 글 편집 — M-14 · 앱 미리보기 M-15. 주소 ?id=<명소>. GET /admin/season-spots/:id(계약 6절).
+// 언어 탭(한 · EN · 日 — 자동 번역 없음) · 본문 · 참고한 곳(이름 + 링크 · 1~10 · legal 12/16) · 글 출처(직접 씀 · 공공누리 1 · 3유형).
+// 저장 = 그 언어만 PUT · 지우기 = DELETE. 한국어가 3유형이면 영 · 일을 쓸 수 없다(서버 409 ADMIN_TEXT_KOGL3).
+// 고친 뒤 나가려 하면 화면 안에서 "저장하지 않고 나갈까요?" 확인.
+import { useState } from 'preact/hooks'
+import { Empty, Icon, Loaded, PhonePreview, Sheet, Shell, go, mount, useApi, useSave } from './parts.tsx'
+import { api } from './api.mts'
+import { BODY_MAX, LANG_LABEL, LANG_NAME, REFS_MAX, TEXT_LICENSE_LABEL, appText, langLocked, period, shown, textErrors, webUrl } from './data.mts'
+import type { TextForm } from './data.mts'
+import { LANGS, TEXT_LICENSES } from './contract.mts'
+import type { Lang, SeasonSpot, SpotDetail, SpotText } from './contract.mts'
+
+const spotId = new URLSearchParams(location.search).get('id') ?? ''
+type Forms = Record<Lang, TextForm>
+type Saved = Record<Lang, SpotText | null>
+
+const blank = (): TextForm => ({ body: '', refs: [{ name: '', url: '' }], license: 'own' })
+const toForm = (text: SpotText | null): TextForm => text ? { body: text.body, refs: text.refs.length ? text.refs : [{ name: '', url: '' }], license: text.license } : blank()
+const formsOf = (texts: Saved): Forms => ({ ko: toForm(texts.ko), en: toForm(texts.en), ja: toForm(texts.ja) })
+// 보낼 모양 — 빈 참고 줄은 빼고 앞뒤 공백을 지운다
+const toText = (form: TextForm): SpotText => ({ body: form.body.trim(), refs: form.refs.filter(ref => ref.name.trim() || ref.url.trim()).map(ref => ({ name: ref.name.trim(), url: ref.url.trim() })), license: form.license })
+const TITLE_KEY = { en: 'titleEn', ja: 'titleJa' } as const
+const titleIn = (spot: SeasonSpot, lang: Lang): string => (lang === 'ko' ? null : spot[TITLE_KEY[lang]]) ?? spot.title
+
+function SpotPreview({ spot, forms, onClose }: { spot: SeasonSpot; forms: Forms; onClose: () => void }) {
+  const [lang, setLang] = useState<Lang>('ko')
+  const text = appText({ ko: forms.ko.body, en: forms.en.body, ja: forms.ja.body }, lang)
+  const refs = toText(text.fallback ? forms.ko : forms[lang]).refs
+  return <PhonePreview title="앱 미리보기 — 계절 명소" lang={lang} onLang={setLang} onClose={onClose} note={text.fallback ? '그 언어 글이 없어 한국어 글이 보여요' : undefined}>
+    <div class="app-photo">사진</div>
+    <div class="app-body">
+      <span class="app-kind">계절 명소 · {period(spot.startDate, spot.endDate)}</span>
+      <h3>{titleIn(spot, lang)}</h3>
+      <h4>소개</h4><p class="pre">{text.text ?? <span class="muted">소개 글이 없어요</span>}</p>
+      {refs.length ? <><h4>참고한 곳</h4>{refs.map(ref => <p class="small">{ref.name}</p>)}</> : null}
+    </div>
+  </PhonePreview>
+}
+
+function Editor({ detail, onSaved }: { detail: SpotDetail; onSaved: () => void }) {
+  const { spot } = detail
+  const { run, busy, bar, toast } = useSave()
+  const [saved, setSaved] = useState<Saved>(detail.texts)
+  const [forms, setForms] = useState<Forms>(() => formsOf(detail.texts))
+  const [lang, setLang] = useState<Lang>('ko')
+  const [tried, setTried] = useState(false)
+  const [sheet, setSheet] = useState<'preview' | 'leave' | 'delete' | null>(null)
+  const form = forms[lang]
+  const base = formsOf(saved)
+  const dirtyIn = (item: Lang) => JSON.stringify(toText(forms[item])) !== JSON.stringify(toText(base[item]))
+  const dirty = LANGS.some(dirtyIn)
+  const locked = langLocked(saved.ko?.license ?? null, lang)
+  const errors = textErrors(form, lang, Boolean(saved.en || saved.ja))
+  const set = (change: Partial<TextForm>) => setForms({ ...forms, [lang]: { ...form, ...change } })
+  const setRef = (index: number, change: Partial<TextForm['refs'][number]>) => set({ refs: form.refs.map((ref, at) => at === index ? { ...ref, ...change } : ref) })
+  const submit = async () => {
+    setTried(true)
+    if (errors.length || busy) return
+    const text = toText(form)
+    const at = lang
+    await run(() => api.putText(spot.id, at, text), `${LANG_NAME[at]} 글을 저장했어요`, () => {
+      setSaved(current => ({ ...current, [at]: text }))
+      setForms(current => ({ ...current, [at]: toForm(text) }))
+      setTried(false)
+      onSaved()
+    })
+  }
+  const remove = async () => {
+    setSheet(null)
+    const at = lang
+    await run(() => api.deleteText(spot.id, at), `${LANG_NAME[at]} 글을 지웠어요`, () => {
+      setSaved(current => ({ ...current, [at]: null }))
+      setForms(current => ({ ...current, [at]: blank() }))
+    })
+  }
+  const source = webUrl(spot.sourceUrl)
+  return <>
+    {bar}
+    <div class="crumb"><a href={go('./spots.html')} onClick={event => { if (dirty) { event.preventDefault(); setSheet('leave') } }}>← 계절 명소</a></div>
+    <h1>{spot.title} <span class="muted">{period(spot.startDate, spot.endDate)}</span></h1>
+    <p class="muted small">{[spot.region, spot.place].filter(Boolean).join(' · ') || '—'} · 날짜 출처 {source ? <a href={source} target="_blank" rel="noopener noreferrer">{shown(spot.sourceName)}</a> : shown(spot.sourceName)}</p>
+    <div class="tabs" role="tablist" aria-label="언어">{LANGS.map(item => <button role="tab" type="button" aria-selected={lang === item} onClick={() => { setLang(item); setTried(false) }}>
+      {LANG_LABEL[item]} {saved[item] ? '✓' : '아직'}{dirtyIn(item) ? ' ·' : ''}</button>)}</div>
+    <section class="box">
+      {locked ? <p class="warn" role="status">한국어 글이 공공누리 3유형이라 번역해 올릴 수 없어요</p> : null}
+      <label class="field"><span>{LANG_NAME[lang]} 소개 글 <span class="muted small">{[...form.body].length.toLocaleString('ko-KR')}/{BODY_MAX.toLocaleString('ko-KR')}</span></span>
+        <textarea rows={8} disabled={locked} value={form.body} placeholder="공식 자료를 참고해 자기 말로 써 주세요" onInput={event => set({ body: event.currentTarget.value })} />
+      </label>
+      {lang !== 'ko' && !saved[lang] ? <p class="muted small">비워 두면 앱에 한국어 글이 보여요.</p> : null}
+    </section>
+    <section class="box">
+      <h2>참고한 곳 (필수 · {REFS_MAX}개까지)</h2>
+      {form.refs.map((ref, index) => <div class="row ref-row">
+        <input type="text" value={ref.name} maxLength={100} placeholder="이름(예: 창원시청)" aria-label={`참고한 곳 ${index + 1} 이름`} disabled={locked} onInput={event => setRef(index, { name: event.currentTarget.value })} />
+        <input class="grow" type="url" value={ref.url} maxLength={500} placeholder="https://" aria-label={`참고한 곳 ${index + 1} 링크`} disabled={locked} onInput={event => setRef(index, { url: event.currentTarget.value })} />
+        <button class="icon-btn" type="button" aria-label={`참고한 곳 ${index + 1} 빼기`} disabled={locked || form.refs.length === 1} onClick={() => set({ refs: form.refs.filter((_, at) => at !== index) })}><Icon name="close" /></button>
+      </div>)}
+      <button class="btn quiet small" type="button" disabled={locked || form.refs.length >= REFS_MAX} onClick={() => set({ refs: [...form.refs, { name: '', url: '' }] })}>+ 참고한 곳</button>
+      <h2>글 출처</h2>
+      <select value={form.license} aria-label="글 출처" disabled={locked} onChange={event => set({ license: TEXT_LICENSES.find(item => item === event.currentTarget.value) ?? 'own' })}>
+        {TEXT_LICENSES.map(item => <option value={item}>{TEXT_LICENSE_LABEL[item]}</option>)}
+      </select>
+      <p class="muted small">공공누리 4유형 · 블로그 · 위키 글은 옮기지 않아요. 3유형은 한국어로만 올릴 수 있어요.</p>
+    </section>
+    {tried && errors.length ? <ul class="errors" role="alert">{errors.map(error => <li>{error}</li>)}</ul> : null}
+    <div class="sticky-cta">
+      <button class="btn quiet" type="button" onClick={() => setSheet('preview')}>앱 미리보기</button>
+      <span class="sp"></span>
+      {saved[lang] ? <button class="btn quiet danger-text" type="button" disabled={busy} onClick={() => setSheet('delete')}>{LANG_LABEL[lang]} 글 지우기</button> : null}
+      <button class="btn primary" type="button" disabled={busy || locked} onClick={submit}>{LANG_LABEL[lang]} 저장</button>
+    </div>
+    {sheet === 'preview' ? <SpotPreview spot={spot} forms={forms} onClose={() => setSheet(null)} /> : null}
+    {sheet === 'leave' ? <Sheet title="저장하지 않고 나갈까요?" onClose={() => setSheet(null)}>
+      <p>고친 글이 저장되지 않아요.</p>
+      <div class="sheet-foot"><button class="btn quiet" type="button" onClick={() => setSheet(null)}>계속 쓰기</button><a class="btn danger" href={go('./spots.html')}>나가기</a></div>
+    </Sheet> : null}
+    {sheet === 'delete' ? <Sheet title={`${LANG_NAME[lang]} 글을 지울까요?`} onClose={() => setSheet(null)}>
+      <p>{lang === 'ko' ? '한국어 글이 없으면 앱에 소개가 나가지 않아요.' : '앱에는 한국어 글이 보여요.'}</p>
+      <div class="sheet-foot"><button class="btn quiet" type="button" onClick={() => setSheet(null)}>그대로 두기</button><button class="btn danger" type="button" onClick={remove}>지우기</button></div>
+    </Sheet> : null}
+    {toast}
+  </>
+}
+
+function SpotPage() {
+  const { load, reload } = useApi(() => api.spot(spotId), [])
+  const missing = <Empty text="계절 명소를 찾지 못했어요" action={<a class="btn quiet" href={go('./spots.html')}>계절 명소로</a>} />
+  return <Shell active="spots" title="소개 글 편집">
+    {spotId ? <Loaded load={load} retry={() => reload()} notFound={missing}>{detail => <Editor detail={detail} onSaved={() => undefined} />}</Loaded> : missing}
+  </Shell>
+}
+
+mount(<SpotPage />)
