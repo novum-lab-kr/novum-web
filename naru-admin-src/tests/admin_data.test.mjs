@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   period, periodStatus, PERIOD_LABEL, shown, pages, kstTime, kstToday, num, quickPublish, nextCardIndex, changed, compareRows, imageLicense, webUrl, hideError, NOTE_MAX,
-  move, notShown, periodErrors, langLocked, textErrors, appText, BODY_MAX, changeLine, counted, fieldLabel, changeValue, changeReason, minutesLeft, sourceLabel, hasDraft, koShown, textAction,
+  move, notShown, periodErrors, langLocked, textErrors, appText, BODY_MAX, changeLine, counted, fieldLabel, changeValue, changeReason, minutesLeft, sourceLabel, hasDraft, koShown, textAction, draftLangs, seenAt, changedLangs, publishedTexts, putText, hiddenTexts,
 } from '../src/data.mts';
 
 // 나루 어드민 화면 규칙(data.mts) — 근거는 화면설계서 m-admin-storyboard.html 의 화면 ID · 계약 naru-server 08c25d8 docs/admin-api.md
@@ -122,4 +122,42 @@ test('전체 행사(M-09): 기간 표시 — 한국 날짜 오늘의 경계', ()
   assert.equal(periodStatus('2026-12-17', '2026-12-31', kstToday(new Date('2026-12-16T14:59:59.000Z'))), 'scheduled');
   assert.equal(periodStatus('2026-12-17', '2026-12-31', kstToday(new Date('2026-12-16T15:00:00.000Z'))), 'live');
   assert.deepEqual(PERIOD_LABEL, { live: '진행 중', scheduled: '예정', ended: '종료' });
+});
+
+test('계절 명소 묶음 공개: 본 updatedAt 그대로 · 없는 언어는 null · 바뀐 언어 가르기', () => {
+  const text = (status, updatedAt) => ({ body: 'b', refs: [], license: 'own', status, author: 'ai', updatedAt });
+  const texts = { ko: text('public', 't1'), en: text('draft', 't2'), ja: null };
+  assert.deepEqual(draftLangs(texts), ['en']);
+  assert.deepEqual(draftLangs({ ko: null, en: null, ja: null }), []);
+  assert.deepEqual(seenAt(texts), { ko: 't1', en: 't2', ja: null });
+  assert.deepEqual(changedLangs(texts, texts), []);
+  assert.deepEqual(changedLangs(texts, { ...texts, en: text('draft', 't3'), ja: text('draft', 't4') }), ['en', 'ja']);
+  assert.deepEqual(changedLangs(texts, { ...texts, ko: null }), ['ko']);
+  // 누를 때 본 글만 공개로 — 그 사이 다시 읽은 초안은 그대로 확인 대기
+  assert.equal(publishedTexts(texts, seenAt(texts)).en.status, 'public');
+  assert.equal(publishedTexts({ ...texts, en: text('draft', 't3') }, seenAt(texts)).en.status, 'draft');
+  assert.equal(publishedTexts(texts, seenAt(texts)).ja, null);
+});
+
+test('계절 명소 저장 뒤 updatedAt: 다시 읽은 글이 보낸 것과 같을 때만 서버 값', () => {
+  const sent = { body: 'b', refs: [{ name: 'n', url: 'https://a.test/' }], license: 'own' };
+  const fresh = { ...sent, status: 'public', author: 'operator', updatedAt: 'server' };
+  assert.equal(putText(sent, fresh, 'now').updatedAt, 'server');
+  assert.equal(putText(sent, null, 'now').updatedAt, 'now');
+  assert.equal(putText(sent, { ...fresh, body: '다른 글' }, 'now').updatedAt, 'now');
+  assert.equal(putText(sent, { ...fresh, status: 'draft' }, 'now').updatedAt, 'now');
+  assert.equal(putText(sent, { ...fresh, license: 'kogl1' }, 'now').updatedAt, 'now');
+  assert.equal(putText(sent, { ...fresh, refs: [] }, 'now').updatedAt, 'now');
+  assert.equal(putText(sent, { ...fresh, refs: [{ name: 'n', url: 'https://b.test/' }] }, 'now').updatedAt, 'now');
+});
+
+test('계절 명소 409 뒤: 고치던 언어의 바뀐 서버 글은 따로 보인다', () => {
+  const text = (updatedAt) => ({ body: updatedAt, refs: [], license: 'own', status: 'draft', author: 'ai', updatedAt });
+  const before = { ko: text('k1'), en: text('e1'), ja: text('j1') };
+  const after = { ko: text('k2'), en: text('e2'), ja: text('j1') };
+  assert.deepEqual(hiddenTexts({}, before, after, lang => lang === 'en'), { en: text('e2') });
+  assert.deepEqual(hiddenTexts({}, before, { ...before, en: null }, () => true), { en: null });
+  assert.deepEqual(hiddenTexts({}, before, after, () => false), {});
+  assert.deepEqual(hiddenTexts({ ja: text('j1') }, before, after, lang => lang === 'en'), { ja: text('j1'), en: text('e2') });
+  assert.deepEqual(hiddenTexts({ en: text('e1') }, before, after, () => false), {});
 });

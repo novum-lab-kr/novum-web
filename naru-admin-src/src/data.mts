@@ -1,7 +1,7 @@
 // 나루 어드민 — 화면 규칙과 글자(그리기는 *.tsx). Node 시험이 읽도록 .mts 에 둔다.
 // 값의 모양은 관리 API 계약(contract.mts · naru-server 4a0e657 docs/admin-api.md)을 그대로 쓴다.
 // 규칙의 근거는 화면설계서 docs/knowledge/items/naru/sketches/m-admin-storyboard.html(화면 ID M-xx) · admin-plan.md 4절.
-import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotListItem, SpotRef, SpotStatus, TextLicense } from './contract.mts'
+import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotListItem, SpotRef, SpotStatus, SpotText, SpotTextInput, TextLicense } from './contract.mts'
 import { HIDE_REASONS, LANGS } from './contract.mts'
 
 // ── 글자 ──────────────────────────────────────────────
@@ -170,6 +170,37 @@ export const hasDraft = (spot: SpotListItem): boolean => LANGS.some(lang => spot
 export const koShown = (spot: SpotListItem): boolean => spot.textStatus.ko === 'public'
 // 소개 글 아래 버튼(M-14) — 확인 대기 초안을 고치지 않았으면 그대로 공개(POST publish) · 고쳤거나 공개 글 · 새 글이면 저장(PUT = 공개)
 export const textAction = (status: SpotStatus | null, dirty: boolean): 'publish' | 'save' => status === 'draft' && !dirty ? 'publish' : 'save'
+
+// 묶음 공개(명소마다 한 번) — 보낼 값은 화면에서 본 updatedAt 그대로 · 글이 없는 언어는 null
+type SeenTexts = Record<Lang, SpotText | null>
+export const draftLangs = (texts: SeenTexts): Lang[] => LANGS.filter(lang => texts[lang]?.status === 'draft')
+export const seenAt = (texts: SeenTexts): Record<Lang, string | null> => ({ ko: texts.ko?.updatedAt ?? null, en: texts.en?.updatedAt ?? null, ja: texts.ja?.updatedAt ?? null })
+export const changedLangs = (before: SeenTexts, after: SeenTexts): Lang[] => LANGS.filter(lang => (before[lang]?.updatedAt ?? null) !== (after[lang]?.updatedAt ?? null))
+// 다시 읽었는데 입력에 가려 안 보이는 글 — 고치던 언어 중 서버 글이 바뀐 것(null = 서버에서 지워짐). 먼저 가려 둔 것은 더 바뀌기 전까지 둔다
+export type HiddenTexts = Partial<Record<Lang, SpotText | null>>
+export function hiddenTexts(prev: HiddenTexts, before: SeenTexts, after: SeenTexts, dirty: (lang: Lang) => boolean): HiddenTexts {
+  const next = { ...prev }
+  for (const lang of changedLangs(before, after)) {
+    if (dirty(lang)) next[lang] = after[lang]
+    else delete next[lang]
+  }
+  return next
+}
+// 공개된 뒤 화면 값 — 누를 때 본 글만 공개로(그 사이 다시 읽은 글은 그대로 둔다)
+export function publishedTexts(texts: SeenTexts, seen: Record<Lang, string | null>): SeenTexts {
+  const next = { ...texts }
+  for (const lang of LANGS) {
+    const text = texts[lang]
+    if (text && text.updatedAt === seen[lang]) next[lang] = { ...text, status: 'public' }
+  }
+  return next
+}
+// 저장(PUT) 뒤 화면 값 — 다시 읽은 글이 보낸 것과 같을 때만 서버 updatedAt 을 받는다(다르면 안 본 글이라 다음 묶음 공개가 409 로 막힌다)
+export function putText(sent: SpotTextInput, fresh: SpotText | null, now: string): SpotText {
+  const same = fresh?.status === 'public' && fresh.body === sent.body && fresh.license === sent.license
+    && fresh.refs.length === sent.refs.length && fresh.refs.every((ref, index) => ref.name === sent.refs[index]?.name && ref.url === sent.refs[index]?.url)
+  return { ...sent, status: 'public', author: 'operator', updatedAt: same ? fresh.updatedAt : now }
+}
 
 // 앱이 실제로 보일 글(M-15) — 그 언어 글이 없으면 한국어
 export function appText(bodies: Partial<Record<Lang, string>>, lang: Lang): { text: string | null; fallback: boolean } {

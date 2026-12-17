@@ -109,8 +109,8 @@ export const api = {
   spot: (spotId: string) => call<SpotDetail>('GET', `/season-spots/${id(spotId)}`),
   // 저장하면 공개(초안을 고쳐 올리기)
   putText: (spotId: string, lang: Lang, text: SpotTextInput) => call<void>('PUT', `/season-spots/${id(spotId)}/texts/${lang}`, text),
-  // 초안을 고치지 않고 그대로 공개
-  publishText: (spotId: string, lang: Lang) => call<void>('POST', `/season-spots/${id(spotId)}/texts/${lang}/publish`),
+  // 확인 대기 초안(한 · 영 · 일)을 고치지 않고 한 번에 공개 — 화면에서 본 updatedAt 과 하나라도 다르면 409 ADMIN_TEXT_CHANGED(계약 335c93c 6절)
+  publishTexts: (spotId: string, updatedAt: Record<Lang, string | null>) => call<void>('POST', `/season-spots/${id(spotId)}/texts/publish`, { updatedAt }),
   deleteText: (spotId: string, lang: Lang) => call<void>('DELETE', `/season-spots/${id(spotId)}/texts/${lang}`),
   publishImage: (spotId: string, imageId: number) => call<void>('POST', `/season-spots/${id(spotId)}/images/${id(imageId)}/publish`),
   // 초안 버리기 · 공개 사진 내리기
@@ -138,6 +138,7 @@ export function errorText(error: unknown): string {
     case 'ADMIN_BANNER_ORDER': return '그 사이 배너가 바뀌었어요 · 다시 불러왔으니 순서를 다시 바꿔 주세요'
     case 'ADMIN_BANNER_ENDED': return '내린 배너는 기간을 바꿀 수 없어요 · 새 배너로 넣어 주세요'
     // 3유형은 한국어로만 · 확인 대기 글도 「있음」으로 본다(계약 6절 · 서버 409 세 경우를 한 문구로)
+    case 'ADMIN_TEXT_CHANGED': return '그 사이 글이 바뀌었어요 · 바뀐 글을 읽어 보고 다시 공개해 주세요'
     case 'ADMIN_TEXT_KOGL3': return '공공누리 3유형 글은 한국어로만 둘 수 있어요 · 한국어가 3유형이면 영어 · 일본어 글(확인 대기 포함)을 저장 · 공개할 수 없고, 영어 · 일본어 글이 있으면 먼저 지워야 한국어를 3유형으로 둘 수 있어요'
     default: return error.status >= 500 ? '서버에 문제가 생겼어요 · 잠시 뒤 다시 시도해 주세요' : error.message
   }

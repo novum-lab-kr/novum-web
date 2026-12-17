@@ -2,7 +2,7 @@ import { Fragment as M } from "./npm/preact/dist/preact.mjs";
 import { useRef as T, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
 import { Empty, Icon, Loaded, PhonePreview, Sheet, Shell, go, mount, useApi, useSave } from "./parts.mjs";
 import { ApiError, api } from "./api.mjs";
-import { BODY_MAX, LANG_LABEL, LANG_NAME, SPOT_STATUS_LABEL, TEXT_LICENSE_LABEL, appText, imageLicense, langLocked, period, shown, textAction, textErrors, webUrl } from "./data.mjs";
+import { BODY_MAX, LANG_LABEL, LANG_NAME, SPOT_STATUS_LABEL, TEXT_LICENSE_LABEL, appText, changedLangs, draftLangs, hiddenTexts, imageLicense, langLocked, period, publishedTexts, putText, seenAt, shown, textAction, textErrors, webUrl } from "./data.mjs";
 import { LANGS, TEXT_LICENSES } from "./contract.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/spot.tsx
@@ -44,8 +44,7 @@ var tabState = (text) => {
 	if (!text) return "아직";
 	return text.status === "draft" ? SPOT_STATUS_LABEL.draft : "✓";
 };
-var saveLabelOf = (lang, action, status) => {
-	if (action === "publish") return `${LANG_LABEL[lang]} 공개`;
+var saveLabelOf = (lang, status) => {
 	if (status === "draft") return `${LANG_LABEL[lang]} 고쳐서 공개`;
 	return `${LANG_LABEL[lang]} 저장`;
 };
@@ -166,6 +165,15 @@ function Editor({ detail, onSaved }) {
 	const dirty = LANGS.some(dirtyIn);
 	const dirtyNow = T(dirtyIn);
 	dirtyNow.current = dirtyIn;
+	const savedNow = T(saved);
+	savedNow.current = saved;
+	const [rereading, setRereading] = d(false);
+	const [hidden, setHidden] = d({});
+	const unhide = (item) => setHidden((state) => {
+		const next = { ...state };
+		delete next[item];
+		return next;
+	});
 	const locked = langLocked(saved.ko?.license ?? null, lang);
 	const current = saved[lang];
 	const action = textAction(current?.status ?? null, dirtyIn(lang));
@@ -181,43 +189,63 @@ function Editor({ detail, onSaved }) {
 		...ref,
 		...change
 	} : ref) });
+	const reread = async () => {
+		setRereading(true);
+		try {
+			const fresh = await api.spot(spot.id);
+			const before = savedNow.current;
+			const old = formsOf(before);
+			const server = formsOf(fresh.texts);
+			const keep = (item, form) => JSON.stringify(toText(form)) === JSON.stringify(toText(old[item])) ? server[item] : form;
+			setForms((state) => ({
+				ko: keep("ko", state.ko),
+				en: keep("en", state.en),
+				ja: keep("ja", state.ja)
+			}));
+			const dirtyThen = dirtyNow.current;
+			setHidden((state) => hiddenTexts(state, before, fresh.texts, dirtyThen));
+			setSaved(fresh.texts);
+			const first = changedLangs(before, fresh.texts)[0];
+			if (first) setLang(first);
+		} catch {} finally {
+			setRereading(false);
+		}
+	};
+	const publishAll = async () => {
+		if (busy || rereading) return;
+		const drafts = draftLangs(saved);
+		const seen = seenAt(saved);
+		const publish = () => {
+			const edited = drafts.find((item) => dirtyNow.current(item));
+			return edited ? Promise.reject(new ApiError(409, "TEXT_EDITED", `${LANG_NAME[edited]} 초안을 고쳤어요 · [${LANG_LABEL[edited]} 고쳐서 공개]를 먼저 눌러 주세요`)) : api.publishTexts(spot.id, seen);
+		};
+		await run(publish, "글을 모두 공개했어요", () => {
+			setSaved((state) => publishedTexts(state, seen));
+		}, (error) => {
+			if (error instanceof ApiError && error.code === "ADMIN_TEXT_CHANGED") reread();
+		});
+	};
 	const submit = async () => {
 		const at = lang;
-		if (action === "publish") {
-			if (busy) return;
-			const publish = () => dirtyNow.current(at) ? Promise.reject(new ApiError(409, "TEXT_EDITED", "초안을 고쳤어요 · [고쳐서 공개]를 눌러 주세요")) : api.publishText(spot.id, at);
-			await run(publish, `${LANG_NAME[at]} 글을 공개했어요`, () => {
-				setSaved((state) => {
-					const text = state[at];
-					return text ? {
-						...state,
-						[at]: {
-							...text,
-							status: "public"
-						}
-					} : state;
-				});
-			});
-			return;
-		}
 		setTried(true);
-		if (errors.length || busy) return;
+		if (errors.length || busy || rereading) return;
 		const text = toText(form);
 		const draft = current?.status === "draft";
-		await run(() => api.putText(spot.id, at, text), draft ? `${LANG_NAME[at]} 글을 고쳐 공개했어요` : `${LANG_NAME[at]} 글을 저장했어요`, () => {
+		let fresh = null;
+		const put = async () => {
+			await api.putText(spot.id, at, text);
+			fresh = await api.spot(spot.id).then((latest) => latest.texts[at], () => null);
+		};
+		await run(put, draft ? `${LANG_NAME[at]} 글을 고쳐 공개했어요` : `${LANG_NAME[at]} 글을 저장했어요`, () => {
 			setSaved((state) => ({
 				...state,
-				[at]: {
-					...text,
-					status: "public",
-					author: "operator",
-					updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-				}
+				[at]: putText(text, fresh, (/* @__PURE__ */ new Date()).toISOString())
 			}));
 			setForms((current) => ({
 				...current,
 				[at]: toForm(text)
 			}));
+			unhide(at);
 			setTried(false);
 			onSaved();
 		});
@@ -234,6 +262,7 @@ function Editor({ detail, onSaved }) {
 				...current,
 				[at]: blank()
 			}));
+			unhide(at);
 		});
 	};
 	const publishImage = (image) => run(() => api.publishImage(spot.id, image.id), `사진을 공개했어요 · ${image.placeName}`, () => {
@@ -251,7 +280,8 @@ function Editor({ detail, onSaved }) {
 		});
 	};
 	const source = webUrl(spot.sourceUrl);
-	const saveLabel = saveLabelOf(lang, action, current?.status ?? null);
+	const serverText = hidden[lang];
+	const saveLabel = saveLabelOf(lang, current?.status ?? null);
 	return /* @__PURE__ */ a(M, { children: [
 		bar,
 		/* @__PURE__ */ a("div", {
@@ -315,6 +345,34 @@ function Editor({ detail, onSaved }) {
 					class: "warn",
 					role: "status",
 					children: [current.author === "ai" ? "AI 가 쓴 초안이에요" : "확인 대기 글이에요", " · 앱에 아직 안 나가요. 읽어 보고 그대로 공개하거나 고쳐서 공개해 주세요."]
+				}) : null,
+				serverText === null ? /* @__PURE__ */ a("p", {
+					class: "warn",
+					role: "status",
+					children: "고치는 동안 이 글이 지워졌어요 · 저장하면 다시 생겨요"
+				}) : null,
+				serverText ? /* @__PURE__ */ a("div", {
+					class: "warn",
+					role: "status",
+					children: [
+						/* @__PURE__ */ a("b", { children: "고치는 동안 이 글이 바뀌었어요 · 저장하면 아래 글을 덮어요" }),
+						/* @__PURE__ */ a("p", {
+							class: "pre",
+							children: serverText.body
+						}),
+						serverText.refs.map((ref) => /* @__PURE__ */ a("p", {
+							class: "small",
+							children: [
+								ref.name,
+								" · ",
+								ref.url
+							]
+						})),
+						/* @__PURE__ */ a("p", {
+							class: "small",
+							children: ["글 출처 · ", TEXT_LICENSE_LABEL[serverText.license]]
+						})
+					]
 				}) : null,
 				locked ? /* @__PURE__ */ a("p", {
 					class: "warn",
@@ -445,13 +503,20 @@ function Editor({ detail, onSaved }) {
 					onClick: () => setSheet("delete"),
 					children: [LANG_LABEL[lang], " 글 지우기"]
 				}) : null,
-				/* @__PURE__ */ a("button", {
+				draftLangs(saved).length ? /* @__PURE__ */ a("button", {
+					class: action === "publish" ? "btn primary" : "btn quiet",
+					type: "button",
+					disabled: busy || rereading,
+					onClick: publishAll,
+					children: "글 모두 공개"
+				}) : null,
+				action === "save" ? /* @__PURE__ */ a("button", {
 					class: "btn primary",
 					type: "button",
-					disabled: busy || locked,
+					disabled: busy || rereading || locked,
 					onClick: submit,
 					children: saveLabel
-				})
+				}) : null
 			]
 		}),
 		sheet === "preview" ? /* @__PURE__ */ a(SpotPreview, {

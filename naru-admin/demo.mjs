@@ -983,24 +983,27 @@ function change(store, method, path, body) {
 		store.texts[spot.id] = texts;
 		return;
 	}
-	const publishMatch = /^\/season-spots\/([^/]+)\/texts\/(ko|en|ja)\/publish$/.exec(path);
+	const publishMatch = /^\/season-spots\/([^/]+)\/texts\/publish$/.exec(path);
 	if (publishMatch) {
 		const spot = SPOTS.find((item) => item.id === decodeURIComponent(publishMatch[1] ?? "")) ?? fail(404, "ADMIN_NOT_FOUND", "명소 없음");
-		const lang = publishMatch[2];
+		const seen = body.updatedAt;
 		const texts = store.texts[spot.id] ?? {};
-		const text = texts[lang] ?? fail(404, "ADMIN_NOT_FOUND", "없는 글");
-		if (text.status === "public") return void 0;
-		if (lang !== "ko" && texts.ko?.license === "kogl3") fail(409, "ADMIN_TEXT_KOGL3", "한국어 글이 공공누리 3유형");
-		text.status = "public";
-		record(store, {
-			targetKind: "season_spot_text",
-			targetId: spot.id,
-			targetName: spot.title,
-			field: `text_status:${lang}`,
-			before: "draft",
-			after: "public",
-			reason: null
-		});
+		if (LANGS.some((lang) => (texts[lang]?.updatedAt ?? null) !== seen[lang])) fail(409, "ADMIN_TEXT_CHANGED", "그 사이 글이 바뀜");
+		if ((texts.ko ?? fail(404, "ADMIN_NOT_FOUND", "한국어 글 없음")).license === "kogl3" && (texts.en?.status === "draft" || texts.ja?.status === "draft")) fail(409, "ADMIN_TEXT_KOGL3", "한국어 글이 공공누리 3유형");
+		for (const lang of LANGS) {
+			const text = texts[lang];
+			if (text?.status !== "draft") continue;
+			text.status = "public";
+			record(store, {
+				targetKind: "season_spot_text",
+				targetId: spot.id,
+				targetName: spot.title,
+				field: `text_status:${lang}`,
+				before: "draft",
+				after: "public",
+				reason: null
+			});
+		}
 		return;
 	}
 	const imageMatch = /^\/season-spots\/([^/]+)\/images\/(\d+)(\/publish)?$/.exec(path);

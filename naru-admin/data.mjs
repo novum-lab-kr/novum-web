@@ -180,6 +180,39 @@ function textErrors(form, lang, otherLangsWritten) {
 var hasDraft = (spot) => LANGS.some((lang) => spot.textStatus[lang] === "draft") || spot.images.draft > 0;
 var koShown = (spot) => spot.textStatus.ko === "public";
 var textAction = (status, dirty) => status === "draft" && !dirty ? "publish" : "save";
+var draftLangs = (texts) => LANGS.filter((lang) => texts[lang]?.status === "draft");
+var seenAt = (texts) => ({
+	ko: texts.ko?.updatedAt ?? null,
+	en: texts.en?.updatedAt ?? null,
+	ja: texts.ja?.updatedAt ?? null
+});
+var changedLangs = (before, after) => LANGS.filter((lang) => (before[lang]?.updatedAt ?? null) !== (after[lang]?.updatedAt ?? null));
+function hiddenTexts(prev, before, after, dirty) {
+	const next = { ...prev };
+	for (const lang of changedLangs(before, after)) if (dirty(lang)) next[lang] = after[lang];
+	else delete next[lang];
+	return next;
+}
+function publishedTexts(texts, seen) {
+	const next = { ...texts };
+	for (const lang of LANGS) {
+		const text = texts[lang];
+		if (text && text.updatedAt === seen[lang]) next[lang] = {
+			...text,
+			status: "public"
+		};
+	}
+	return next;
+}
+function putText(sent, fresh, now) {
+	const same = fresh?.status === "public" && fresh.body === sent.body && fresh.license === sent.license && fresh.refs.length === sent.refs.length && fresh.refs.every((ref, index) => ref.name === sent.refs[index]?.name && ref.url === sent.refs[index]?.url);
+	return {
+		...sent,
+		status: "public",
+		author: "operator",
+		updatedAt: same ? fresh.updatedAt : now
+	};
+}
 function appText(bodies, lang) {
 	const own = bodies[lang]?.trim();
 	if (own) return {
@@ -234,4 +267,4 @@ function changeReason(reason) {
 	return label ? [HIDE_REASON_LABEL[label], ...rest].join(" · ") : reason;
 }
 var minutesLeft = (seconds) => Math.max(1, Math.ceil(seconds / 60));
-export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, compareRows, counted, fieldLabel, hasDraft, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, quickPublish, shown, sourceLabel, textAction, textErrors, webUrl };
+export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, changedLangs, compareRows, counted, draftLangs, fieldLabel, hasDraft, hiddenTexts, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, publishedTexts, putText, quickPublish, seenAt, shown, sourceLabel, textAction, textErrors, webUrl };
