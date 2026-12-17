@@ -110,6 +110,7 @@ var api = {
 	publishTexts: (spotId, updatedAt) => call("POST", `/season-spots/${id(spotId)}/texts/publish`, { updatedAt }),
 	deleteText: (spotId, lang) => call("DELETE", `/season-spots/${id(spotId)}/texts/${lang}`),
 	publishImage: (spotId, imageId) => call("POST", `/season-spots/${id(spotId)}/images/${id(imageId)}/publish`),
+	publishImages: (spotId, ids) => call("POST", `/season-spots/${id(spotId)}/images/publish`, { ids }),
 	deleteImage: (spotId, imageId) => call("DELETE", `/season-spots/${id(spotId)}/images/${id(imageId)}`),
 	collect: (days) => call("GET", `/collect-runs?days=${days}`),
 	members: (days) => call("GET", `/members/stats?days=${days}`),

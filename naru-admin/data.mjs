@@ -1,4 +1,5 @@
 import { HIDE_REASONS, LANGS } from "./contract.mjs";
+import { ApiError } from "./api.mjs";
 // src/data.mts
 var STATE_LABEL = {
 	public: "공개",
@@ -213,6 +214,33 @@ function putText(sent, fresh, now) {
 		updatedAt: same ? fresh.updatedAt : now
 	};
 }
+var PHOTO_SOURCE_LABEL = {
+	tourapi_kor: "TourAPI",
+	photo_gallery: "한국관광공사 포토코리아"
+};
+var photoSourceLabel = (source) => PHOTO_SOURCE_LABEL[source] ?? source;
+function shotLabel(shotMonth) {
+	if (!shotMonth) return null;
+	const [year, month] = shotMonth.split("-");
+	return month ? `${year}년 ${Number(month)}월 촬영` : `${year}년 촬영`;
+}
+var canPublishMany = (images) => images.some((image) => image.check !== void 0);
+var pickedDrafts = (images, chosen) => images.filter((image) => image.status === "draft" && chosen.has(image.id)).map((image) => image.id);
+function checkLabels(check, images) {
+	if (!check) return ["AI 안 봄"];
+	const labels = [{
+		yes: "AI 계절 보임",
+		no: "AI 계절 안 보임",
+		unsure: "AI 계절 헷갈림"
+	}[check.season]];
+	if (check.place !== "yes") labels.push(check.place === "no" ? "다른 곳으로 보임" : "같은 곳인지 헷갈림");
+	if (check.sameSceneAs !== null) {
+		const index = images.findIndex((image) => image.id === check.sameSceneAs);
+		labels.push(index < 0 ? "다른 사진과 같은 장면" : `${index + 1}번과 같은 장면`);
+	}
+	return labels;
+}
+var publishManyError = (error) => error instanceof ApiError && error.status === 404 && error.code !== "NOT_API" ? new ApiError(404, "IMAGES_MISSING", "고른 사진 중 없어진 것이 있어 한 장도 공개되지 않았어요 · 목록을 확인하고 다시 공개해 주세요") : error;
 function appText(bodies, lang) {
 	const own = bodies[lang]?.trim();
 	if (own) return {
@@ -267,4 +295,4 @@ function changeReason(reason) {
 	return label ? [HIDE_REASON_LABEL[label], ...rest].join(" · ") : reason;
 }
 var minutesLeft = (seconds) => Math.max(1, Math.ceil(seconds / 60));
-export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, changedLangs, compareRows, counted, draftLangs, fieldLabel, hasDraft, hiddenTexts, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, publishedTexts, putText, quickPublish, seenAt, shown, sourceLabel, textAction, textErrors, webUrl };
+export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, canPublishMany, changeLine, changeReason, changeValue, changed, changedLangs, checkLabels, compareRows, counted, draftLangs, fieldLabel, hasDraft, hiddenTexts, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, photoSourceLabel, pickedDrafts, publishManyError, publishedTexts, putText, quickPublish, seenAt, shotLabel, shown, sourceLabel, textAction, textErrors, webUrl };

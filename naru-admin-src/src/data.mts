@@ -1,8 +1,9 @@
 // 나루 어드민 — 화면 규칙과 글자(그리기는 *.tsx). Node 시험이 읽도록 .mts 에 둔다.
 // 값의 모양은 관리 API 계약(contract.mts · naru-server 4a0e657 docs/admin-api.md)을 그대로 쓴다.
 // 규칙의 근거는 화면설계서 docs/knowledge/items/naru/sketches/m-admin-storyboard.html(화면 ID M-xx) · admin-plan.md 4절.
-import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotListItem, SpotRef, SpotStatus, SpotText, SpotTextInput, TextLicense } from './contract.mts'
+import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotImage, SpotImageCheck, SpotListItem, SpotRef, SpotStatus, SpotText, SpotTextInput, TextLicense } from './contract.mts'
 import { HIDE_REASONS, LANGS } from './contract.mts'
+import { ApiError } from './api.mts'
 
 // ── 글자 ──────────────────────────────────────────────
 export const STATE_LABEL: Record<EventState, string> = { public: '공개', hidden: '숨김', pending: '확인 대기' }
@@ -201,6 +202,38 @@ export function putText(sent: SpotTextInput, fresh: SpotText | null, now: string
     && fresh.refs.length === sent.refs.length && fresh.refs.every((ref, index) => ref.name === sent.refs[index]?.name && ref.url === sent.refs[index]?.url)
   return { ...sent, status: 'public', author: 'operator', updatedAt: same ? fresh.updatedAt : now }
 }
+
+// ── 계절 명소 사진 후보 ───────────────────────────────
+export const PHOTOS_PER_PAGE = 24
+// 한 번에 공개할 수 있는 장수(서버 1~100)
+export const PUBLISH_MAX = 100
+const PHOTO_SOURCE_LABEL: Record<string, string> = { tourapi_kor: 'TourAPI', photo_gallery: '한국관광공사 포토코리아' }
+export const photoSourceLabel = (source: string): string => PHOTO_SOURCE_LABEL[source] ?? source
+// 촬영 시기 — '2023-01' → '2023년 1월' · '2013'(월 모름) → '2013년'
+export function shotLabel(shotMonth: string | null | undefined): string | null {
+  if (!shotMonth) return null
+  const [year, month] = shotMonth.split('-')
+  return month ? `${year}년 ${Number(month)}월 촬영` : `${year}년 촬영`
+}
+// 여러 장 공개 길이 있는 서버인가 — 같이 들어온 check 칸(null 이어도 있음)으로 안다
+export const canPublishMany = (images: SpotImage[]): boolean => images.some(image => image.check !== undefined)
+// 보낼 사진 — 고른 것 중 아직 확인 대기로 남아 있는 것(한 장씩 공개 · 버린 것은 빠진다)
+export const pickedDrafts = (images: SpotImage[], chosen: ReadonlySet<number>): number[] => images.filter(image => image.status === 'draft' && chosen.has(image.id)).map(image => image.id)
+// AI 판정 표시 — 같은 장면은 화면 번호로(그 사진이 목록에 없으면 번호 없이)
+export function checkLabels(check: SpotImageCheck | null, images: SpotImage[]): string[] {
+  if (!check) return ['AI 안 봄']
+  const labels = [{ yes: 'AI 계절 보임', no: 'AI 계절 안 보임', unsure: 'AI 계절 헷갈림' }[check.season]]
+  if (check.place !== 'yes') labels.push(check.place === 'no' ? '다른 곳으로 보임' : '같은 곳인지 헷갈림')
+  if (check.sameSceneAs !== null) {
+    const index = images.findIndex(image => image.id === check.sameSceneAs)
+    labels.push(index < 0 ? '다른 사진과 같은 장면' : `${index + 1}번과 같은 장면`)
+  }
+  return labels
+}
+// 여러 장 공개의 404 — 아무것도 공개되지 않았다고 알린다
+export const publishManyError = (error: unknown): unknown => error instanceof ApiError && error.status === 404 && error.code !== 'NOT_API'
+  ? new ApiError(404, 'IMAGES_MISSING', '고른 사진 중 없어진 것이 있어 한 장도 공개되지 않았어요 · 목록을 확인하고 다시 공개해 주세요')
+  : error
 
 // 앱이 실제로 보일 글(M-15) — 그 언어 글이 없으면 한국어
 export function appText(bodies: Partial<Record<Lang, string>>, lang: Lang): { text: string | null; fallback: boolean } {

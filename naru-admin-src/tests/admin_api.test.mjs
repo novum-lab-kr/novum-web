@@ -45,13 +45,15 @@ test('api: 계약 경로 · 401 이면 로그인으로', async () => {
   await api.publishTexts('ss-a', { ko: 't1', en: 't2', ja: null });
   await api.publishImage('ss-a', 41);
   await api.deleteImage('ss-a', 42);
+  await api.publishImages('ss-a', [41, 43]);
   assert.deepEqual(seen.map(([method, path]) => `${method} ${path}`), ['GET /events/review?reason=detail_gap&page=2', 'POST /events/cultureinfo%3A1/hide', 'PUT /banners/order', 'PUT /season-spots/ss-a/texts/en',
-    'POST /season-spots/ss-a/texts/publish', 'POST /season-spots/ss-a/images/41/publish', 'DELETE /season-spots/ss-a/images/42']);
+    'POST /season-spots/ss-a/texts/publish', 'POST /season-spots/ss-a/images/41/publish', 'DELETE /season-spots/ss-a/images/42', 'POST /season-spots/ss-a/images/publish']);
+  assert.deepEqual(seen[7][2], { ids: [41, 43] });
   assert.deepEqual(seen[1][2], { reason: 'other', note: '메모' });
   assert.deepEqual(seen[4][2], { updatedAt: { ko: 't1', en: 't2', ja: null } });
   // '.' · '..' 는 URL 정규화 때 경로를 접으니 보내기 전에 거절한다
   for (const bad of ['.', '..']) assert.throws(() => api.publish(bad), (error) => error instanceof ApiError && error.code === 'BAD_ID');
-  assert.equal(seen.length, 7);
+  assert.equal(seen.length, 8);
   let ended = 0;
   setOnUnauthorized(() => { ended += 1; });
   fail = new ApiError(401, 'ADMIN_UNAUTHORIZED', 'm');

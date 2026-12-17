@@ -295,7 +295,15 @@ img.app-photo.contain{object-fit:contain;background:var(--wash)}
 .ref-row input[type=text]{width:160px;flex:none}
 @media (max-width:799px){.ref-row{flex-wrap:wrap}.ref-row input[type=text]{width:100%}}
 .pick-search{display:block;width:100%;margin-top:8px}
-/* 계절 명소 사진(M-14 · AI 초안 후보) — 줄 = 작은 사진 · 관광지 이름 · 상태 · 버튼 */
-.spot-photos{list-style:none;margin:0 0 8px;padding:0;border-top:1px solid var(--line)}
-.spot-photos li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.spot-photos .row{margin:0}
+/* 계절 명소 사진(M-14) — 카드 = 자르지 않은 사진 · 상태 · 출처 · AI 표시 · 버튼 / 공개된 사진은 파란 테두리 · 머리 줄은 목록을 내려도 붙어 있다(.top 높이 52px 아래) */
+.photos{scroll-margin-top:52px}
+.photos-head{position:sticky;top:52px;z-index:2;display:grid;gap:8px;padding:10px 0;background:var(--white);border-bottom:1px solid var(--line)}
+.photos-head .row{margin:0}
+.photos-head h2{margin:0}
+.spot-photos{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.spot-photos li{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:var(--radius);overflow-wrap:anywhere}
+.spot-photos li.public{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.spot-photos .row{margin:auto 0 0}
+.spot-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--wash);border-radius:var(--radius)}
+.photo-state{display:flex;align-items:center;gap:8px;min-height:28px}
+.photo-state .check{margin-left:auto;cursor:pointer}

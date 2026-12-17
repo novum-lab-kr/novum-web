@@ -112,8 +112,12 @@ export interface SpotRef { name: string; url: string }
 export interface SpotTextInput { body: string; refs: SpotRef[]; license: TextLicense }
 // 받는 모양 — 운영자가 저장하면 public · author operator
 export interface SpotText extends SpotTextInput { status: SpotStatus; author: 'operator' | 'ai'; updatedAt: string }
-// AI 초안 사진(TourAPI 관광지 · 공공누리 1 · 3유형) — placeName 은 사진을 가져온 관광지 이름(명소와 같은 곳인지 운영자가 본다)
-export interface SpotImage { id: number; url: string; thumbnailUrl: string | null; license: 'Type1' | 'Type3'; source: 'tourapi_kor'; contentId: string; placeName: string; status: SpotStatus }
+// AI 가 사진을 보고 매긴 판정 — 고르기를 돕는 표시일 뿐(숨기거나 막지 않는다) · sameSceneAs = 앞선 같은 장면 사진 id
+export type CheckAnswer = 'yes' | 'no' | 'unsure'
+export interface SpotImageCheck { season: CheckAnswer; place: CheckAnswer; sameSceneAs: number | null; reason: string }
+// 사진 후보(공공누리 1 · 3유형) — placeName 은 TourAPI 관광지 이름 · 포토코리아는 「제목 (촬영지)」(명소와 같은 곳인지 운영자가 본다)
+// photographer · shotMonth('2023-01' · 월 모르면 '2013') · check(null = 안 봄)는 2026-12-18 서버 설계에서 더한 칸 — 그 전 서버 응답에는 칸이 없다
+export interface SpotImage { id: number; url: string; thumbnailUrl: string | null; license: 'Type1' | 'Type3'; source: 'tourapi_kor' | 'photo_gallery'; contentId: string; placeName: string; status: SpotStatus; photographer?: string | null; shotMonth?: string | null; check?: SpotImageCheck | null }
 export interface SpotDrafts { texts: number; images: number }
 // texts = 글 줄이 있는지(확인 대기 포함) · textStatus 로 공개 · 확인 대기를 가른다
 export interface SpotListItem { id: string; title: string; region: string | null; startDate: string; endDate: string; texts: Record<Lang, boolean>; textStatus: Record<Lang, SpotStatus | null>; images: Record<SpotStatus, number> }

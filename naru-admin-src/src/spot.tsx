@@ -2,15 +2,16 @@
 // 언어 탭(한 · EN · 日 — 자동 번역 없음) · 본문 · 참고한 곳(이름 + 링크 · 1~10 · legal 12/16) · 글 출처(직접 씀 · 공공누리 1 · 3유형).
 // 저장 = 그 언어만 PUT(저장하면 공개) · 지우기 = DELETE. 한국어가 3유형이면 영 · 일을 쓸 수 없다(서버 409 ADMIN_TEXT_KOGL3).
 // 확인 대기(AI 초안 · 사용자 결정 12-16): [글 모두 공개] = 명소마다 한 번 POST …/texts/publish(12-18) · 고친 초안은 그 언어 [고쳐서 공개] = PUT.
-// 사진 = 서버가 넣은 TourAPI 관광지 사진 후보(공공누리 1 · 3유형 · 2장까지) — [공개] · [지우기](지운 초안은 다시 안 만든다).
+// 사진 = 서버가 넣은 후보(공공누리 1 · 3유형)를 모두 — 골라서 공개 · 버리기 · 내리기(spot_photos.tsx).
 // 고친 뒤 나가려 하면 화면 안에서 "저장하지 않고 나갈까요?" 확인.
 import { useRef, useState } from 'preact/hooks'
 import { Empty, Icon, Loaded, PhonePreview, Sheet, Shell, go, mount, useApi, useSave } from './parts.tsx'
+import { Photos } from './spot_photos.tsx'
 import { ApiError, api } from './api.mts'
-import { BODY_MAX, LANG_LABEL, LANG_NAME, REFS_MAX, SPOT_STATUS_LABEL, TEXT_LICENSE_LABEL, appText, changedLangs, draftLangs, hiddenTexts, imageLicense, langLocked, period, publishedTexts, putText, seenAt, shown, textAction, textErrors, webUrl } from './data.mts'
+import { BODY_MAX, LANG_LABEL, LANG_NAME, REFS_MAX, SPOT_STATUS_LABEL, TEXT_LICENSE_LABEL, appText, changedLangs, draftLangs, hiddenTexts, langLocked, period, publishedTexts, putText, seenAt, shown, textAction, textErrors, webUrl } from './data.mts'
 import type { HiddenTexts, TextForm } from './data.mts'
 import { LANGS, TEXT_LICENSES } from './contract.mts'
-import type { Lang, SeasonSpot, SpotDetail, SpotImage, SpotText, SpotTextInput } from './contract.mts'
+import type { Lang, SeasonSpot, SpotDetail, SpotText, SpotTextInput } from './contract.mts'
 
 const spotId = new URLSearchParams(location.search).get('id') ?? ''
 type Forms = Record<Lang, TextForm>
@@ -51,29 +52,10 @@ function SpotPreview({ spot, forms, saved, onClose }: { spot: SeasonSpot; forms:
   </PhonePreview>
 }
 
-// 사진 후보(AI 초안) · 공개 사진 — 같은 곳인지 관광지 이름을 보고 공개한다
-function Photos({ images, busy, onPublish, onDelete }: { images: SpotImage[]; busy: boolean; onPublish: (image: SpotImage) => void; onDelete: (image: SpotImage) => void }) {
-  return <section class="box">
-    <h2>사진</h2>
-    {!images.length ? <p class="muted">사진이 없어요</p> : <ul class="spot-photos">{images.map(image => <li>
-      <img class="thumb" src={image.thumbnailUrl ?? image.url} alt={`${image.placeName} 사진`} referrerpolicy="no-referrer" />
-      <span class="grow"><b>{image.placeName}</b><br /><span class="muted small">TourAPI · {imageLicense(image) ?? '이용 조건 확인 필요'}</span></span>
-      <span class={image.status === 'draft' ? 'tag pending' : 'tag public'}>{SPOT_STATUS_LABEL[image.status]}</span>
-      <span class="row">
-        {image.status === 'draft' ? <button class="btn primary small" type="button" disabled={busy} onClick={() => onPublish(image)}>공개</button> : null}
-        <button class="btn quiet small danger-text" type="button" disabled={busy} onClick={() => onDelete(image)}>{image.status === 'draft' ? '버리기' : '내리기'}</button>
-      </span>
-    </li>)}</ul>}
-    <p class="muted small">명소에서 2km 안 가장 가까운 관광지(TourAPI)의 공공누리 1 · 3유형 사진이에요. 같은 곳인지 보고 공개해 주세요.</p>
-  </section>
-}
-
 function Editor({ detail, onSaved }: { detail: SpotDetail; onSaved: () => void }) {
   const { spot } = detail
   const { run, busy, bar, toast } = useSave()
   const [saved, setSaved] = useState<Saved>(detail.texts)
-  const [images, setImages] = useState<SpotImage[]>(detail.images)
-  const [dropping, setDropping] = useState<SpotImage | null>(null)
   const [forms, setForms] = useState<Forms>(() => formsOf(detail.texts))
   const [lang, setLang] = useState<Lang>('ko')
   const [tried, setTried] = useState(false)
@@ -163,17 +145,6 @@ function Editor({ detail, onSaved }: { detail: SpotDetail; onSaved: () => void }
       unhide(at)
     })
   }
-  const publishImage = (image: SpotImage) => run(() => api.publishImage(spot.id, image.id), `사진을 공개했어요 · ${image.placeName}`, () => {
-    setImages(list => list.map(item => item.id === image.id ? { ...item, status: 'public' } : item))
-  })
-  const dropImage = async () => {
-    const image = dropping
-    setDropping(null)
-    if (!image) return
-    await run(() => api.deleteImage(spot.id, image.id), image.status === 'draft' ? '사진 후보를 버렸어요' : '사진을 내렸어요', () => {
-      setImages(list => list.filter(item => item.id !== image.id))
-    })
-  }
   const source = webUrl(spot.sourceUrl)
   const serverText = hidden[lang]
   const saveLabel = saveLabelOf(lang, current?.status ?? null)
@@ -213,7 +184,7 @@ function Editor({ detail, onSaved }: { detail: SpotDetail; onSaved: () => void }
       </select>
       <p class="muted small">공공누리 4유형 · 블로그 · 위키 글은 옮기지 않아요. 3유형은 한국어로만 올릴 수 있어요.</p>
     </section>
-    <Photos images={images} busy={busy} onPublish={image => { void publishImage(image) }} onDelete={setDropping} />
+    <Photos spotId={spot.id} initial={detail.images} />
     {tried && errors.length ? <ul class="errors" role="alert">{errors.map(error => <li>{error}</li>)}</ul> : null}
     <div class="sticky-cta">
       <button class="btn quiet" type="button" onClick={() => setSheet('preview')}>앱 미리보기</button>
@@ -230,10 +201,6 @@ function Editor({ detail, onSaved }: { detail: SpotDetail; onSaved: () => void }
     {sheet === 'delete' ? <Sheet title={`${LANG_NAME[lang]} 글을 지울까요?`} onClose={() => setSheet(null)}>
       <p>{lang === 'ko' ? '한국어 글이 없으면 앱에 소개가 나가지 않아요.' : '앱에는 한국어 글이 보여요.'}{saved[lang]?.author === 'ai' ? ' 지운 AI 초안은 다시 만들지 않아요.' : ''}</p>
       <div class="sheet-foot"><button class="btn quiet" type="button" onClick={() => setSheet(null)}>그대로 두기</button><button class="btn danger" type="button" onClick={remove}>지우기</button></div>
-    </Sheet> : null}
-    {dropping ? <Sheet title={dropping.status === 'draft' ? '사진 후보를 버릴까요?' : '사진을 내릴까요?'} onClose={() => setDropping(null)}>
-      <p>{dropping.placeName} 사진을 지워요. 지운 사진은 AI 가 다시 넣지 않아요.</p>
-      <div class="sheet-foot"><button class="btn quiet" type="button" onClick={() => setDropping(null)}>그대로 두기</button><button class="btn danger" type="button" onClick={dropImage}>{dropping.status === 'draft' ? '버리기' : '내리기'}</button></div>
     </Sheet> : null}
     {toast}
   </>

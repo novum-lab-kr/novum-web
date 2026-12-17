@@ -113,6 +113,8 @@ export const api = {
   publishTexts: (spotId: string, updatedAt: Record<Lang, string | null>) => call<void>('POST', `/season-spots/${id(spotId)}/texts/publish`, { updatedAt }),
   deleteText: (spotId: string, lang: Lang) => call<void>('DELETE', `/season-spots/${id(spotId)}/texts/${lang}`),
   publishImage: (spotId: string, imageId: number) => call<void>('POST', `/season-spots/${id(spotId)}/images/${id(imageId)}/publish`),
+  // 고른 사진 한 번에 공개(1~100장) — 하나라도 그 명소에 없으면 404 이고 아무것도 공개되지 않는다 · 새 서버에만 있다(data.mts canPublishMany)
+  publishImages: (spotId: string, ids: number[]) => call<void>('POST', `/season-spots/${id(spotId)}/images/publish`, { ids }),
   // 초안 버리기 · 공개 사진 내리기
   deleteImage: (spotId: string, imageId: number) => call<void>('DELETE', `/season-spots/${id(spotId)}/images/${id(imageId)}`),
   // 7절 보기만

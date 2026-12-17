@@ -70,9 +70,25 @@ const TEXTS: Record<string, Partial<Record<Lang, SpotText>>> = {
   'ss-snow-gamaksan': { ko: { body: '거창 감악산은 겨울이면 능선이 하얗게 덮입니다.', refs: [{ name: '거창군청', url: 'https://www.geochang.go.kr/' }], license: 'kogl3', status: 'public', author: 'operator', updatedAt: '2026-12-14T09:00:00Z' } },
 }
 
-// 사진 후보(TourAPI 관광지 · 공공누리 1 · 3유형 · 2장까지)
+// 사진 후보 — 옛 서버 모양(새 칸 없음 · 광교산 · 오대산)과 새 서버 모양(감악산 243장)을 같이 둔다
 const spotImage = (id: number, placeName: string, license: SpotImage['license'], status: SpotStatus): SpotImage => ({ id, url: photo(placeName), thumbnailUrl: photo(placeName), license, source: 'tourapi_kor', contentId: String(120000 + id), placeName, status })
+// 새 서버 모양 — 포토코리아는 작은 사진이 없다(thumbnailUrl null) · 가로 · 세로 사진 · 촬영 월 모름 · 판정은 앞 6장만
+const shot = (label: string, width: number, height: number): string => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect x="8" y="8" width="${width - 16}" height="${height - 16}" fill="#DFE3EA" stroke="#595F68" stroke-width="16"/><text x="50%" y="50%" font-size="48" text-anchor="middle" fill="#595F68" font-family="sans-serif">${label}</text></svg>`)}`
+const CHECKS: SpotImage['check'][] = [
+  { season: 'yes', place: 'yes', sameSceneAs: null, reason: '능선에 눈이 쌓여 있음' },
+  { season: 'yes', place: 'yes', sameSceneAs: 501, reason: '첫 사진과 같은 자리에서 찍음' },
+  { season: 'no', place: 'yes', sameSceneAs: null, reason: '나뭇잎이 푸르고 눈이 없음' },
+  { season: 'unsure', place: 'unsure', sameSceneAs: null, reason: '안개로 눈인지 가리기 어려움' },
+  { season: 'yes', place: 'no', sameSceneAs: null, reason: '표지석에 다른 산 이름이 있음' },
+  { season: 'yes', place: 'yes', sameSceneAs: null, reason: '정상 나무에 눈꽃이 보임' },
+]
+const SHOT_MONTHS = ['2023-01', '2013', null, '2021-12']
+const galleryImage = (index: number): SpotImage => ({
+  id: 501 + index, url: index % 5 === 1 ? shot(`감악산 ${index + 1}`, 600, 900) : shot(`감악산 ${index + 1}`, 1200, 675), thumbnailUrl: null, license: 'Type1', source: 'photo_gallery', contentId: String(3400000 + index),
+  placeName: `감악산 겨울 풍경 ${index + 1} (경상남도 거창군)`, status: index === 5 ? 'public' : 'draft', photographer: '홍길동', shotMonth: SHOT_MONTHS[index % SHOT_MONTHS.length] ?? null, check: CHECKS[index] ?? null,
+})
 const IMAGES: Record<string, SpotImage[]> = {
+  'ss-snow-gamaksan': [...Array.from({ length: 242 }, (_, index) => galleryImage(index)), { ...spotImage(43, '감악산(거창)', 'Type3', 'draft'), photographer: null, shotMonth: null, check: null }],
   'ss-snow-gwanggyosan': [spotImage(41, '광교산', 'Type1', 'draft'), spotImage(42, '광교저수지', 'Type3', 'draft')],
   'ss-foliage-odaesan': [spotImage(31, '월정사', 'Type1', 'public'), spotImage(32, '오대산 상원사', 'Type3', 'draft')],
 }
@@ -114,7 +130,7 @@ const CHANGES: ChangeItem[] = [
 // ── 가짜 저장소(이 탭 안) ───────────────────────────────
 interface Store { events: DemoEvent[]; banners: Banner[]; texts: Record<string, Partial<Record<Lang, SpotText>>>; images: Record<string, SpotImage[]>; changes: ChangeItem[]; nextId: number }
 // 모양이 바뀌면 숫자를 올린다(전 탭에 남은 옛 모양을 읽지 않게)
-const KEY = 'naru-admin-demo-2'
+const KEY = 'naru-admin-demo-3'
 const fresh = (): Store => structuredClone({ events: EVENTS, banners: BANNERS, texts: TEXTS, images: IMAGES, changes: CHANGES, nextId: 100 })
 let memory: Store | null = null
 function readStore(): Store {
@@ -325,6 +341,21 @@ function change(store: Store, method: Method, path: string, body: Record<string,
       if (text?.status !== 'draft') continue
       text.status = 'public'
       record(store, { targetKind: 'season_spot_text', targetId: spot.id, targetName: spot.title, field: `text_status:${lang}`, before: 'draft', after: 'public', reason: null })
+    }
+    return undefined
+  }
+  // 여러 장 공개 — 하나라도 없으면 404 이고 아무것도 공개하지 않는다
+  const manyMatch = /^\/season-spots\/([^/]+)\/images\/publish$/.exec(path)
+  if (manyMatch) {
+    const spot = SPOTS.find(item => item.id === decodeURIComponent(manyMatch[1] ?? '')) ?? fail(404, 'ADMIN_NOT_FOUND', '명소 없음')
+    const { ids } = body as { ids: number[] }
+    if (ids.length < 1 || ids.length > 100) fail(400, 'ADMIN_INVALID', 'ids: 1~100')
+    const list = store.images[spot.id] ?? []
+    if (ids.some(id => !list.some(item => item.id === id))) fail(404, 'ADMIN_NOT_FOUND', '없는 사진')
+    for (const item of list) {
+      if (item.status !== 'draft' || !ids.includes(item.id)) continue
+      item.status = 'public'
+      record(store, { targetKind: 'season_spot_image', targetId: String(item.id), targetName: spot.title, field: 'image_status', before: 'draft', after: 'public', reason: null })
     }
     return undefined
   }
