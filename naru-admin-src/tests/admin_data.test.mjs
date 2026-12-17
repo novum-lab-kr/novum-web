@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  period, shown, pages, kstTime, kstToday, num, quickPublish, nextCardIndex, changed, compareRows, imageLicense, webUrl, hideError, NOTE_MAX,
+  period, periodStatus, PERIOD_LABEL, shown, pages, kstTime, kstToday, num, quickPublish, nextCardIndex, changed, compareRows, imageLicense, webUrl, hideError, NOTE_MAX,
   move, notShown, periodErrors, langLocked, textErrors, appText, BODY_MAX, changeLine, counted, fieldLabel, changeValue, changeReason, minutesLeft, sourceLabel, hasDraft, koShown, textAction,
 } from '../src/data.mts';
 
@@ -109,4 +109,17 @@ test('보기만(M-16 · M-17 · M-18 · M-19): 수집 한 줄 · 센 날 · 변�
   assert.equal(changeValue(change('text:ko'), null), '—');
   assert.equal(changeValue(change('text:ko'), { body: '가'.repeat(31), refs: [], license: 'own' }), `${'가'.repeat(30)}…`);
   assert.equal(minutesLeft(540), 9); assert.equal(minutesLeft(61), 2); assert.equal(minutesLeft(0), 1);
+});
+
+test('전체 행사(M-09): 기간 표시 — 한국 날짜 오늘의 경계', () => {
+  const today = '2026-12-17';
+  assert.equal(periodStatus('2026-12-17', '2026-12-31', today), 'live');      // 오늘 시작
+  assert.equal(periodStatus('2026-12-01', '2026-12-17', today), 'live');      // 오늘 끝
+  assert.equal(periodStatus('2026-12-17', '2026-12-17', today), 'live');      // 하루짜리 오늘
+  assert.equal(periodStatus('2026-12-01', '2026-12-16', today), 'ended');     // 어제 끝
+  assert.equal(periodStatus('2026-12-18', '2026-12-31', today), 'scheduled'); // 내일 시작
+  // 한국 자정 앞뒤 — 브라우저 시간대와 무관하게 UTC 15:00 에 날짜가 넘어간다
+  assert.equal(periodStatus('2026-12-17', '2026-12-31', kstToday(new Date('2026-12-16T14:59:59.000Z'))), 'scheduled');
+  assert.equal(periodStatus('2026-12-17', '2026-12-31', kstToday(new Date('2026-12-16T15:00:00.000Z'))), 'live');
+  assert.deepEqual(PERIOD_LABEL, { live: '진행 중', scheduled: '예정', ended: '종료' });
 });

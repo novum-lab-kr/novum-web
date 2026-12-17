@@ -118,6 +118,11 @@ legend{padding:0;margin-bottom:6px;font-weight:600;font-size:12px;color:var(--mu
 .tag.public,.tag.live{background:var(--blue-wash);color:var(--blue)}
 .tag.hidden{background:#ECEEF2;color:var(--ink)}
 .tag.pending,.tag.scheduled{background:var(--yellow-soft);color:var(--ink)}
+/* 행사 기간 표시 — 상태 태그와 색이 겹쳐 채우지 않고 테두리만 */
+.period-cell{display:inline-flex;align-items:center;gap:4px 6px;flex-wrap:wrap}
+.tag.period{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.tag.period.scheduled{color:var(--ink);box-shadow:inset 0 0 0 1px var(--yellow)}
+.tag.period.ended{color:var(--muted);box-shadow:inset 0 0 0 1px var(--field)}
 /* 걸러 보기 — 붙은 단추 줄 */
 .tabs,.chips{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button,.chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border:1px solid var(--field);border-radius:var(--radius);background:var(--white);color:var(--ink);font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap}

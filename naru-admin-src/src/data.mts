@@ -48,6 +48,14 @@ export function kstTime(iso: string): string {
 // 지금 한국 날짜 'YYYY-MM-DD'
 export const kstToday = (now: Date = new Date()): string => new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10)
 
+// 행사 기간이 오늘(한국 날짜)에 걸리는지 — 종료일 < 오늘 = 종료 · 시작일 > 오늘 = 예정 · 그 밖 = 진행 중(naru-server src/admin/events.ts 와 같은 기준)
+export type PeriodStatus = 'live' | 'scheduled' | 'ended'
+export const PERIOD_LABEL: Record<PeriodStatus, string> = { live: '진행 중', scheduled: '예정', ended: '종료' }
+export function periodStatus(start: string, end: string, today: string): PeriodStatus {
+  if (end < today) return 'ended'
+  return start > today ? 'scheduled' : 'live'
+}
+
 export const num = (value: number | null | undefined): string => value == null ? '—' : value.toLocaleString('ko-KR')
 export const shown = (value: string | null | undefined): string => value?.trim() ? value : '—'
 export const pages = (total: number, pageSize: number): number => Math.max(1, Math.ceil(total / pageSize))

@@ -76,6 +76,15 @@ function kstTime(iso) {
 	return `${date.getUTCMonth() + 1}/${date.getUTCDate()} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
 var kstToday = (now = /* @__PURE__ */ new Date()) => new Date(now.getTime() + 324e5).toISOString().slice(0, 10);
+var PERIOD_LABEL = {
+	live: "진행 중",
+	scheduled: "예정",
+	ended: "종료"
+};
+function periodStatus(start, end, today) {
+	if (end < today) return "ended";
+	return start > today ? "scheduled" : "live";
+}
 var num = (value) => value == null ? "—" : value.toLocaleString("ko-KR");
 var shown = (value) => value?.trim() ? value : "—";
 var pages = (total, pageSize) => Math.max(1, Math.ceil(total / pageSize));
@@ -225,4 +234,4 @@ function changeReason(reason) {
 	return label ? [HIDE_REASON_LABEL[label], ...rest].join(" · ") : reason;
 }
 var minutesLeft = (seconds) => Math.max(1, Math.ceil(seconds / 60));
-export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, compareRows, counted, fieldLabel, hasDraft, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, quickPublish, shown, sourceLabel, textAction, textErrors, webUrl };
+export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, changeLine, changeReason, changeValue, changed, compareRows, counted, fieldLabel, hasDraft, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, quickPublish, shown, sourceLabel, textAction, textErrors, webUrl };

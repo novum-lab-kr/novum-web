@@ -6,7 +6,7 @@ import { Empty, Loaded, Pager, Sheet, Shell, StatusTag, go, mount, useApi, useSa
 import { HideSheet } from './event_parts.tsx'
 import { api } from './api.mts'
 import type { EventQuery } from './api.mts'
-import { CATEGORY_LABEL, STATE_LABEL, pages, period, shown, sourceLabel } from './data.mts'
+import { CATEGORY_LABEL, STATE_LABEL, PERIOD_LABEL, kstToday, pages, period, periodStatus, shown, sourceLabel } from './data.mts'
 import { CATEGORIES, EVENT_SOURCES } from './contract.mts'
 import type { Category, EventListItem, EventSource, EventState } from './contract.mts'
 
@@ -29,6 +29,12 @@ function Filters({ filter, onChange }: { filter: Filter; onChange: (filter: Filt
       <label class="check"><input type="checkbox" checked={filter.includeEnded} onChange={() => onChange({ ...filter, includeEnded: !filter.includeEnded })} />끝난 행사도</label>
     </fieldset>
   </div>
+}
+
+// 기간 표시 — 「상태」 열(검토 상태)의 채운 태그와 헷갈리지 않게 테두리만 있는 꼴
+function PeriodTag({ start, end }: { start: string; end: string }) {
+  const status = periodStatus(start, end, kstToday())
+  return <span class={`tag period ${status}`}>{PERIOD_LABEL[status]}</span>
 }
 
 function EventsPage() {
@@ -69,7 +75,7 @@ function EventsPage() {
           <tbody>{data.items.map(row => <tr>
             <td><StatusTag status={row.state} /></td>
             <td class="name"><a href={go('./review.html', { id: row.id })}>{row.title}</a></td>
-            <td>{period(row.startDate, row.endDate)}</td>
+            <td><span class="period-cell">{period(row.startDate, row.endDate)}<PeriodTag start={row.startDate} end={row.endDate} /></span></td>
             <td class="wide-cell ellipsis">{shown(row.place)}</td><td class="wide-cell">{CATEGORY_LABEL[row.category]}</td><td class="wide-cell">{sourceLabel(row.source)}</td>
             <td class="act-col">{row.state === 'hidden'
               ? <button class="btn quiet small" type="button" disabled={busy} onClick={() => run(() => api.publish(row.id), `다시 공개했어요 — ${row.title}`, () => reload(true))}>다시 공개</button>

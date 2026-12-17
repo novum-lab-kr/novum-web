@@ -3,7 +3,7 @@ import { useEffect as A, useState as d } from "./npm/preact/hooks/dist/hooks.mjs
 import { Empty, Loaded, Pager, Sheet, Shell, StatusTag, go, mount, useApi, useSave } from "./parts.mjs";
 import { HideSheet } from "./event_parts.mjs";
 import { api } from "./api.mjs";
-import { CATEGORY_LABEL, STATE_LABEL, pages, period, shown, sourceLabel } from "./data.mjs";
+import { CATEGORY_LABEL, PERIOD_LABEL, STATE_LABEL, kstToday, pages, period, periodStatus, shown, sourceLabel } from "./data.mjs";
 import { CATEGORIES, EVENT_SOURCES } from "./contract.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/events.tsx
@@ -111,6 +111,13 @@ function Filters({ filter, onChange }) {
 				})
 			] })
 		]
+	});
+}
+function PeriodTag({ start, end }) {
+	const status = periodStatus(start, end, kstToday());
+	return /* @__PURE__ */ a("span", {
+		class: `tag period ${status}`,
+		children: PERIOD_LABEL[status]
 	});
 }
 function EventsPage() {
@@ -227,7 +234,13 @@ function EventsPage() {
 									children: row.title
 								})
 							}),
-							/* @__PURE__ */ a("td", { children: period(row.startDate, row.endDate) }),
+							/* @__PURE__ */ a("td", { children: /* @__PURE__ */ a("span", {
+								class: "period-cell",
+								children: [period(row.startDate, row.endDate), /* @__PURE__ */ a(PeriodTag, {
+									start: row.startDate,
+									end: row.endDate
+								})]
+							}) }),
 							/* @__PURE__ */ a("td", {
 								class: "wide-cell ellipsis",
 								children: shown(row.place)
