@@ -3,6 +3,7 @@ import { useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
 import { Empty, Loaded, PeriodTabs, Shell, mount, useApi } from "./parts.mjs";
 import { api } from "./api.mjs";
 import { counted, monthDay, num } from "./data.mjs";
+import { Bars, ChartCard, Legend, Line } from "./charts.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/members.tsx
 function MembersPage() {
@@ -26,6 +27,9 @@ function MembersPage() {
 				const list = [...stats.days].reverse();
 				const real = list.filter((day) => counted(day.day, stats.countingSince));
 				const sum = (pick) => real.reduce((total, day) => total + pick(day), 0);
+				const oldFirst = stats.days;
+				const labels = oldFirst.map((day) => monthDay(day.day));
+				const known = (day, value) => counted(day.day, stats.countingSince) ? value : null;
 				const cell = (day, value) => counted(day.day, stats.countingSince) ? num(value) : /* @__PURE__ */ a("span", {
 					class: "muted",
 					children: "세기 전"
@@ -63,6 +67,53 @@ function MembersPage() {
 								] }), /* @__PURE__ */ a("b", { children: real.length ? num(sum((day) => day.tripAdds)) : "—" })]
 							})
 						]
+					}),
+					/* @__PURE__ */ a("div", {
+						class: "charts",
+						children: [/* @__PURE__ */ a(ChartCard, {
+							title: "날짜별 가입 · 삭제",
+							children: [/* @__PURE__ */ a(Bars, {
+								labels,
+								series: [{
+									name: "가입",
+									tone: "c1",
+									values: oldFirst.map((day) => known(day, day.signups))
+								}, {
+									name: "삭제",
+									tone: "c2",
+									values: oldFirst.map((day) => known(day, day.deletions))
+								}],
+								label: `${days}일 날짜별 가입 · 계정 삭제`
+							}), /* @__PURE__ */ a(Legend, { items: [
+								{
+									label: "가입",
+									tone: "c1"
+								},
+								{
+									label: "삭제",
+									tone: "c2"
+								},
+								{
+									label: "세기 전",
+									tone: "not-yet"
+								}
+							] })]
+						}), /* @__PURE__ */ a(ChartCard, {
+							title: "날짜별 내 여행 담기",
+							children: [/* @__PURE__ */ a(Line, {
+								labels,
+								values: oldFirst.map((day) => known(day, day.tripAdds)),
+								tone: "c3",
+								name: "담기",
+								label: `${days}일 날짜별 내 여행 담기`
+							}), /* @__PURE__ */ a(Legend, { items: [{
+								label: "담기",
+								tone: "c3"
+							}, {
+								label: "세기 전",
+								tone: "not-yet"
+							}] })]
+						})]
 					}),
 					/* @__PURE__ */ a("section", {
 						class: "box",

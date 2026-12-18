@@ -4,8 +4,10 @@
 import { useState } from 'preact/hooks'
 import { Empty, Icon, Loaded, PeriodTabs, Shell, mount, useApi } from './parts.tsx'
 import { api } from './api.mts'
+import { Bars, ChartCard, Donut, Legend } from './charts.tsx'
+import type { Tone } from './charts.tsx'
 import { RUN_STATUS_LABEL, changeLine, kstTime, monthDay, num, sourceLabel } from './data.mts'
-import type { RunStatus } from './contract.mts'
+import type { CollectRuns, RunStatus } from './contract.mts'
 
 const BAD: RunStatus[] = ['partial', 'failed']
 const sourceStatus = (status: string): string => RUN_STATUS_LABEL[status as RunStatus] ?? status
@@ -14,18 +16,51 @@ function statusClass(status: RunStatus): string | undefined {
   return status === 'success' ? 'ok' : undefined
 }
 
+// 그래프 줄 — 차례별 새로 · 바뀜 · 사라짐(셈 전 차례는 빈칸) · 상태 비율 · 날짜별 API 사용 합계(출처별은 아래 표)
+const STATUS_TONE: Record<RunStatus, Tone> = { success: 'c3', partial: 'c4', failed: 'c2', running: 'c1' }
+function CollectCharts({ runs, apiCalls }: CollectRuns) {
+  const oldFirst = [...runs].reverse()
+  const runLabels = oldFirst.map(run => kstTime(run.startedAt).split(' ')[0] ?? '')
+  const changeSeries = [
+    { name: '새로', tone: 'c1' as const, values: oldFirst.map(run => run.changes?.new ?? null) },
+    { name: '바뀜', tone: 'c4' as const, values: oldFirst.map(run => run.changes?.changed ?? null) },
+    { name: '사라짐', tone: 'c2' as const, values: oldFirst.map(run => run.changes ? run.changes.goneEnded + run.changes.goneOther : null) },
+  ]
+  const statuses = (Object.keys(STATUS_TONE) as RunStatus[])
+    .map(status => ({ label: RUN_STATUS_LABEL[status], value: runs.filter(run => run.status === status).length, tone: STATUS_TONE[status] }))
+    .filter(part => part.value > 0)
+  const callSeries = [{ name: '부름', tone: 'c1' as const, values: apiCalls.map(day => day.sources.reduce((sum, source) => sum + source.calls, 0)) }]
+  return <div class="charts">
+    <ChartCard title="차례별 변화" note="빈칸은 서버가 세기 시작하기 전 수집이에요.">
+      <Bars labels={runLabels} series={changeSeries} label="수집 차례별 새로 · 바뀜 · 사라짐" />
+      <Legend items={[...changeSeries.map(item => ({ label: item.name, tone: item.tone })), { label: '셈 전', tone: 'not-yet' as const }]} />
+    </ChartCard>
+    <ChartCard title="수집 상태">
+      <div class="donut-row">
+        <Donut parts={statuses} center={`${num(runs.length)}번`} sub="돌린 차례" label={`수집 ${runs.length}번 상태별`} />
+        <Legend items={statuses.map(part => ({ label: part.label, value: num(part.value), tone: part.tone }))} />
+      </div>
+    </ChartCard>
+    {apiCalls.length ? <ChartCard title="날짜별 API 사용" note="모든 출처를 더한 부름 수 · 출처별은 아래 표에 있어요.">
+      <Bars labels={apiCalls.map(day => monthDay(day.day))} series={callSeries} label="날짜별 API 부름 수(모든 출처 합계)" />
+    </ChartCard> : null}
+  </div>
+}
+
 function CollectPage() {
   const [days, setDays] = useState<7 | 30>(7)
   const { load, reload } = useApi(() => api.collect(days), [days])
   const [open, setOpen] = useState<number | null>(null)
   return <Shell active="collect" title="수집 현황">
     <div class="title-row"><h1>수집 현황</h1><PeriodTabs days={days} onDays={setDays} /></div>
-    <Loaded load={load} retry={() => reload()}>{({ runs, apiCalls: calls }) => {
+    <Loaded load={load} retry={() => reload()}>{data => {
+      const { runs, apiCalls: calls } = data
       if (!runs.length) return <Empty text="수집 기록이 없어요" />
       // 서버는 날짜 오름차순으로 준다 — 최신이 앞에 오게 뒤집어 쓴다(YYYY-MM-DD 라 문자열 비교로 된다)
       const apiCalls = [...calls].sort((left, right) => right.day.localeCompare(left.day))
       const latest = apiCalls[0]
       return <>
+        <CollectCharts {...data} />
         <section class="box">
           <h2>돌린 차례</h2>
           <div class="day-list">{runs.map(run => <div class="day">

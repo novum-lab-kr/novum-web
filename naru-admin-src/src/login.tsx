@@ -15,7 +15,7 @@ function LoginPage() {
   // 미리보기 login.html?demo&state=locked 는 잠김(남은 9분) 화면을 바로 보인다
   const [locked, setLocked] = useState<number | null>(preview.demo && preview.state === 'locked' ? 540 : null)
   if (locked != null) return <div class="login-box">
-    <h1>나루 어드민</h1>
+    <h1><img class="logo" src="./naru-logo.png" alt="" width="40" height="40" />나루 어드민</h1>
     <p class="lock" role="alert">로그인을 잠시 막았어요 · {minutesLeft(locked)}분 뒤 다시 해 주세요</p>
     <button class="btn quiet wide" type="button" onClick={() => { setLocked(null); setError(null) }}>로그인 화면으로</button>
   </div>
@@ -36,7 +36,7 @@ function LoginPage() {
     }
   }
   return <form class="login-box" onSubmit={submit}>
-    <h1>나루 어드민</h1>
+    <h1><img class="logo" src="./naru-logo.png" alt="" width="40" height="40" />나루 어드민</h1>
     {preview.state === 'ended' ? <p class="notice" role="status">로그인이 끝났어요 · 다시 로그인해 주세요</p> : null}
     {error ? <ErrorBar text={error} /> : null}
     <label class="field"><span>아이디</span><input name="login" autocomplete="username" value={login} onInput={event => setLogin(event.currentTarget.value)} required /></label>

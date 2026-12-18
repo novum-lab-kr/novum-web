@@ -14,7 +14,13 @@ function LoginPage() {
 	if (locked != null) return /* @__PURE__ */ a("div", {
 		class: "login-box",
 		children: [
-			/* @__PURE__ */ a("h1", { children: "나루 어드민" }),
+			/* @__PURE__ */ a("h1", { children: [/* @__PURE__ */ a("img", {
+				class: "logo",
+				src: "./naru-logo.png",
+				alt: "",
+				width: "40",
+				height: "40"
+			}), "나루 어드민"] }),
 			/* @__PURE__ */ a("p", {
 				class: "lock",
 				role: "alert",
@@ -55,7 +61,13 @@ function LoginPage() {
 		class: "login-box",
 		onSubmit: submit,
 		children: [
-			/* @__PURE__ */ a("h1", { children: "나루 어드민" }),
+			/* @__PURE__ */ a("h1", { children: [/* @__PURE__ */ a("img", {
+				class: "logo",
+				src: "./naru-logo.png",
+				alt: "",
+				width: "40",
+				height: "40"
+			}), "나루 어드민"] }),
 			preview.state === "ended" ? /* @__PURE__ */ a("p", {
 				class: "notice",
 				role: "status",

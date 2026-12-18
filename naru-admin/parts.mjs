@@ -64,6 +64,19 @@ function MenuList({ active, pending }) {
 		}) }))
 	});
 }
+function Brand() {
+	return /* @__PURE__ */ a("a", {
+		class: "brand",
+		href: go("./index.html"),
+		children: [/* @__PURE__ */ a("img", {
+			class: "logo",
+			src: "./naru-logo.png",
+			alt: "",
+			width: "32",
+			height: "32"
+		}), "나루 어드민"]
+	});
+}
 function Shell({ active, title, children }) {
 	const [drawer, setDrawer] = d(false);
 	const [notice, setNotice] = d(null);
@@ -107,11 +120,7 @@ function Shell({ active, title, children }) {
 						onClick: () => setDrawer(true),
 						children: /* @__PURE__ */ a(Icon, { name: "menu" })
 					}),
-					/* @__PURE__ */ a("a", {
-						class: "brand",
-						href: go("./index.html"),
-						children: "나루 어드민"
-					}),
+					/* @__PURE__ */ a(Brand, {}),
 					/* @__PURE__ */ a("span", { class: "sp" }),
 					who ? /* @__PURE__ */ a("span", {
 						class: "who",
@@ -128,10 +137,10 @@ function Shell({ active, title, children }) {
 			/* @__PURE__ */ a("nav", {
 				class: "lnb",
 				"aria-label": "메뉴",
-				children: /* @__PURE__ */ a(MenuList, {
+				children: [/* @__PURE__ */ a(Brand, {}), /* @__PURE__ */ a(MenuList, {
 					active,
 					pending
-				})
+				})]
 			}),
 			/* @__PURE__ */ a("div", {
 				class: drawer ? "drawer open" : "drawer",
@@ -152,7 +161,16 @@ function Shell({ active, title, children }) {
 								"aria-label": "메뉴 닫기",
 								onClick: () => setDrawer(false),
 								children: /* @__PURE__ */ a(Icon, { name: "close" })
-							}), /* @__PURE__ */ a("b", { children: "나루 어드민" })]
+							}), /* @__PURE__ */ a("b", {
+								class: "brand",
+								children: [/* @__PURE__ */ a("img", {
+									class: "logo",
+									src: "./naru-logo.png",
+									alt: "",
+									width: "32",
+									height: "32"
+								}), "나루 어드민"]
+							})]
 						}),
 						/* @__PURE__ */ a(MenuList, {
 							active,

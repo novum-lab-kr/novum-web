@@ -66,6 +66,11 @@ function MenuList({ active, pending }: { active: Menu; pending: number | null })
   </li>)}</ul>
 }
 
+// 나루 로고 + 이름(폰 폭은 머리 줄 · 넓으면 왼쪽 메뉴 맨 위 — admin.css)
+function Brand() {
+  return <a class="brand" href={go('./index.html')}><img class="logo" src="./naru-logo.png" alt="" width="32" height="32" />나루 어드민</a>
+}
+
 export function Shell({ active, title, children }: { active: Menu; title: string; children: ComponentChildren }) {
   const [drawer, setDrawer] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -94,16 +99,16 @@ export function Shell({ active, title, children }: { active: Menu; title: string
   return <div class="shell">
     <header class="top">
       <button class="icon-btn burger" type="button" aria-label="메뉴 열기" aria-expanded={drawer} aria-controls="drawer" onClick={() => setDrawer(true)}><Icon name="menu" /></button>
-      <a class="brand" href={go('./index.html')}>나루 어드민</a>
+      <Brand />
       <span class="sp"></span>
       {who ? <span class="who">{who}</span> : null}
       <button class="btn quiet small top-logout" type="button" onClick={logout}>로그아웃</button>
     </header>
-    <nav class="lnb" aria-label="메뉴"><MenuList active={active} pending={pending} /></nav>
+    <nav class="lnb" aria-label="메뉴"><Brand /><MenuList active={active} pending={pending} /></nav>
     <div class={drawer ? 'drawer open' : 'drawer'} id="drawer" hidden={!drawer}>
       <div class="drawer-back" onClick={() => setDrawer(false)}></div>
       <nav class="drawer-panel" aria-label="메뉴">
-        <div class="drawer-head"><button class="icon-btn" type="button" aria-label="메뉴 닫기" onClick={() => setDrawer(false)}><Icon name="close" /></button><b>나루 어드민</b></div>
+        <div class="drawer-head"><button class="icon-btn" type="button" aria-label="메뉴 닫기" onClick={() => setDrawer(false)}><Icon name="close" /></button><b class="brand"><img class="logo" src="./naru-logo.png" alt="" width="32" height="32" />나루 어드민</b></div>
         <MenuList active={active} pending={pending} />
         <button class="drawer-logout" type="button" onClick={logout}><Icon name="signOut" />로그아웃</button>
       </nav>

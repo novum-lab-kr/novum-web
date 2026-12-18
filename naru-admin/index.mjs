@@ -1,7 +1,8 @@
 import { Fragment as M } from "./npm/preact/dist/preact.mjs";
 import { Icon, Loaded, Shell, go, mount, useApi } from "./parts.mjs";
+import { ChartCard, Donut, Legend, Meters, TONES } from "./charts.mjs";
 import { api } from "./api.mjs";
-import { REASON_LABEL, RUN_STATUS_LABEL, changeLine, kstTime } from "./data.mjs";
+import { REASON_LABEL, RUN_STATUS_LABEL, changeLine, kstTime, num } from "./data.mjs";
 import { LANGS, REVIEW_REASONS } from "./contract.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/index.tsx
@@ -128,6 +129,85 @@ function BannerCard({ banners }) {
 		})]
 	});
 }
+function DashCharts({ data }) {
+	const reasons = REVIEW_REASONS.map((reason, index) => ({
+		label: REASON_LABEL[reason],
+		value: data.review.byReason[reason],
+		tone: TONES[index % TONES.length] ?? "c1"
+	}));
+	const changes = data.lastCollect?.changes ?? null;
+	const { live, limit } = data.banners;
+	return /* @__PURE__ */ a("div", {
+		class: "charts",
+		children: [
+			/* @__PURE__ */ a(ChartCard, {
+				title: "확인 대기 사유",
+				children: /* @__PURE__ */ a("div", {
+					class: "donut-row",
+					children: [/* @__PURE__ */ a(Donut, {
+						parts: reasons,
+						center: `${num(data.review.total)}건`,
+						sub: "확인 대기",
+						label: `확인 대기 ${data.review.total}건 사유별`
+					}), /* @__PURE__ */ a(Legend, { items: reasons.map((part) => ({
+						label: part.label,
+						value: num(part.value),
+						tone: part.tone
+					})) })]
+				})
+			}),
+			/* @__PURE__ */ a(ChartCard, {
+				title: "어제 수집 변화",
+				note: changes ? `행사 ${num(changes.previous)} → ${num(changes.current)}` : void 0,
+				children: changes ? /* @__PURE__ */ a(Meters, { parts: [
+					{
+						label: "새로",
+						value: changes.new,
+						tone: "c1"
+					},
+					{
+						label: "바뀜",
+						value: changes.changed,
+						tone: "c4"
+					},
+					{
+						label: "사라짐",
+						value: changes.goneEnded + changes.goneOther,
+						tone: "c2"
+					}
+				] }) : /* @__PURE__ */ a("p", {
+					class: "muted",
+					children: data.lastCollect ? changeLine(null) : "수집 기록이 없어요"
+				})
+			}),
+			/* @__PURE__ */ a(ChartCard, {
+				title: "홈 배너 노출",
+				children: /* @__PURE__ */ a("div", {
+					class: "donut-row",
+					children: [/* @__PURE__ */ a(Donut, {
+						parts: [{
+							label: "노출 중",
+							value: live,
+							tone: "c3"
+						}],
+						total: limit,
+						center: `${live}/${limit}`,
+						sub: "노출 중",
+						label: `홈 배너 노출 ${live}/${limit}`
+					}), /* @__PURE__ */ a(Legend, { items: [{
+						label: "노출 중",
+						value: num(live),
+						tone: "c3"
+					}, {
+						label: "빈 자리",
+						value: num(Math.max(limit - live, 0)),
+						tone: "not-yet"
+					}] })]
+				})
+			})
+		]
+	});
+}
 function MainPage() {
 	const { load, reload } = useApi(() => api.dashboard(), []);
 	return /* @__PURE__ */ a(Shell, {
@@ -140,7 +220,7 @@ function MainPage() {
 			children: (data) => {
 				const { missing, drafts } = data.seasonSpots;
 				const nothing = !data.review.total && !LANGS.some((lang) => missing[lang]) && !drafts.texts && !drafts.images;
-				return /* @__PURE__ */ a("div", {
+				return /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("div", {
 					class: "cards",
 					children: [
 						nothing ? /* @__PURE__ */ a("p", {
@@ -152,7 +232,7 @@ function MainPage() {
 						/* @__PURE__ */ a(SpotCard, { spots: data.seasonSpots }),
 						/* @__PURE__ */ a(BannerCard, { banners: data.banners })
 					]
-				});
+				}), /* @__PURE__ */ a(DashCharts, { data })] });
 			}
 		})]
 	});
