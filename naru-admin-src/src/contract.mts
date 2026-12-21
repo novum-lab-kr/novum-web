@@ -119,8 +119,12 @@ export interface SpotImageCheck { season: CheckAnswer; place: CheckAnswer; sameS
 // photographer · shotMonth('2023-01' · 월 모르면 '2013') · check(null = 안 봄)는 2026-12-18 서버 설계에서 더한 칸 — 그 전 서버 응답에는 칸이 없다
 export interface SpotImage { id: number; url: string; thumbnailUrl: string | null; license: 'Type1' | 'Type3'; source: 'tourapi_kor' | 'photo_gallery'; contentId: string; placeName: string; status: SpotStatus; photographer?: string | null; shotMonth?: string | null; check?: SpotImageCheck | null }
 export interface SpotDrafts { texts: number; images: number }
+// 명소의 계절(기상청 구분 · 서버 Season) — null = 서버가 계절을 모르는 명소
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const
+export type Season = (typeof SEASONS)[number]
 // texts = 글 줄이 있는지(확인 대기 포함) · textStatus 로 공개 · 확인 대기를 가른다
-export interface SpotListItem { id: string; title: string; region: string | null; startDate: string; endDate: string; texts: Record<Lang, boolean>; textStatus: Record<Lang, SpotStatus | null>; images: Record<SpotStatus, number> }
+// season 은 2026-12-21 더한 칸(naru-server main 47fcee5 docs/admin-api.md 「GET /admin/season-spots」) — 그 전 서버 응답에는 칸이 없어 화면은 '계절 모름' 한 묶음으로 보인다
+export interface SpotListItem { id: string; title: string; region: string | null; startDate: string; endDate: string; season?: Season | null; texts: Record<Lang, boolean>; textStatus: Record<Lang, SpotStatus | null>; images: Record<SpotStatus, number> }
 export interface SpotList { items: SpotListItem[]; missing: Record<Lang, number>; drafts: SpotDrafts }
 // 서버 파일 content/seasons.json 의 명소 하나(화면이 쓰는 칸)
 export interface SeasonSpot { id: string; title: string; titleEn: string | null; titleJa: string | null; startDate: string; endDate: string; region: string | null; place: string | null; sourceName: string; sourceUrl: string }

@@ -110,6 +110,8 @@ legend{padding:0;margin-bottom:6px;font-weight:600;font-size:12px;color:var(--mu
 /* 화면 바로 아래 묶음 · 걸러 보기 · 숫자 줄 = 흰 둥근 카드(숫자 카드 · 오류 · 빈 화면 · 넓은 화면 전용 줄은 따로) */
 .page>.box:not(.card):not(.fail):not(.empty):not(.wide-only),.filters,.stats,.chart-card{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
 .page>.box:not(.card):not(.fail):not(.empty):not(.wide-only):has(>.list){padding:6px 8px 8px}
+/* 표 상자 위 묶음 제목(계절 명소 계절별) — 상자 안쪽 여백이 좁아 제목만 띄운다 */
+.page>.box>.list-head{padding:12px 12px 2px;margin:0}
 .offline{display:grid;gap:6px;justify-items:start;padding:16px;background:var(--wash);border-radius:var(--radius)}
 .fail,.error-bar,.errors,.lock{border-radius:var(--radius);background:var(--red-soft);color:var(--ink)}
 .fail{display:flex;align-items:center;gap:10px;padding:12px 14px}

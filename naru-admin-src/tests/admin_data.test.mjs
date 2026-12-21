@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   period, periodStatus, PERIOD_LABEL, shown, pages, kstTime, kstToday, num, quickPublish, nextCardIndex, changed, compareRows, imageLicense, webUrl, hideError, NOTE_MAX,
-  move, notShown, periodErrors, langLocked, textErrors, appText, BODY_MAX, changeLine, counted, fieldLabel, changeValue, changeReason, minutesLeft, sourceLabel, hasDraft, koShown, textAction, draftLangs, seenAt, changedLangs, publishedTexts, putText, hiddenTexts,
+  move, notShown, periodErrors, langLocked, textErrors, appText, BODY_MAX, changeLine, counted, fieldLabel, changeValue, changeReason, minutesLeft, sourceLabel, hasDraft, koShown, nameMatches, bySeason, textAction, draftLangs, seenAt, changedLangs, publishedTexts, putText, hiddenTexts,
 } from '../src/data.mts';
 
 // 나루 어드민 화면 규칙(data.mts) — 근거는 화면설계서 m-admin-storyboard.html 의 화면 ID · 계약 naru-server 08c25d8 docs/admin-api.md
@@ -160,4 +160,20 @@ test('계절 명소 409 뒤: 고치던 언어의 바뀐 서버 글은 따로 보
   assert.deepEqual(hiddenTexts({}, before, after, () => false), {});
   assert.deepEqual(hiddenTexts({ ja: text('j1') }, before, after, lang => lang === 'en'), { ja: text('j1'), en: text('e2') });
   assert.deepEqual(hiddenTexts({ en: text('e1') }, before, after, () => false), {});
+});
+
+test('계절 명소(M-13): 이름 검색 — 빈 칸이면 모두 · 앞뒤 빈칸 무시 · 없는 이름은 빠짐', () => {
+  const spot = { id: 'ss-a', title: '여의도 윤중로 벚꽃', region: '서울', startDate: '2027-03-29', endDate: '2027-04-01', texts: { ko: false, en: false, ja: false }, textStatus: { ko: null, en: null, ja: null }, images: { public: 0, draft: 0 } };
+  assert.equal(nameMatches(spot, ''), true);
+  assert.equal(nameMatches(spot, '  윤중로 '), true);
+  assert.equal(nameMatches(spot, '단풍'), false);
+});
+
+test('계절 명소(M-13): 계절 묶음 — 봄 · 여름 · 가을 · 겨울 순 · 모르는 계절은 맨 뒤 · 빈 계절은 빠짐 · 묶음 안은 받은 순서', () => {
+  const spot = (id, season) => ({ id, title: id, region: null, startDate: '2027-01-01', endDate: '2027-01-02', ...(season === undefined ? {} : { season }), texts: { ko: false, en: false, ja: false }, textStatus: { ko: null, en: null, ja: null }, images: { public: 0, draft: 0 } });
+  const groups = bySeason([spot('설산1', 'winter'), spot('모름1', null), spot('벚꽃1', 'spring'), spot('칸없음'), spot('설산2', 'winter'), spot('단풍1', 'autumn')]);
+  assert.deepEqual(groups.map(group => [group.season, group.spots.map(item => item.id)]), [
+    ['spring', ['벚꽃1']], ['autumn', ['단풍1']], ['winter', ['설산1', '설산2']], [null, ['모름1', '칸없음']],
+  ]);
+  assert.deepEqual(bySeason([]), []);
 });

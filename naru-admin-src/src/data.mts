@@ -1,8 +1,8 @@
 // 나루 어드민 — 화면 규칙과 글자(그리기는 *.tsx). Node 시험이 읽도록 .mts 에 둔다.
 // 값의 모양은 관리 API 계약(contract.mts · naru-server 4a0e657 docs/admin-api.md)을 그대로 쓴다.
 // 규칙의 근거는 화면설계서 docs/knowledge/items/naru/sketches/m-admin-storyboard.html(화면 ID M-xx) · admin-plan.md 4절.
-import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, SpotImage, SpotImageCheck, SpotListItem, SpotRef, SpotStatus, SpotText, SpotTextInput, TextLicense } from './contract.mts'
-import { HIDE_REASONS, LANGS } from './contract.mts'
+import type { Banner, Category, ChangeCounts, ChangeItem, EventDetail, EventImage, EventListItem, EventState, HideReason, Lang, ReviewReason, RunStatus, Season, SpotImage, SpotImageCheck, SpotListItem, SpotRef, SpotStatus, SpotText, SpotTextInput, TextLicense } from './contract.mts'
+import { HIDE_REASONS, LANGS, SEASONS } from './contract.mts'
 import { ApiError } from './api.mts'
 
 // ── 글자 ──────────────────────────────────────────────
@@ -167,6 +167,16 @@ export function textErrors(form: TextForm, lang: Lang, otherLangsWritten: boolea
 
 // 확인 대기(AI 초안) 글이나 사진이 있는 명소(M-13 거르기)
 export const hasDraft = (spot: SpotListItem): boolean => LANGS.some(lang => spot.textStatus[lang] === 'draft') || spot.images.draft > 0
+// 이름 검색(M-13) — 한국어 이름에 친 글자가 들어 있나 · 빈 칸이면 모두 · 앞뒤 빈칸은 무시
+export const nameMatches = (spot: SpotListItem, typed: string): boolean => spot.title.includes(typed.trim())
+// 계절 묶음(M-13) — 봄 · 여름 · 가을 · 겨울 순, 계절을 모르는(칸이 없거나 null) 명소는 맨 뒤 · 명소가 없는 계절은 뺀다 · 묶음 안은 받은 순서(시작일 순)
+export const SEASON_NAME: Record<Season, string> = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' }
+export interface SeasonGroup { season: Season | null; spots: SpotListItem[] }
+export const bySeason = (spots: SpotListItem[]): SeasonGroup[] => {
+  const groups: SeasonGroup[] = [...SEASONS, null].map(season => ({ season, spots: [] }))
+  for (const spot of spots) groups.find(group => group.season === (spot.season ?? null))?.spots.push(spot)
+  return groups.filter(group => group.spots.length)
+}
 // 앱에 소개가 나가나 — 공개된 한국어 글이 있어야 한다(확인 대기는 안 나감 · 계약 6절)
 export const koShown = (spot: SpotListItem): boolean => spot.textStatus.ko === 'public'
 // 소개 글 아래 버튼(M-14) — 확인 대기 초안을 고치지 않았으면 그대로 공개(POST publish) · 고쳤거나 공개 글 · 새 글이면 저장(PUT = 공개)

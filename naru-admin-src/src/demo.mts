@@ -4,7 +4,7 @@
 // 계절 명소 이름 · 날짜는 naru-server 08c25d8 content/seasons.json 에서 몇 곳 옮겼다. 행사 · AI 초안 글 · 사진 후보는 지어낸 예시.
 import { ApiError } from './api.mts'
 import type { Method, Transport } from './api.mts'
-import type { Banner, BannerList, Category, ChangeItem, ChangeTargetKind, CollectRun, EventDetail, EventImage, EventListItem, EventSource, HideReason, Lang, ReviewReason, SeasonSpot, SpotImage, SpotStatus, SpotText, SpotTextInput } from './contract.mts'
+import type { Banner, BannerList, Category, ChangeItem, ChangeTargetKind, CollectRun, EventDetail, EventImage, EventListItem, EventSource, HideReason, Lang, ReviewReason, Season, SeasonSpot, SpotImage, SpotStatus, SpotText, SpotTextInput } from './contract.mts'
 import { CATEGORIES, LANGS, REVIEW_REASONS } from './contract.mts'
 import type { PreviewState } from './preview.mts'
 
@@ -46,6 +46,9 @@ const EVENTS: DemoEvent[] = [
   event({ id: 'festival_std:77', title: '화천 산천어축제', category: 'festival', state: 'public', startDate: '2027-01-09', endDate: '2027-01-31', place: '화천천 일대', region: '강원', source: 'festival_std' }),
   event({ id: 'cultureinfo:211', title: '가을 단풍 음악회', category: 'concert', state: 'public', startDate: '2026-11-01', endDate: '2026-11-02', place: '남산골한옥마을', region: '서울', source: 'cultureinfo' }),
 ]
+
+// 가짜 계절 — 서버는 목록 항목마다 season 을 준다(상세 spot 에는 없다)
+const DEMO_SEASON: Record<string, Season> = { 'ss-cherry-yeouido': 'spring', 'ss-foliage-odaesan': 'autumn', 'ss-foliage-jirisan': 'autumn', 'ss-snow-gwanggyosan': 'winter', 'ss-snow-gamaksan': 'winter' }
 
 const SPOTS: SeasonSpot[] = [
   { id: 'ss-cherry-yeouido', title: '여의도 윤중로 벚꽃', titleEn: 'Yeouido Yunjung-ro Cherry Blossoms', titleJa: '汝矣島 輪中路の桜', startDate: '2027-03-29', endDate: '2027-04-01', region: '서울', place: '여의도 윤중로', sourceName: '기상청 날씨누리 · 봄꽃 개화 현황(벚꽃 · 2026 관측)', sourceUrl: 'https://www.weather.go.kr/w/forecast/life/seasonal-observation/spring-flower.do' },
@@ -228,7 +231,7 @@ function get(store: Store, path: string, params: URLSearchParams, empty: boolean
     return { limit: BANNER_LIMIT, active, ended } satisfies BannerList
   }
   if (path === '/season-spots') {
-    return { items: spots.map(spot => ({ id: spot.id, title: spot.title, region: spot.region, startDate: spot.startDate, endDate: spot.endDate, texts: { ko: written(spot.id, 'ko'), en: written(spot.id, 'en'), ja: written(spot.id, 'ja') },
+    return { items: spots.map(spot => ({ id: spot.id, title: spot.title, region: spot.region, startDate: spot.startDate, endDate: spot.endDate, season: DEMO_SEASON[spot.id] ?? null, texts: { ko: written(spot.id, 'ko'), en: written(spot.id, 'en'), ja: written(spot.id, 'ja') },
       textStatus: { ko: statusOf(spot.id, 'ko'), en: statusOf(spot.id, 'en'), ja: statusOf(spot.id, 'ja') }, images: imageCount(spot.id) })), missing, drafts }
   }
   const spotMatch = /^\/season-spots\/([^/]+)$/.exec(path)

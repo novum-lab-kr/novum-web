@@ -212,6 +212,13 @@ var EVENTS = [
 		source: "cultureinfo"
 	})
 ];
+var DEMO_SEASON = {
+	"ss-cherry-yeouido": "spring",
+	"ss-foliage-odaesan": "autumn",
+	"ss-foliage-jirisan": "autumn",
+	"ss-snow-gwanggyosan": "winter",
+	"ss-snow-gamaksan": "winter"
+};
 var SPOTS = [
 	{
 		id: "ss-cherry-yeouido",
@@ -829,6 +836,7 @@ function get(store, path, params, empty) {
 			region: spot.region,
 			startDate: spot.startDate,
 			endDate: spot.endDate,
+			season: DEMO_SEASON[spot.id] ?? null,
 			texts: {
 				ko: written(spot.id, "ko"),
 				en: written(spot.id, "en"),

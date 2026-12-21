@@ -33,4 +33,10 @@ var TEXT_LICENSES = [
 	"kogl1",
 	"kogl3"
 ];
-export { CATEGORIES, EVENT_SOURCES, HIDE_REASONS, LANGS, REVIEW_REASONS, TEXT_LICENSES };
+var SEASONS = [
+	"spring",
+	"summer",
+	"autumn",
+	"winter"
+];
+export { CATEGORIES, EVENT_SOURCES, HIDE_REASONS, LANGS, REVIEW_REASONS, SEASONS, TEXT_LICENSES };

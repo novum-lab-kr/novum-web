@@ -1,4 +1,4 @@
-import { HIDE_REASONS, LANGS } from "./contract.mjs";
+import { HIDE_REASONS, LANGS, SEASONS } from "./contract.mjs";
 import { ApiError } from "./api.mjs";
 // src/data.mts
 var STATE_LABEL = {
@@ -179,6 +179,21 @@ function textErrors(form, lang, otherLangsWritten) {
 	return errors;
 }
 var hasDraft = (spot) => LANGS.some((lang) => spot.textStatus[lang] === "draft") || spot.images.draft > 0;
+var nameMatches = (spot, typed) => spot.title.includes(typed.trim());
+var SEASON_NAME = {
+	spring: "봄",
+	summer: "여름",
+	autumn: "가을",
+	winter: "겨울"
+};
+var bySeason = (spots) => {
+	const groups = [...SEASONS, null].map((season) => ({
+		season,
+		spots: []
+	}));
+	for (const spot of spots) groups.find((group) => group.season === (spot.season ?? null))?.spots.push(spot);
+	return groups.filter((group) => group.spots.length);
+};
 var koShown = (spot) => spot.textStatus.ko === "public";
 var textAction = (status, dirty) => status === "draft" && !dirty ? "publish" : "save";
 var draftLangs = (texts) => LANGS.filter((lang) => texts[lang]?.status === "draft");
@@ -295,4 +310,4 @@ function changeReason(reason) {
 	return label ? [HIDE_REASON_LABEL[label], ...rest].join(" · ") : reason;
 }
 var minutesLeft = (seconds) => Math.max(1, Math.ceil(seconds / 60));
-export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, canPublishMany, changeLine, changeReason, changeValue, changed, changedLangs, checkLabels, compareRows, counted, draftLangs, fieldLabel, hasDraft, hiddenTexts, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, photoSourceLabel, pickedDrafts, publishManyError, publishedTexts, putText, quickPublish, seenAt, shotLabel, shown, sourceLabel, textAction, textErrors, webUrl };
+export { BODY_MAX, CATEGORY_LABEL, HIDE_REASON_LABEL, LANG_LABEL, LANG_NAME, PERIOD_LABEL, REASON_LABEL, REASON_NOTE, RUN_STATUS_LABEL, SEASON_NAME, SPOT_STATUS_LABEL, STATE_LABEL, TEXT_LICENSE_LABEL, appText, bySeason, canPublishMany, changeLine, changeReason, changeValue, changed, changedLangs, checkLabels, compareRows, counted, draftLangs, fieldLabel, hasDraft, hiddenTexts, hideError, imageLicense, koShown, kstTime, kstToday, langLocked, minutesLeft, monthDay, move, nameMatches, nextCardIndex, notShown, num, pages, period, periodErrors, periodStatus, photoSourceLabel, pickedDrafts, publishManyError, publishedTexts, putText, quickPublish, seenAt, shotLabel, shown, sourceLabel, textAction, textErrors, webUrl };
