@@ -146,7 +146,7 @@
     <div class="grid flip-g">
       <div class="txt">
         <h3 data-t="f.bd.lh">Learning</h3>
-        <p data-t="f.bd.lp">The Learning tab gathers learning candidates: gotchas agents ran into while working, batched by the repository notebook they belong to. Show, edit or delete each one, then add the checked ones as a batch. What you add goes into that repository's notebook, which agents read before they start and which is shared with your team through git. Personal memory shows what Claude and Codex remembered from conversations, read only.</p>
+        <p data-t="f.bd.lp">The Learning tab gathers learning candidates: gotchas agents ran into while working, batched by the repository notebook they belong to. When you correct an agent about how a repository or the work should go, that correction becomes a candidate too. Show, edit or delete each one, then add the checked ones as a batch. What you add goes into that repository's notebook, which agents read before they start and which is shared with your team through git. Personal memory shows what Claude and Codex remembered from conversations, read only.</p>
       </div>
       <figure class="shot part" style="--ar:calc(2880/1868)"><div class="part-in"><img src="/assets/shots/board-learning.webp" width="2880" height="1868" loading="lazy" alt="The Worklist's Learning tab: learning candidates batched for the web and api notebooks with Add batch buttons, and learned items listed by repository." data-ta="alt:f.bd.alt3"></div></figure>
     </div>
@@ -307,6 +307,7 @@
           <li data-t="f.rv.l4">Review results and merges are recorded on the plan and the pull request</li>
           <li data-t="f.rv.l6">Claude and Codex review side by side and both must approve; without Codex, Claude reviews twice with different models. Small PRs get one quick review</li>
           <li data-t="f.rv.l7">When Claude hits its usage limit, reviews switch to Codex, and each review records which engine made it. Codex reviewers run in a sandbox that can only write review results, not the code under review</li>
+          <li data-t="f.rv.l8">Risky changes (running commands, writing files, sign-in and permissions, secrets, outside input or server access) also get a read-only security reviewer next to the reviewer. A high-severity finding stops the PR and the merge until it is fixed and reviewed again</li>
           <li data-t="f.rv.l5">Turn Auto PR off to skip the pull request; the work branch merges straight into the base branch, following your Merge setting. A wide change (5 or more code files, 150 or more lines, or sensitive paths) still gets an automatic review before the merge, unless Merge is Manual</li>
         </ul>
       </div>
