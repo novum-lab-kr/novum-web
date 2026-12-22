@@ -16,7 +16,7 @@ const outDir = process.env.SYUNG_ADMIN_OUT ?? path.join(import.meta.dirname, '..
 // 빌드가 만드는 코드(그대로 복사하지 않는다)
 const CODE = /\.(mjs|mts|ts|tsx)$/
 // 화면마다 HTML 의 <script type="module" src="./<이름>.mjs"> 가 부르는 모듈
-const PAGES = ['status', 'members', 'debug', 'learning']
+const PAGES = ['status', 'members', 'debug', 'learning', 'bug_reports']
 
 // 모듈이 아닌 파일(HTML · vendor/ 전부)을 결과 폴더의 같은 자리로 그대로 복사한다
 function staticFiles(dir: string = root): string[] {

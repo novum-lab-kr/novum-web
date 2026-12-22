@@ -12,7 +12,9 @@ var ACTIONS = {
 	avatar_view: "사진 보기",
 	name: "닉네임 초기화",
 	developer_on: "개발자 지정",
-	developer_off: "개발자 해제"
+	developer_off: "개발자 해제",
+	bug_report_view: "버그 신고 보기",
+	bug_report_delete: "버그 신고 지우기"
 };
 var CHARACTERS = {
 	sprout: "새싹 볼빵 후디",

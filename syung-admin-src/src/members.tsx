@@ -323,3 +323,6 @@ function MembersPage() {
 main.textContent = '';
 set({});
 loadStats(); loadList();
+// 버그 신고 상세의 [회원 상세 보기](/admin/members?id=<번호>)로 들어오면 그 회원을 바로 연다
+const linked = new URLSearchParams(location.search).get('id');
+if (linked && /^[0-9]{1,12}$/.test(linked)) openMember(Number(linked));

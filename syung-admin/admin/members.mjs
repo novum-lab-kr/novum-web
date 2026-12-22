@@ -794,3 +794,5 @@ main.textContent = "";
 set({});
 loadStats();
 loadList();
+var linked = new URLSearchParams(location.search).get("id");
+if (linked && /^[0-9]{1,12}$/.test(linked)) openMember(Number(linked));

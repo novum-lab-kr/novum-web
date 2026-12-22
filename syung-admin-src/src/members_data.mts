@@ -35,7 +35,7 @@ export interface Place { id:number; name:string; from:Spot; to:Spot }
 
 const PROVIDERS:Record<string, string> = { kakao: '카카오', google: '구글', apple: 'Apple' };
 const ACTIONS:Record<string, string> = { places: '장소 보기', logout: '강제 로그아웃', delete: '탈퇴 처리', avatar: '사진 내리기', avatar_view: '사진 보기', name: '닉네임 초기화',
-  developer_on: '개발자 지정', developer_off: '개발자 해제' };
+  developer_on: '개발자 지정', developer_off: '개발자 해제', bug_report_view: '버그 신고 보기', bug_report_delete: '버그 신고 지우기' };
 const CHARACTERS:Record<string, string> = { sprout: '새싹 볼빵 후디', builder: '꼬마 건설 반장', seonbi: '갓 쓴 꼬마 선비', visitor: '두근두근 나들이',
   scv: '테란 SCV', drone: '저그 드론', probe: '프로토스 프로브' };
 const CONSENT_STATES:Record<string, string> = { agreed: '동의', withdrawn: '철회' };
