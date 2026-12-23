@@ -1,0 +1,85 @@
+/* 무대(#tickets) — 한 자리에서 네 장면(출발 → 가는 중 → 내릴 때 → 도착해서). 한국어 · 영어 · 일본어판이 함께 쓴다(stage.js)
+   승차권 실물(.tk-*)은 intro.css 것 그대로, 잠금 화면 카드 · 알람은 슝 앱 화면대로 */
+.st-stage{background:#17181b;color:#fff;overflow:clip}
+.st-stage .wrap{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.st-words{min-height:250px}
+/* 영어 · 일본어는 글이 길어 글 자리를 더 잡는다(장면이 바뀌어도 노선이 안 움직이게) */
+.st-stage:lang(en) .st-words,.st-stage:lang(ja) .st-words{min-height:280px}
+.st-scene+.st-scene{margin-top:36px}
+.st-stage.on .st-scene{margin-top:0}.st-stage.on .st-scene:not(.now){display:none}
+.st-scene p{margin-top:14px;max-width:24em;font-size:19px;color:#d6dadd}
+.st-scene .st-fine{margin-top:18px;font-size:15px;line-height:1.6;color:#a3a9ad;white-space:pre-line}
+
+/* 노선 — 장면을 눌러 옮긴다 */
+.st-rail{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);max-width:calc(var(--n)*92px);margin:28px 0 0 -18px}
+.st-rail::before,.st-done{content:"";position:absolute;top:11px;left:calc(50%/var(--n));height:6px;border-radius:3px}
+.st-rail::before{right:calc(50%/var(--n));background:#3b3e41}
+.st-done{width:calc((100% - 100%/var(--n))*var(--at,0));background:#00a84d;transition:width .5s}
+.st-rail button{position:relative;display:grid;justify-items:center;gap:8px;min-height:60px;padding:0;border:0;background:none;color:#9aa0a4;font:400 18px/1.2 var(--round);cursor:pointer;white-space:nowrap}
+.st-rail button i{width:28px;height:28px;box-sizing:border-box;border:6px solid #3b3e41;border-radius:50%;background:#17181b;transition:.25s}
+.st-rail button.passed i{border-color:#00a84d}
+.st-rail button[aria-pressed=true]{color:#fff}.st-rail button[aria-pressed=true] i{border-color:var(--syung);background:var(--syung);scale:1.15}
+.st-rail button:hover{color:#fff}.st-rail button:focus-visible{outline:3px solid var(--syung);outline-offset:2px;border-radius:8px}
+.st-stage:not(.on) .st-rail{display:none}
+
+/* 보여 주는 자리 — 출발 장면은 승차권 두 장, 나머지는 휴대폰 */
+.st-show{display:grid;justify-items:center;align-items:center;min-height:628px}
+.st-show>*{grid-area:1/1}
+.st-stage .tks{display:grid;gap:26px}
+.st-stage .tk-demo{width:350px;max-width:none;zoom:1.25}
+.st-stage .tk-face{box-shadow:0 5px 0 #8a7400}.st-stage .tk-front{background:#fff3b1}.st-stage .tk-back{background:#fff8d4}
+.st-stage .tks>div:nth-child(1){transform:rotate(-3deg)}.st-stage .tks>div:nth-child(2){transform:translateX(26px) rotate(2deg)}
+.st-stage.on:not([data-at="0"]) .tks,.st-stage.on[data-at="0"] .st-phone{display:none}
+.st-stage:not(.on) .st-phone{display:none}
+
+/* 휴대폰 — 화면은 iPhone 크기(393)로 그리고 통째로 줄인다 */
+.st-phone{width:393px;padding:11px;border-radius:58px;background:#000;box-shadow:0 0 0 2px #3b3e41;zoom:.72}
+.st-screen{position:relative;height:850px;border-radius:48px;overflow:hidden;background:var(--bar,#ffd400);font-family:-apple-system,"SF Pro Text","Noto Sans KR",sans-serif;color:#fff}
+.st-screen.locked{background:linear-gradient(165deg,#2b3644,#171a20 58%,#0c0d10)}
+/* 앱 화면 그림 — 위 44px 는 그림 맨 윗줄 색으로 채운 상태 줄(둥근 모서리에 로고가 잘리지 않게) */
+.st-shot{position:absolute;z-index:2;left:0;top:44px;width:100%;height:calc(100% - 44px);max-width:none;object-fit:cover;object-position:top}
+.st-shot:not(.now),.st-screen.locked .st-shot{display:none}
+.st-isle{position:absolute;z-index:4;left:50%;top:12px;width:120px;height:35px;margin-left:-60px;border-radius:20px;background:#000}
+.st-lock{position:absolute;inset:78px 0 auto;display:grid;justify-items:center;line-height:1.15}.st-lock span{font-size:20px;font-weight:500;color:#ffffffd9}.st-lock b{font-size:92px;font-weight:600;letter-spacing:-.02em}
+.st-card{position:absolute;left:8px;right:8px;bottom:112px;display:flex;align-items:center;gap:12px;padding:16px;border-radius:26px;background:#ffffff24}
+.st-card img{flex:none;width:44px;height:44px}
+.st-card div{flex:1;min-width:0;display:grid;gap:4px;line-height:1.25}
+/* 앱 카드처럼 제목은 두 줄까지, 역 줄 · 도착 줄은 한 줄에서 말줄임 */
+.st-card div b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;font-weight:600}.st-card div span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-card .st-line{font-weight:600}.st-card .st-eta{color:#ebebf599}
+.st-left{flex:none;width:84px;text-align:right;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+/* 알람 — 화면을 덮고 끌 때까지 울린다 */
+.st-alarm{position:absolute;z-index:3;inset:0;display:grid;justify-items:center;align-content:center;gap:22px;padding:0 28px 60px;background:#000;text-align:center}
+.st-alarm[hidden],.st-line[hidden]{display:none}
+.st-alarm>svg{width:64px;height:64px;color:var(--syung)}
+.st-alarm strong{font-size:31px;font-weight:700;line-height:1.3}
+.st-alarm button{position:absolute;left:50%;bottom:74px;display:grid;place-items:center;width:88px;height:88px;margin-left:-44px;border:0;border-radius:50%;background:var(--syung);color:#141414;cursor:pointer}
+.st-alarm button svg{width:38px;height:38px}.st-alarm button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+
+@media (prefers-reduced-motion:no-preference){
+  .st-screen.ringing{animation:st-shake .5s 6}.ringing .st-alarm>svg{animation:st-swing .5s infinite alternate}
+  .st-alarm:not([hidden]){animation:st-rise .25s}
+  .st-shot.now{animation:st-fade .3s}
+}
+@keyframes st-shake{25%{translate:-3px 0}75%{translate:3px 0}}
+@keyframes st-swing{from{rotate:-12deg}to{rotate:12deg}}
+@keyframes st-rise{from{opacity:0;scale:1.06}}
+@keyframes st-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.st-done,.st-rail button i{transition:none}}
+
+@media (max-width:1160px){.st-stage .tk-demo{zoom:1.05}}
+@media (max-width:960px){.st-stage .tk-demo{zoom:.9}}
+/* 좁은 화면 — 글 · 노선 · 휴대폰이 한 화면에 들어오게 글 자리를 줄이고 휴대폰을 작게 */
+@media (max-width:820px){
+  .st-stage{padding:48px 0 56px}
+  .st-stage .wrap{grid-template-columns:minmax(0,1fr);gap:22px}
+  .st-stage.on .st-words{min-height:176px}
+  .st-scene p{margin-top:10px;font-size:17px}.st-scene .st-fine{margin-top:10px;font-size:14px}
+  .st-rail{margin:14px 0 0 -8px;max-width:calc(var(--n)*76px)}.st-rail button{font-size:16px}
+  .st-show{min-height:0;align-items:start}
+  .st-phone{zoom:.6}
+  /* 영어 · 일본어 — 글 자리가 늘어난 만큼 휴대폰을 줄여 한 화면에 들어오게 */
+  .st-stage.on:lang(en) .st-words,.st-stage.on:lang(ja) .st-words{min-height:208px}
+  .st-stage:lang(en) .st-phone,.st-stage:lang(ja) .st-phone{zoom:.56}
+  .st-stage .tks{gap:20px;padding-top:14px}.st-stage .tks>div:nth-child(2){transform:rotate(1.5deg)}
+}
+@media (max-width:389px){.st-stage .tk-demo{zoom:.8}.st-stage.on:lang(ja) .st-words{min-height:220px}}

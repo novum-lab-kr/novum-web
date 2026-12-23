@@ -53,9 +53,12 @@ new IntersectionObserver(([entry])=>{
   const [lat,lng,zoom,pitch,bearing]=JSON.parse(document.querySelector('#places button').dataset.view);
   map=new LiveMap(hole,{lat,lng,zoom,pitch,bearing});map.idle(1.1);
 },{rootMargin:'700px'}).observe(port);
+/* 구역의 40% 가 보이면 연다. 창이 낮아 40% 가 다 들어올 수 없으면(구역 740px 에 창 296px 미만) 창 높이의 80% 만큼 보일 때 연다 */
 let inside=false;
+const STEPS=16;
 new IntersectionObserver(([entry])=>{
-  if(entry.intersectionRatio>=.4&&!inside){inside=true;port.classList.add('go-in')}
+  const need=Math.min(entry.boundingClientRect.height*.4,(entry.rootBounds?.height??innerHeight)*.8);
+  if(entry.intersectionRect.height>=need-1&&!inside){inside=true;port.classList.add('go-in')}
   if(!entry.isIntersecting&&inside){inside=false;port.classList.remove('go-in')}
-},{threshold:[0,.4]}).observe(port);
+},{threshold:Array.from({length:STEPS+1},(unused,index)=>index*.4/STEPS)}).observe(port);
 }
