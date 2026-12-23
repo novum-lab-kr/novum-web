@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 슝 소개 사이트(영어 · https://syung.novum-lab.com/ja/). 한국어판 ../index.html 과 같은 내용 · 같은 구조로 같이 고친다.
+     자주 묻는 질문을 고치면 아래 JSON-LD(FAQPage)의 같은 글도 고친다 -->
+<script>
+/* 옛 지도 주소의 해시 옵션으로 들어오면 지도 주소로 넘긴다 — 이 쪽의 절 이름(route · ride · tickets · modes · features · faq — 절을 더하면 여기도)이 아닐 때만 */
+(function(){var h=location.hash.slice(1);if(h&&!/^(route|ride|tickets|modes|features|faq)$/.test(h))location.replace('https://map.syung.novum-lab.com/'+location.hash)})();
+</script>
+<title>Syung — ソウル首都圏の地下鉄リアルタイム位置・経路検索・今日のイベント</title>
+<meta name="description" content="Syungは、ソウル首都圏の地下鉄が今どこを走っているかを実際の線路の上に表示するリアルタイム地図です。乗り場までの道、乗り換える列車、今日ソウルで開かれている文化イベントまで見られます。アプリは準備中で、今はウェブですぐに使えます。">
+<link rel="canonical" href="https://syung.novum-lab.com/ja/">
+<link rel="alternate" hreflang="ko" href="https://syung.novum-lab.com/">
+<link rel="alternate" hreflang="en" href="https://syung.novum-lab.com/en/">
+<link rel="alternate" hreflang="ja" href="https://syung.novum-lab.com/ja/">
+<link rel="alternate" hreflang="x-default" href="https://syung.novum-lab.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Syung">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://syung.novum-lab.com/ja/">
+<meta property="og:title" content="Syung — ソウル首都圏の地下鉄リアルタイム位置・経路検索・今日のイベント">
+<meta property="og:description" content="ソウル首都圏の地下鉄が今どこを走っているかを、実際の線路の上に表示するリアルタイム地図。乗り換える列車も、今日ソウルで開かれているイベントもわかります。">
+<meta property="og:image" content="https://syung.novum-lab.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Syungの地図 — ソウル中心部の路線を走る列車">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Syung — ソウル首都圏の地下鉄リアルタイム位置・経路検索・今日のイベント">
+<meta name="twitter:description" content="ソウル首都圏の地下鉄が今どこを走っているかを、実際の線路の上に表示するリアルタイム地図。乗り換える列車も、今日ソウルで開かれているイベントもわかります。">
+<meta name="twitter:image" content="https://syung.novum-lab.com/og.jpg">
+<link rel="icon" href="../../brand/favicon.ico" sizes="48x48">
+<link rel="icon" href="../../brand/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="../../brand/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="../../brand/syung-light-180.png">
+<meta name="theme-color" content="#ffd400">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../intro.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://syung.novum-lab.com/ja/#app",
+      "name": "Syung",
+      "alternateName": "슝",
+      "url": "https://map.syung.novum-lab.com/",
+      "description": "ソウル首都圏の地下鉄が今どこを走っているかを実際の線路の上に表示するリアルタイム地図。乗り場までの道、乗り換える列車、ソウルの文化イベントと混雑度を見られる。",
+      "applicationCategory": "TravelApplication",
+      "operatingSystem": "Web",
+      "browserRequirements": "JavaScript · WebGL",
+      "inLanguage": [
+        "ko",
+        "en",
+        "ja",
+        "zh-Hans",
+        "zh-Hant"
+      ],
+      "image": "https://syung.novum-lab.com/og.jpg",
+      "screenshot": [
+        "https://syung.novum-lab.com/shots/basic.jpg",
+        "https://syung.novum-lab.com/shots/route.jpg",
+        "https://syung.novum-lab.com/shots/city.jpg",
+        "https://syung.novum-lab.com/shots/joseon.jpg"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://syung.novum-lab.com/ja/#faq",
+      "inLanguage": "ja",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "地図に表示される列車の位置はどのくらい正確ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "リアルタイムの列車データは実際より20秒から1分ほど遅れ、列車の位置は15〜25秒ごとに更新されます。Syungはその間を線路に沿ってつないで描くため、実際の列車と少しずれることがあります。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "乗車券とは何ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "よく乗るルートを保存しておくものです。出発地・目的地・出発時刻・乗る曜日を決めておくと、次に乗る日のその時刻に合わせてルートを探し、選んだルートを乗車券に保存します。裏返すと乗り換える場所と出発時刻が見え、今日乗る乗車券には「今日」と表示されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ログインは必要ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "地図、経路検索、乗車案内はログインなしで使えます。乗車券を保存するときと、位置共有のリンクを送るときだけログインが必要です。リンクを受け取った人はログインなしで見られます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "データはどこから来ていますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "路線・駅・時刻表は韓国交通研究院 国家交通データベース（KTDB）の公共交通GTFS、リアルタイムの列車・バス路線・文化イベント・混雑度はソウル市オープンデータ広場、見どころは韓国観光公社、天気は韓国気象庁、建物は韓国国土交通部のデータです。背景地図と線路の形はOpenStreetMap contributors（ODbL）とOpenMapTilesのものです。すべての出典は地図のメニューにあります。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "スマートフォンでも使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。今はスマートフォンでもパソコンでも、ブラウザですぐに開けます。インストールは不要です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "どの言語に対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "地図は韓国語・英語・日本語・中国語（簡体字・繁体字）で使えます。最初は端末の言語に合わせて表示され、メニューで変更できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "アプリはダウンロードできますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "まだできません。iOS・Androidアプリを準備中で、ストアにはまだ公開していません。それまでは同じ地図をウェブで使えます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "アプリが出たら、乗車券を作り直す必要がありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。乗車券はサーバーに保存されるので、アプリで同じアカウントにログインすればそのまま使えます。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top live" id="live" data-map="/?lang=ja#app" data-title="Syungのリアルタイム地図" data-wake="動く地図を表示">
+  <picture class="poster"><source media="(max-width:820px)" srcset="../shots/live-mb.webp"><img src="../shots/live-pc.webp" alt="Syungの地図 — ソウル首都圏の路線と列車"></picture>
+  <div class="grab" tabindex="0" role="group" aria-label="Syungの地図。矢印キーで動かせます"></div>
+  <div class="bar"><img src="../../brand/syung-light.svg" alt=""><b>Syung</b><nav><a href="../" hreflang="ko" lang="ko">한국어</a><a href="../en/" hreflang="en" lang="en">English</a></nav></div>
+  <div class="hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>ドラッグして動かせます</div>
+  <div class="tools" role="group" aria-label="地図を動かす"><button type="button" data-zoom="0.8" aria-label="拡大">+</button><button type="button" data-zoom="-0.8" aria-label="縮小">−</button><button type="button" data-turn="45" aria-label="回転">↻</button></div>
+  <div class="say">
+    <h1><span>乗ればスーッ、</span><span>降りればぴたっ！</span></h1>
+    <span class="line1"><span>電車の到着も、降りる駅のお知らせも、</span><span>今日のおでかけ先も。</span></span>
+    <div class="hands">
+      <div class="choice" role="group" aria-label="見る場所を選ぶ" id="places"><button type="button" data-view="[37.5385, 127.0205, 14.1, 58, -28]" aria-pressed="true">トンホ大橋</button><button type="button" data-view="[37.5555, 126.9722, 15.3, 58, 15]" aria-pressed="false">ソウル駅</button><button type="button" data-view="[37.4979, 127.0276, 15, 58, -30]" aria-pressed="false">カンナム駅</button><button type="button" data-view="[37.5125, 127.1005, 14.9, 60, -40]" aria-pressed="false">チャムシル</button></div>
+      <div class="choice worlds" role="group" aria-label="地図モード" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">今のソウル</button><button type="button" data-mode="joseon" aria-pressed="false">朝鮮</button><button type="button" data-mode="coaster" aria-pressed="false">ジェットコースター</button><button type="button" data-mode="simcity" aria-pressed="false">シムシティ</button></div>
+    </div>
+    <p class="act"><a class="go" href="https://map.syung.novum-lab.com/">Syungを開く</a><small>アプリは準備中です</small></p>
+  </div>
+  <p class="credit"><span>© OpenMapTiles © OpenStreetMap</span></p>
+</header>
+<main>
+<div class="journey"><svg id="rail" aria-hidden="true"></svg><img id="cab" src="../../brand/syung-light.svg" alt="" hidden><div class="wrap">
+  <div class="who" id="who"><img src="../shots/characters/visitor-left.webp" alt=""><div><div role="group" aria-label="誰の一日を見るか選ぶ"><button type="button" data-story="trip" data-src="../shots/characters/visitor-left.webp" data-tag="ドキドキおでかけ · 韓国旅行2日目" data-next="次は：韓国旅行2日目" aria-pressed="true">旅行</button><button type="button" data-story="work" data-src="../shots/characters/sprout-left.webp" data-tag="新芽のほっぺフーディー · 毎日同じ電車で通勤" data-next="次は：毎日同じ通勤" aria-pressed="false">通勤</button><button type="button" data-story="rest" data-src="../shots/characters/sprout-left.webp" data-tag="新芽のほっぺフーディー · 今日は予定なし" data-next="次は：予定のない土曜日" aria-pressed="false">土曜日</button></div><p>ドキドキおでかけ · 韓国旅行2日目</p></div></div>
+  <div data-day="work" hidden>
+    <section id="route" class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">平日の朝 10:35 · ソウル駅</span><h2>毎日調べるのは面倒</h2><p>毎日同じ駅から同じ電車に乗る。なのに、いつ来るかは毎日調べ直している。今日は保存しておいた通勤の乗車券を押すだけ。</p><p class="fine">乗車券はログインすると使えます。</p></div>
+      <figure class="phone"><img src="../shots/story-work-1.webp" width="640" height="1385" alt="韓国語の画面 — 検索欄の下に「출근（通勤）」という名前の乗車券" loading="lazy"></figure></section>
+    <section id="ride" class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">10:35 · 4号線の乗り場へ</span><h2>あと3分で来る</h2><p>乗り場までは歩いて2分。走らなくてよさそう。逃したら次は13分後、というのも出ている。</p></div>
+      <figure class="phone"><img src="../shots/story-work-2.webp" width="640" height="1385" alt="韓国語の画面 — 4号線の乗り場への案内。徒歩2分、列車は3分後、次は13分後" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#00a5de"><i class="node"></i>
+      <div class="t"><span class="plate">10:38 · 4号線 ソウル駅</span><h2>乗り換えも調べていない</h2><p>サダンで乗り換える2号線の時刻が、もう画面に出ている。あとは窓の外でも眺めていよう。</p></div>
+      <figure class="phone"><img src="../shots/story-work-3.webp" width="640" height="1385" alt="韓国語の乗車中画面 — サダンで降りる、あと7駅、2号線は10:59発" loading="lazy"></figure></section>
+    <section class="stop r" data-line="#00a5de" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">11:04 · カンナムへ向かう2号線</span><h2>「いつ着きます？」</h2><p>今度は会社の同僚から。いちいち返事をするのも面倒で、リンクを送った。今どこにいて何時に着くか、全部そこに出ている。</p><p class="fine">リンクを送るにはログインが必要です。正確な現在地（GPS）は送りません。</p></div>
+      <figure class="phone"><img src="../shots/story-work-4.webp" width="640" height="1385" alt="韓国語の共有リンクの画面 — 現在ソチョ、カンナムまであと2駅、11:08ごろ到着" loading="lazy"></figure></section>
+    <section class="stop l" data-line="#00a84d" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">11:09 · カンナム駅に到着</span><h2>今日の検索、0回</h2><p>乗車券を一度押しただけで会社の前まで来た。明日もこれを押すだけ。</p></div>
+      <figure class="phone"><img src="../shots/story-work-5.webp" width="640" height="1385" alt="カンナム駅で新芽のキャラクターが列車から飛び降り、「도착!（到着！）」と表示" loading="lazy"></figure></section>
+  </div>
+  <div data-day="rest" hidden>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">土曜日 11:30 · ソウル駅の近く</span><h2>土曜日なのに予定がない</h2><p>家にいるのはもったいない。でも人混みは苦手。地図を開くと、ナムデムン市場はもう混んでいる。ここはやめておこう。</p></div>
+      <figure class="phone"><img src="../shots/story-rest-1.webp" width="640" height="1385" alt="混んでいる場所に色がついた地図 — ナムデムン市場が「混雑」" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">11:35 · 今日の文化イベント</span><h2>これ、見に行こう</h2><p>ソウル歴史博物館の寄贈品特別展。ここから1.8km。2027年3月28日までで、しかも無料。先延ばしにする理由がない。</p></div>
+      <figure class="phone"><img src="../shots/story-rest-2.webp" width="640" height="1385" alt="韓国語の画面 — ソウル歴史博物館の無料特別展の詳細" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">11:39 · 707番バスの停留所へ</span><h2>220m先を左</h2><p>初めて行く停留所だけど、曲がる場所を先に教えてくれる。博物館まで20分。すぐだ。</p></div>
+      <figure class="phone"><img src="../shots/story-rest-3.webp" width="640" height="1385" alt="韓国語の画面 — バス停への案内。220m先のハンガン大路を左折" loading="lazy"></figure></section>
+    <section class="stop r" data-line="#3d5bab" style="--c:#3d5bab"><i class="node"></i>
+      <div class="t"><span class="plate">13:20 · キョンヒグン（慶熙宮）</span><h2>あれ、隣は王宮だ</h2><p>展示を見て帰ろうとしたら、地図にキョンヒグンがあった。紹介を読んだら、素通りするのが惜しくなった。寄っていこう。</p></div>
+      <figure class="phone"><img src="../shots/story-rest-4.webp" width="640" height="1385" alt="韓国語の画面 — キョンヒグンの写真と紹介" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">13:50 · セジョンビル</span><h2>そろそろごはん</h2><p>お昼はとっくに過ぎている。近くの建物を押すと、階ごとにどんな店があるか出てくる。1階の「그린앤그레인」。ここで食べて帰ろう。</p></div>
+      <figure class="phone"><img src="../shots/story-rest-5.webp" width="640" height="1385" alt="韓国語の画面 — セジョンビルの階ごとの店舗。1階に그린앤그레인" loading="lazy"></figure></section>
+  </div>
+  <div data-day="trip">
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">韓国旅行2日目 17:50 · ホンデの宿</span><h2>ソウルの夜、このまま宿で？</h2><p>韓国に来て2日目。どこで何をやっているのか、さっぱりわからない。Syungを日本語で開いて、まず今日のイベントを見る。</p></div>
+      <figure class="phone"><img src="../shots/story-trip-ja-1.webp" width="640" height="1385" alt="日本語の今日のイベント一覧 — 2026 ソウル・ランタンフェスティバル" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">17:50 · 行きたい場所を発見</span><h2>灯りのお祭り、ここに決めた</h2><p>2026 ソウル・ランタンフェスティバル。2027年1月31日までで、無料。名前も日程も日本語で出るから、調べ直さなくていい。</p></div>
+      <figure class="phone"><img src="../shots/story-trip-ja-2.webp" width="640" height="1385" alt="日本語のイベント詳細 — 無料、「行き方」ボタン" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">17:51 · ホンデイック駅</span><h2>ソウルの地下鉄は初めてだけど</h2><p>「行き方」を押した。8番出口から入って、シチョン方面の2号線。電車は1分後。これならひとりでも乗れそう。</p></div>
+      <figure class="phone"><img src="../shots/story-trip-ja-3.webp" width="640" height="1385" alt="日本語の徒歩案内 — 2号線 シチョン方面の乗り場へ、列車は1分後" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">17:52 · 2号線 ホンデイック駅</span><h2>シチョン駅で降りればいい</h2><p>あと5駅、18:01ごろ到着。駅名はまだうまく言えないけれど、今どこにいるかは画面でわかる。</p></div>
+      <figure class="phone"><img src="../shots/story-trip-ja-4.webp" width="640" height="1385" alt="日本語の乗車中画面 — シチョンで降ります、あと5駅" loading="lazy"></figure></section>
+    <section class="stop l" data-line="#00a84d" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">18:30 · チョンゲチョン（清渓川）</span><h2>宿に戻るのは、もう少しあとで</h2><p>灯りを見たあと、420m先でクァンファムンのマーケットもやっていると知った。こちらも無料。今夜は長くなりそう。</p></div>
+      <figure class="phone"><img src="../shots/story-trip-ja-5.webp" width="640" height="1385" alt="チョンゲチョンで開き直した日本語のイベント一覧 — クァンファムンのマーケット、420m" loading="lazy"></figure></section>
+  </div>
+  <div class="swap"><button type="button">次は：毎日同じ通勤</button><p class="note">画面は2026年12月23日の昼にSyungで撮ったもので、お話の中の曜日や時刻とは違うことがあります。「通勤」と「土曜日」は韓国語の画面です。乗車券と位置共有のリンクは例として作ったもので、イベントのポスターはぼかしています。</p></div>
+</div></div>
+<section id="tickets" class="sec pass"><div class="wrap"><div><h2>いつものルートは乗車券に</h2><p>出発地・目的地・出発時刻・乗る曜日を決めておくと、次に乗る日のその時刻に合わせてルートを探しておきます。裏返すと乗り換える場所が見えます。</p><p>検索欄から乗車券を取り出して、そのまま出発することもできます。</p><p style="font-size:15px">乗車券はログインすると使えます。画像は韓国語の例です。</p></div><div class="tks"><div class="tk-demo" role="img" aria-label="乗車券の表の例 — 名前は출근（通勤）、08:00出発、「今日」の表示"><div class="tk-face tk-front" aria-hidden="true"><div class="tk-logos"><div class="tk-logo-row"><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg></div></div><div class="tk-top"><b>출근</b><b>08:00</b></div><div class="tk-strip"><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span></div><div class="tk-serial">0007 월화수목금 0800</div><span class="tk-today">오늘</span></div></div><div class="tk-demo" role="img" aria-label="乗車券の裏の例 — カンナムからキョデへの乗り換え、08:00出発、月曜から金曜まで"><div class="tk-face tk-back" aria-hidden="true"><p class="tk-chain"><span>강남</span><em>→</em><span>교대</span><small>3분 뒤</small></p><p class="tk-time"><span>출발 시각</span><b>08:00</b></p><div class="tk-mag"></div><div class="tk-foot"><span>타는 날 월 화 수 목 금</span><span class="tk-acts"><span class="sy-btn sy-btn-secondary">지도에서 보기</span><span class="sy-btn sy-btn-primary">고치기 ›</span></span></div></div></div></div></div></section>
+
+<section id="modes" class="modes"><div class="wrap"><h2 style="font-size:clamp(32px,4.1vw,54px);line-height:1.18">同じソウルが、別の世界に着替えます</h2><p class="lead">いつもの地図が、瓦屋根の村にも、スタークラフトの都市にも、ドット絵ゲームにもなります。</p></div><img class="big" id="mode-pic" src="../shots/mode-simcity.webp" width="2400" height="1440" alt="シムシティ — カンナム"><p id="mode-cap" aria-live="polite">シムシティモード — 建物が立体になり、道路をバス（146番）が走ります</p><div class="pick" role="group" aria-label="地図モード"><button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="シムシティモード — 建物が立体になり、道路をバス（146番）が走ります" data-alt="シムシティ — カンナム"><img src="../shots/thumb-simcity.webp" width="360" height="216" alt="" loading="lazy"><span>シムシティ</span></button><button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-cap="朝鮮モード — キョンボックン（景福宮）のまわりが瓦屋根の村に変わります" data-alt="朝鮮 — キョンボックン"><img src="../shots/thumb-joseon.webp" width="360" height="216" alt="" loading="lazy"><span>朝鮮</span></button><button type="button" aria-pressed="false" data-key="sc-terran" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフト（テラン）モード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅"><img src="../shots/thumb-sc-terran.webp" width="360" height="216" alt="" loading="lazy"><span>スタークラフト · テラン</span></button><button type="button" aria-pressed="false" data-key="sc-zerg" data-src="../shots/mode-sc-zerg.webp" data-cap="スタークラフト（ザーグ）モード — ロッテワールドタワーとソクチョン湖のまわりにザーグの建物が並びます" data-alt="スタークラフト · ザーグ — チャムシル"><img src="../shots/thumb-sc-zerg.webp" width="360" height="216" alt="" loading="lazy"><span>スタークラフト · ザーグ</span></button><button type="button" aria-pressed="false" data-key="sc-protoss" data-src="../shots/mode-sc-protoss.webp" data-cap="スタークラフト（プロトス）モード — ヨイドの地下鉄路線が金色の都市を横切ります" data-alt="スタークラフト · プロトス — ヨイド"><img src="../shots/thumb-sc-protoss.webp" width="360" height="216" alt="" loading="lazy"><span>スタークラフト · プロトス</span></button><button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-cap="レトロモード — ホンデイック駅の一帯がドット絵ゲームのようにカラフルになります" data-alt="レトロ — ホンデイック"><img src="../shots/thumb-retro.webp" width="360" height="216" alt="" loading="lazy"><span>レトロ</span></button><button type="button" aria-pressed="false" data-key="coaster" data-src="../shots/mode-coaster.webp" data-cap="ジェットコースターモード — 線路がチャムシルのタワーに巻きつき、街の上を走ります" data-alt="ジェットコースター — チャムシル駅"><img src="../shots/thumb-coaster.webp" width="360" height="216" alt="" loading="lazy"><span>ジェットコースター</span></button></div></section>
+
+<section id="features" class="sec"><div class="wrap list"><h2>こんなこともできます</h2><dl><div><dt>歩きが少ないルート</dt><dd>経路検索の結果で、最速・乗換が少ない・歩きが少ないルートをそれぞれ表示します。</dd></div><div><dt>長押しで決める</dt><dd>地図を長押しすると、その場所を出発地や目的地にできます。パソコンでは右クリックです。</dd></div><div><dt>ソウルの混雑度</dt><dd>ソウル121か所のリアルタイム混雑度をもとに、混んでいる場所を地図に色で示します。</dd></div><div><dt>5つの言語</dt><dd>韓国語・英語・日本語・中国語（簡体字・繁体字）。駅名や地名も切り替わります。</dd></div><div><dt>フラットな地図</dt><dd>建物を立体にせず、平らな地図で見られます。</dd></div><div><dt>ダーク表示</dt><dd>ライト・ダーク・昼夜に合わせた自動切り替え。</dd></div></dl></div></section>
+<section class="sec app"><div class="wrap list"><div><h2>アプリが出たら使えるもの</h2><p>iOS・Androidアプリを準備しています。次の2つはウェブでは使えません。</p></div><dl><div><dt>ロック画面・Dynamic Island</dt><dd>乗車中、アプリを開かずに残りの駅数を確認できます。iPhone。</dd></div><div><dt>降りる前のアラーム</dt><dd>画面がロックされていても鳴ります。iOS 26以降・Android。</dd></div></dl></div></section>
+
+<section id="faq"><div class="sec"><div class="wrap"><h2>よくある質問</h2><div class="faq">
+<details><summary>地図に表示される列車の位置はどのくらい正確ですか？</summary><p>リアルタイムの列車データは実際より20秒から1分ほど遅れ、列車の位置は15〜25秒ごとに更新されます。Syungはその間を線路に沿ってつないで描くため、実際の列車と少しずれることがあります。</p></details>
+<details><summary>乗車券とは何ですか？</summary><p>よく乗るルートを保存しておくものです。出発地・目的地・出発時刻・乗る曜日を決めておくと、次に乗る日のその時刻に合わせてルートを探し、選んだルートを乗車券に保存します。裏返すと乗り換える場所と出発時刻が見え、今日乗る乗車券には「今日」と表示されます。</p></details>
+<details><summary>ログインは必要ですか？</summary><p>地図、経路検索、乗車案内はログインなしで使えます。乗車券を保存するときと、位置共有のリンクを送るときだけログインが必要です。リンクを受け取った人はログインなしで見られます。</p></details>
+<details><summary>データはどこから来ていますか？</summary><p>路線・駅・時刻表は韓国交通研究院 国家交通データベース（KTDB）の公共交通GTFS、リアルタイムの列車・バス路線・文化イベント・混雑度はソウル市オープンデータ広場、見どころは韓国観光公社、天気は韓国気象庁、建物は韓国国土交通部のデータです。背景地図と線路の形はOpenStreetMap contributors（ODbL）とOpenMapTilesのものです。すべての出典は地図のメニューにあります。</p></details>
+<details><summary>スマートフォンでも使えますか？</summary><p>はい。今はスマートフォンでもパソコンでも、ブラウザですぐに開けます。インストールは不要です。</p></details>
+<details><summary>どの言語に対応していますか？</summary><p>地図は韓国語・英語・日本語・中国語（簡体字・繁体字）で使えます。最初は端末の言語に合わせて表示され、メニューで変更できます。</p></details>
+<details><summary>アプリはダウンロードできますか？</summary><p>まだできません。iOS・Androidアプリを準備中で、ストアにはまだ公開していません。それまでは同じ地図をウェブで使えます。</p></details>
+<details><summary>アプリが出たら、乗車券を作り直す必要がありますか？</summary><p>いいえ。乗車券はサーバーに保存されるので、アプリで同じアカウントにログインすればそのまま使えます。</p></details>
+</div></div></div></section>
+<div class="end"><div class="wrap"><h2>電車が今どのあたりか、見てみませんか？</h2><a class="go" href="https://map.syung.novum-lab.com/">ウェブですぐに開く</a></div></div>
+</main>
+<footer class="foot"><div class="wrap"><span>Syung</span><a href="../../privacy.html" hreflang="ko">プライバシーポリシー（韓国語）</a><a href="../" hreflang="ko" lang="ko">한국어</a><a href="../en/" hreflang="en" lang="en">English</a><span>地図 © OpenMapTiles © OpenStreetMap contributors</span></div></footer>
+<script>
+/* 노선 그리기: 역 표시(.node) 사이를 둥근 꺾임으로 잇고, 스크롤한 만큼 슝이 따라간다 */
+(()=>{const box=document.querySelector('.journey'),rail=document.getElementById('rail'),cab=document.getElementById('cab'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paths=[];const NS='http://www.w3.org/2000/svg';
+const draw=()=>{const base=box.getBoundingClientRect(),stops=[...box.querySelectorAll('[data-day]:not([hidden]) [data-line]')];rail.replaceChildren();paths=[];
+let from={x:stops[0].querySelector('.node').getBoundingClientRect().left-base.left+15,y:12};
+stops.forEach(stop=>{const dot=stop.querySelector('.node').getBoundingClientRect(),to={x:dot.left-base.left+dot.width/2,y:dot.top-base.top+dot.height/2},turn=stop.getBoundingClientRect().top-base.top+10,gap=to.x-from.x,side=Math.sign(gap),radius=Math.min(56,Math.abs(gap)/2);
+const path=document.createElementNS(NS,'path');
+path.setAttribute('d',Math.abs(gap)<2?`M${from.x} ${from.y}V${to.y}`:`M${from.x} ${from.y}V${turn-radius}Q${from.x} ${turn} ${from.x+side*radius} ${turn}H${to.x-side*radius}Q${to.x} ${turn} ${to.x} ${turn+radius}V${to.y}`);
+if(stop.dataset.line==='walk')path.setAttribute('class','walk');else path.style.stroke=stop.dataset.line;
+rail.append(path);paths.push({path,length:path.getTotalLength(),from:from.y,to:to.y});from=to});move()};
+const move=()=>{if(still||!paths.length)return;const want=innerHeight*.5-box.getBoundingClientRect().top;cab.hidden=want<40;
+const now=paths.find(item=>want<item.to)??paths.at(-1),share=Math.min(1,Math.max(0,(want-now.from)/(now.to-now.from))),spot=now.path.getPointAtLength(now.length*share);cab.style.transform=`translate(${spot.x}px,${spot.y}px)`};
+let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;move()})}},{passive:true});
+new ResizeObserver(draw).observe(box);addEventListener('story',draw);document.fonts?.ready.then(draw)})();
+</script>
+<script>
+(()=>{const box=document.getElementById('modes'),pic=document.getElementById('mode-pic'),cap=document.getElementById('mode-cap'),buttons=[...box.querySelectorAll('.pick button')];
+buttons.forEach(button=>button.addEventListener('click',()=>{buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));pic.src=button.dataset.src;pic.alt=button.dataset.alt;cap.textContent=button.dataset.cap}))})();
+</script>
+<script>
+/* 이야기 바꾸기: 보이는 쪽만 남기면 높이가 바뀌어 노선이 다시 그려진다. 숨은 이야기 안의 절 주소(#route · #ride)로 오면 그 이야기를 켠다 */
+(()=>{const who=document.getElementById('who'),picks=[...who.querySelectorAll('button')],days=[...document.querySelectorAll('[data-day]')],swap=document.querySelector('.swap button');let now=0;
+const show=index=>{now=index;const pick=picks[index];picks.forEach(other=>other.setAttribute('aria-pressed',String(other===pick)));days.forEach(day=>{day.hidden=day.dataset.day!==pick.dataset.story});
+swap.textContent=picks[(index+1)%picks.length].dataset.next;who.querySelector('img').src=pick.dataset.src;who.querySelector('p').textContent=pick.dataset.tag;dispatchEvent(new Event('story'))};
+const find=key=>picks.findIndex(pick=>pick.dataset.story===key);
+picks.forEach((pick,index)=>pick.addEventListener('click',()=>show(index)));
+swap.addEventListener('click',()=>{show((now+1)%picks.length);who.scrollIntoView();picks[now].focus({preventScroll:true})});
+const asked=find(new URLSearchParams(location.search).get('story'));if(asked>=0)show(asked);
+const open=()=>{const spot=location.hash&&document.getElementById(location.hash.slice(1)),day=spot&&spot.closest('[data-day]');if(day?.hidden){show(find(day.dataset.day));spot.scrollIntoView()}};
+open();addEventListener('hashchange',open)})();
+</script>
+<script src="../live.js"></script>
+<script>
+{const stage=document.getElementById('live'),map=new LiveMap(stage,{lat:37.5385,lng:127.0205,zoom:14.1,pitch:58,bearing:-28});map.handle();map.idle();
+const press=(box,button)=>{for(const other of box.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button))};
+const places=document.getElementById('places'),worlds=document.getElementById('worlds');
+places.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;press(places,button);map.touch();const [lat,lng,zoom,pitch,bearing]=JSON.parse(button.dataset.view);map.fly({lat,lng,zoom,pitch,bearing},3000)});
+worlds.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;press(worlds,button);map.touch();map.set({mode:button.dataset.mode})})}
+</script>
+</body>
+</html>

@@ -6,29 +6,31 @@
 <!-- 슝 소개 사이트(영어 · https://syung.novum-lab.com/en/). 한국어판 ../index.html 과 같은 내용 · 같은 구조로 같이 고친다.
      자주 묻는 질문을 고치면 아래 JSON-LD(FAQPage)의 같은 글도 고친다 -->
 <script>
-/* 옛 지도 주소의 해시 옵션으로 들어오면 지도 주소로 넘긴다 — 이 쪽의 절 이름(id app · features · route · ride · tickets · modes · faq — 절을 더하면 여기도)이 아닐 때만 */
-(function(){var h=location.hash.slice(1);if(h&&!/^(features|route|ride|tickets|modes|faq)$/.test(h))location.replace('https://map.syung.novum-lab.com/'+location.hash)})();
+/* 옛 지도 주소의 해시 옵션으로 들어오면 지도 주소로 넘긴다 — 이 쪽의 절 이름(route · ride · tickets · modes · features · faq — 절을 더하면 여기도)이 아닐 때만 */
+(function(){var h=location.hash.slice(1);if(h&&!/^(route|ride|tickets|modes|features|faq)$/.test(h))location.replace('https://map.syung.novum-lab.com/'+location.hash)})();
 </script>
-<title>Syung — Live Seoul Metro Train Positions · Ride Times with Tickets</title>
-<meta name="description" content="Syung is a live map that shows where every Seoul metropolitan subway train is right now, drawn on the real tracks. Save the trips you take often as tickets and see the route and transfers for your departure time at a glance. The app is on its way, and you can use it on the web right now.">
+<title>Syung — Live Seoul Metro Trains, Routes and Today's Events</title>
+<meta name="description" content="Syung is a live map that shows where every Seoul metropolitan subway train is right now, drawn on the real tracks. See the walk to your platform, your transfer and today's cultural events in Seoul. The app is on its way, and you can use it on the web right now.">
 <link rel="canonical" href="https://syung.novum-lab.com/en/">
 <link rel="alternate" hreflang="ko" href="https://syung.novum-lab.com/">
 <link rel="alternate" hreflang="en" href="https://syung.novum-lab.com/en/">
+<link rel="alternate" hreflang="ja" href="https://syung.novum-lab.com/ja/">
 <link rel="alternate" hreflang="x-default" href="https://syung.novum-lab.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Syung">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="ja_JP">
 <meta property="og:url" content="https://syung.novum-lab.com/en/">
-<meta property="og:title" content="Syung — Live Seoul Metro Train Positions · Ride Times with Tickets">
-<meta property="og:description" content="A live map of where Seoul metropolitan subway trains are right now, on the real tracks. Save frequent trips as tickets to see the route for your departure time.">
+<meta property="og:title" content="Syung — Live Seoul Metro Trains, Routes and Today's Events">
+<meta property="og:description" content="A live map of where every Seoul metropolitan subway train is right now, on the real tracks. See your transfer and what's on in Seoul today, too.">
 <meta property="og:image" content="https://syung.novum-lab.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Syung map — live trains running on central Seoul subway lines">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Syung — Live Seoul Metro Train Positions · Ride Times with Tickets">
-<meta name="twitter:description" content="A live map of where Seoul metropolitan subway trains are right now, on the real tracks. Save frequent trips as tickets to see the route for your departure time.">
+<meta name="twitter:title" content="Syung — Live Seoul Metro Trains, Routes and Today's Events">
+<meta name="twitter:description" content="A live map of where every Seoul metropolitan subway train is right now, on the real tracks. See your transfer and what's on in Seoul today, too.">
 <meta name="twitter:image" content="https://syung.novum-lab.com/og.jpg">
 <link rel="icon" href="../../brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="../../brand/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
@@ -36,7 +38,7 @@
 <link rel="apple-touch-icon" href="../../brand/syung-light-180.png">
 <meta name="theme-color" content="#ffd400">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="../intro.css">
 <script type="application/ld+json">
 {
@@ -48,33 +50,94 @@
       "name": "Syung",
       "alternateName": "슝",
       "url": "https://map.syung.novum-lab.com/",
-      "description": "A live map that shows where Seoul metropolitan subway trains are right now, drawn on the real tracks. Save frequent trips as tickets to see the route and transfers for your departure time.",
+      "description": "A live map that shows where every Seoul metropolitan subway train is right now, drawn on the real tracks, with walking directions to the platform, transfers, and Seoul's cultural events and crowd levels.",
       "applicationCategory": "TravelApplication",
       "operatingSystem": "Web",
       "browserRequirements": "JavaScript · WebGL",
-      "inLanguage": "ko",
+      "inLanguage": [
+        "ko",
+        "en",
+        "ja",
+        "zh-Hans",
+        "zh-Hant"
+      ],
       "image": "https://syung.novum-lab.com/og.jpg",
-      "screenshot": ["https://syung.novum-lab.com/shots/basic.jpg", "https://syung.novum-lab.com/shots/route.jpg", "https://syung.novum-lab.com/shots/city.jpg", "https://syung.novum-lab.com/shots/joseon.jpg"]
+      "screenshot": [
+        "https://syung.novum-lab.com/shots/basic.jpg",
+        "https://syung.novum-lab.com/shots/route.jpg",
+        "https://syung.novum-lab.com/shots/city.jpg",
+        "https://syung.novum-lab.com/shots/joseon.jpg"
+      ]
     },
     {
       "@type": "FAQPage",
       "@id": "https://syung.novum-lab.com/en/#faq",
       "inLanguage": "en",
       "mainEntity": [
-        {"@type": "Question", "name": "How accurate are the train positions on the map?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Live train data runs about 20 seconds to 1 minute behind reality, and train positions update every 15–25 seconds. Syung fills the gap by moving trains along the tracks, so a train on the map can be slightly off from the real one."}},
-        {"@type": "Question", "name": "What is a ticket?",
-         "acceptedAnswer": {"@type": "Answer", "text": "A ticket is a saved trip you take often. Pick a start, a destination, a departure time and the days you ride, and Syung finds routes for that time on your next riding day; the route you choose is kept on the ticket. Flip the ticket to see where you transfer and when you leave, and tickets for today are marked \"Today\"."}},
-        {"@type": "Question", "name": "Do I need to sign in?",
-         "acceptedAnswer": {"@type": "Answer", "text": "No. The map and route search work without signing in. Only features that save things for you, such as tickets, need you to sign in."}},
-        {"@type": "Question", "name": "Where does the data come from?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Lines, stations and timetables come from the KTDB (Korea Transport Database, The Korea Transport Institute) public transit GTFS, live train positions and arrivals from the Seoul Open Data Plaza, and the base map and track shapes from OpenStreetMap contributors (ODbL) and OpenMapTiles."}},
-        {"@type": "Question", "name": "Does it work on my phone?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Yes. For now it opens right in the browser on phones and computers — nothing to install."}},
-        {"@type": "Question", "name": "Can I download the app?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Not yet. iOS and Android apps are in the works and aren't in the app stores yet, so you can't download them today. Until then you can use the same map on the web."}},
-        {"@type": "Question", "name": "Will I have to remake my tickets in the app?",
-         "acceptedAnswer": {"@type": "Answer", "text": "No. Tickets are saved on the server, so they'll be there when you sign in to the app with the same account."}}
+        {
+          "@type": "Question",
+          "name": "How accurate are the train positions on the map?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Live train data runs about 20 seconds to 1 minute behind reality, and train positions update every 15–25 seconds. Syung fills the gap by moving trains along the tracks, so a train on the map can be slightly off from the real one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is a ticket?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A ticket is a saved trip you take often. Pick a start, a destination, a departure time and the days you ride, and Syung finds routes for that time on your next riding day; the route you choose is kept on the ticket. Flip the ticket to see where you transfer and when you leave, and tickets for today are marked \"Today\"."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to log in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The map, route search and ride-along guidance work without logging in. You only log in to save tickets or to send a location link. People you share a link with don't need to log in."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does the data come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lines, stations and timetables come from the KTDB (Korea Transport Database, The Korea Transport Institute) public transit GTFS. Live trains, bus routes, cultural events and crowd levels come from the Seoul Open Data Plaza, places to enjoy from the Korea Tourism Organization, weather from the Korea Meteorological Administration, and buildings from the Ministry of Land, Infrastructure and Transport. The base map and track shapes come from OpenStreetMap contributors (ODbL) and OpenMapTiles. The full list is in the map menu."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work on my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. For now it opens right in the browser on phones and computers — nothing to install."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which languages does it support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The map is available in Korean, English, Japanese, and Simplified and Traditional Chinese. It follows your device language at first, and you can change it in the menu."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I download the app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. iOS and Android apps are in the works and aren't in the app stores yet, so you can't download them today. Until then you can use the same map on the web."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will I have to remake my tickets in the app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Tickets are saved on the server, so they'll be there when you log in to the app with the same account."
+          }
+        }
       ]
     }
   ]
@@ -82,187 +145,138 @@
 </script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="./"><img src="../../brand/syung-light.svg" alt="" width="40" height="40"><b>Syung</b></a>
-    <nav aria-label="Language · map">
-      <a href="../" hreflang="ko" lang="ko">한국어</a>
-      <a class="open" href="https://map.syung.novum-lab.com/">Open on the web</a>
-    </nav>
+<header class="top live" id="live" data-map="/?lang=en#app" data-title="Syung live map" data-wake="Turn on the live map">
+  <picture class="poster"><source media="(max-width:820px)" srcset="../shots/live-mb.webp"><img src="../shots/live-pc.webp" alt="Syung map — Seoul metropolitan rail lines and trains"></picture>
+  <div class="grab" tabindex="0" role="group" aria-label="Syung map. Use the arrow keys to move it"></div>
+  <div class="bar"><img src="../../brand/syung-light.svg" alt=""><b>Syung</b><nav><a href="../" hreflang="ko" lang="ko">한국어</a><a href="../ja/" hreflang="ja" lang="ja">日本語</a></nav></div>
+  <div class="hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Drag to move the map</div>
+  <div class="tools" role="group" aria-label="Move the map"><button type="button" data-zoom="0.8" aria-label="Zoom in">+</button><button type="button" data-zoom="-0.8" aria-label="Zoom out">−</button><button type="button" data-turn="45" aria-label="Rotate">↻</button></div>
+  <div class="say">
+    <h1><span>Hop on, whoosh.</span> <span>Hop off, you're there.</span></h1>
+    <span class="line1"><span>Live train arrivals,</span> <span>a heads-up before your stop,</span> <span>and things to do in Seoul today.</span></span>
+    <div class="hands">
+      <div class="choice" role="group" aria-label="Pick a place" id="places"><button type="button" data-view="[37.5385, 127.0205, 14.1, 58, -28]" aria-pressed="true">Dongho Bridge</button><button type="button" data-view="[37.5555, 126.9722, 15.3, 58, 15]" aria-pressed="false">Seoul Station</button><button type="button" data-view="[37.4979, 127.0276, 15, 58, -30]" aria-pressed="false">Gangnam</button><button type="button" data-view="[37.5125, 127.1005, 14.9, 60, -40]" aria-pressed="false">Jamsil</button></div>
+      <div class="choice worlds" role="group" aria-label="Map style" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">Seoul now</button><button type="button" data-mode="joseon" aria-pressed="false">Joseon</button><button type="button" data-mode="coaster" aria-pressed="false">Roller coaster</button><button type="button" data-mode="simcity" aria-pressed="false">SimCity</button></div>
+    </div>
+    <p class="act"><a class="go" href="https://map.syung.novum-lab.com/">Open Syung</a><small>App in the works</small></p>
   </div>
+  <p class="credit"><span>© OpenMapTiles © OpenStreetMap</span></p>
 </header>
 <main>
-  <section class="a-hero">
-    <picture>
-      <source media="(max-width:700px)" srcset="../shots/hero-m.webp">
-      <img src="../shots/hero-pc.webp" width="1920" height="910" alt="Syung map — a real screen that starts from the whole Seoul subway and bus network, zooms in while the scenery changes between modes such as Basic, SimCity and Joseon, and ends on a bus running along a road" fetchpriority="high">
-    </picture>
-    <video id="hero-vid" class="a-vid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-    <ul class="a-chips" aria-hidden="true"><li>#Live trains</li><li>#Route search</li><li>#Walking navigation</li><li>#Tickets</li><li>#Dev passion project 3D city</li></ul>
-    <div class="a-sheet">
-      <span class="tag">Where's my train?</span>
-      <h1>See where your train is, right on the map</h1>
-      <p class="a-app"><span class="a-pen"><span class="a-lead">App coming soon<span class="a-star" aria-hidden="true"></span></span> · You can use it on the web today</span></p>
-    </div>
-  </section>
-  <div class="hop hop-hero" aria-hidden="true"><div class="wrap"><span class="hop-spot"><img class="char" src="../shots/characters/sprout-left.webp" width="440" height="440" alt="" decoding="async"></span></div></div>
-  <script>
-(function(){var v=document.getElementById('hero-vid');if(!v||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var m=matchMedia('(max-width:700px)').matches;v.src=m?'https://media.novum-lab.com/hero-m-web.mp4':'https://media.novum-lab.com/hero-pc-web.mp4';
-v.addEventListener('playing',function(){v.classList.add('on')});v.play().catch(function(){});})();
-</script>
-
-  <section id="features" class="find live">
-    <div class="wrap">
-      <div>
-        <span class="tag">Useful</span>
-        <h2>See where your train is right now</h2>
-        <p>Trains move along the real tracks. Positions refresh every 15–25 seconds, and Syung draws the movement between updates along the tracks. Tap a train to follow it.</p>
-      </div>
-      <figure class="pic pic-phone"><img src="../shots/phone-map.webp" width="640" height="1386" alt="Syung map — trains running on central Seoul subway lines" loading="lazy"><figcaption>A real map screen on the mobile web (the app is in Korean)</figcaption></figure>
-    </div>
-  </section>
-
-  <section id="route" class="find">
-    <div class="wrap">
-      <div>
-        <h2>Just choose where to go</h2>
-        <p>Combines subway, bus and walking and shows the fastest routes first. Where live data is available, it also shows where the train you'll take is right now.</p>
-      </div>
-      <figure class="pic pic-phone"><img src="../shots/phone-route.webp" width="640" height="1386" alt="Route search result — routes from Seoul Station to Gangnam Station, with 「실시간」 (live) tags on the legs" loading="lazy"><span class="peek" aria-hidden="true"><img src="../shots/characters/builder-right.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span><figcaption>A real route search screen on the mobile web (the app is in Korean)</figcaption></figure>
-    </div>
-  </section>
-
-  <section id="ride" class="find">
-    <div class="wrap">
-      <div>
-        <h2>With you all the way</h2>
-        <p>Tap 「이 길로 출발」 (start this route) on a route to start step-by-step guidance. It tells you where to walk, how many minutes until your train or bus arrives and how many stops are left, and while you ride, the map follows your train. If you stray from the walking path, it keeps the subway and bus you chose and finds a new walking path only.</p>
-      </div>
-      <figure class="pic pic-phone ride-show"><div class="ride-phone"><div class="ride-track" tabindex="0" aria-label="Ride-along scenes"><figure class="ride-slide" role="group" aria-roledescription="slide" aria-label="1 of 5 · Start"><img src="../shots/ride-1-start.webp" width="640" height="1386" alt="First ride-along screen — in Buam-dong, a card reading 「자하문터널입구.석파정 정류장까지 걸어요 · 1/5 · 310m · 4분」 (walk to the Jahamun Tunnel stop · 310 m · 4 min) and a dotted path to the bus stop" loading="lazy" decoding="async"></figure><figure class="ride-slide" role="group" aria-roledescription="slide" aria-label="2 of 5 · Walk"><img src="../shots/ride-2-walk.webp" width="640" height="1386" alt="Walking — the part already walked turns grey, the rest stays a black dotted line, and the card shows 1/5 · 130 m · 2 min" loading="lazy" decoding="async"></figure><figure class="ride-slide" role="group" aria-roledescription="slide" aria-label="3 of 5 · Bus"><img src="../shots/ride-3-bus.webp" width="640" height="1386" alt="On the bus — bus 7212 moving along the road on the map, with a card reading 「경복궁역2번출구에서 내려요」 (get off at Gyeongbokgung Stn. Exit 2) · now Jahamun Pass · next Cheongun Middle School · 6 stops · 13:20" loading="lazy" decoding="async"></figure><figure class="ride-slide" role="group" aria-roledescription="slide" aria-label="4 of 5 · Subway"><img src="../shots/ride-4-subway.webp" width="640" height="1386" alt="On the subway — the map follows the Line 3 train passing Anguk, with a card reading 「충무로에서 내려요」 (get off at Chungmuro) · now Anguk · next Jongno 3-ga · 3 stops · 13:31" loading="lazy" decoding="async"></figure><figure class="ride-slide" role="group" aria-roledescription="slide" aria-label="5 of 5 · Arrive" data-hold="8080"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../shots/ride-5-arrive-still.webp"><img src="../shots/ride-5-arrive.gif" width="640" height="1386" alt="Arriving at Sookmyung Women's Univ. Station — the Line 4 train pulls in, the Syung character jumps out and says 「도착!」 (arrived!) next to the flag, and the train leaves" loading="lazy" decoding="async"></picture></figure></div></div><div class="ride-dots" role="group" aria-label="Ride-along scenes"><button type="button" aria-label="Slide 1 · Start" aria-current="true">Start</button><button type="button" aria-label="Slide 2 · Walk" aria-current="false">Walk</button><button type="button" aria-label="Slide 3 · Bus" aria-current="false">Bus</button><button type="button" aria-label="Slide 4 · Subway" aria-current="false">Subway</button><button type="button" aria-label="Slide 5 · Arrive" aria-current="false">Arrive</button></div><figcaption>Real ride-along screens on the mobile web (the app is in Korean)</figcaption></figure>
-    </div>
-  </section>
-<script>
-/* 타고 가기 사진 넘기기 — 손으로 밀기는 scroll-snap 이 하고, 여기서는 점 표시 · 점 누르기 · 몇 초마다 자동 넘김만. 움직임 줄이기면 자동 넘김을 끄고, 화면 밖 · 다른 탭이면 멈춘다.
-   도착 칸(data-hold)은 들어올 때 gif 를 처음부터 다시 틀고 한 바퀴(data-hold ms) 머문 뒤 넘긴다 */
-(()=>{const show=document.querySelector('#ride .ride-show');if(!show)return;
-const track=show.querySelector('.ride-track'),slides=[...track.children],dots=[...show.querySelectorAll('.ride-dots button')];
-const still=matchMedia('(prefers-reduced-motion: reduce)');let current=0,timer=0,inView=false,holding=false;
-const replay=slide=>{const gif=slide.querySelector('img');if(!slide.dataset.hold||still.matches||!gif)return;gif.src=gif.src.split('#')[0]+'#'+Date.now()};
-const mark=index=>{current=index;dots.forEach((dot,dotIndex)=>dot.setAttribute('aria-current',String(dotIndex===index)));replay(slides[index])};
-const go=index=>track.scrollTo({left:slides[index].offsetLeft,behavior:still.matches?'auto':'smooth'});
-const plan=()=>{clearTimeout(timer);if(still.matches||!inView||holding||document.hidden)return;timer=setTimeout(()=>go((current+1)%slides.length),Number(slides[current].dataset.hold)||1500)};
-track.addEventListener('scroll',()=>{const index=Math.round(track.scrollLeft/track.clientWidth);if(index!==current&&slides[index])mark(index);plan()},{passive:true});
-track.addEventListener('pointerdown',()=>{holding=true;plan()});
-// 손으로 밀면 브라우저가 스크롤을 맡으며 pointerup 대신 pointercancel 이 온다 — 둘 다 받아 자동 넘김을 되살린다
-const release=()=>{if(holding){holding=false;plan()}};addEventListener('pointerup',release);addEventListener('pointercancel',release);
-dots.forEach((dot,index)=>dot.addEventListener('click',()=>go(index)));
-new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;plan()}).observe(show);
-document.addEventListener('visibilitychange',plan);still.addEventListener('change',plan)})();
-</script>
-
-  <section id="tickets" class="band">
-    <div class="wrap">
-      <h2>Tickets — your usual trip, timed to when you ride</h2>
-      <p class="lead">Save a trip you take at the same time every day, like your commute, as a single ticket.</p>
-      <div class="tickets-grid">
-        <ol class="steps">
-          <li><b>Set the trip and the time</b>Choose a start, a destination, a departure time and the days you ride.</li>
-          <li><b>Pick a route for that time</b>Syung finds routes for that time on your next riding day. Choose one and it goes on the ticket.</li>
-          <li><b>Flip the ticket</b>The back shows where you transfer, when you leave and which days you ride, and tickets for today are marked "Today". Use "View on map" to draw the trip on the map.</li>
-        </ol>
-        <div class="tk-stack">
-          <figure><div class="tk-demo" role="img" aria-label="Example ticket, front — named "출근" (commute), departing 08:00, marked Today"><div class="tk-face tk-front" aria-hidden="true"><div class="tk-logos"><div class="tk-logo-row"><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg></div></div><div class="tk-top"><b>출근</b><b>08:00</b></div><div class="tk-strip"><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span></div><div class="tk-serial">0007 월화수목금 0800</div><span class="tk-today">오늘</span></div></div><figcaption>Front — name, departure time and the Today mark (example ticket)</figcaption></figure>
-          <figure><div class="tk-demo" role="img" aria-label="Example ticket, back — transfer from Gangnam to Gyodae, departure 08:00, riding Monday to Friday"><div class="tk-face tk-back" aria-hidden="true"><p class="tk-chain"><span>강남</span><em>→</em><span>교대</span><small>3분 뒤</small></p><p class="tk-time"><span>출발 시각</span><b>08:00</b></p><div class="tk-mag"></div><div class="tk-foot"><span>타는 날 월 화 수 목 금</span><span class="tk-acts"><span class="sy-btn sy-btn-secondary">지도에서 보기</span><span class="sy-btn sy-btn-primary">고치기 ›</span></span></div></div></div><figcaption>Back — transfers, departure time and riding days (example ticket)</figcaption></figure>
-        </div>
-      </div>
-      <p class="note">Tickets are available after you sign in.</p>
-    </div>
-  </section>
-
-  <div class="hop hop-r" aria-hidden="true"><div class="wrap"><span class="hop-spot"><img class="char char-visitor" src="../shots/characters/visitor-left.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span></div></div>
-  <section id="modes" class="modes">
-    <div class="wrap">
-      <span class="tag">Fun</span>
-      <h2>Same Seoul, a different world</h2>
-      <p class="lead">Your commute map can turn into a tiled-roof village, a StarCraft city or a pixel game. Tap a mode to preview it.</p>
-      <figure class="stage" id="mode-stage">
-        <div class="stage-pic"><img class="on" id="mode-a" src="../shots/mode-simcity.webp" width="2400" height="1440" alt="3D city — Gangnam" decoding="async"><img id="mode-b" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="2400" height="1440" alt="" decoding="async"></div>
-        <figcaption class="stage-cap" aria-live="polite"><span class="stage-name" id="mode-name">3D city</span><span class="stage-place" id="mode-place">Gangnam</span><span class="stage-text" id="mode-cap">SimCity mode — buildings stand up in 3D and a bus (route 146) runs along the road</span></figcaption>
-      </figure>
-      <div class="mode-pick" role="group" aria-label="Map modes"><button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-name="3D city" data-place="Gangnam" data-cap="SimCity mode — buildings stand up in 3D and a bus (route 146) runs along the road" data-alt="3D city — Gangnam"><img src="../shots/thumb-simcity.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">3D city</span><span class="pl">Gangnam</span></button><button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-name="Joseon" data-place="Gyeongbokgung" data-cap="Joseon mode — the area around Gyeongbokgung turns into a village of tiled-roof houses" data-alt="Joseon — Gyeongbokgung"><img src="../shots/thumb-joseon.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">Joseon</span><span class="pl">Gyeongbokgung</span></button><button type="button" aria-pressed="false" data-key="sc-terran" data-src="../shots/mode-sc-terran.webp" data-name="StarCraft · Terran" data-place="Yongsan Station" data-cap="StarCraft (Terran) mode — Yongsan Station and the elevated track sit in a steel-grey city" data-alt="StarCraft · Terran — Yongsan Station"><img src="../shots/thumb-sc-terran.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">StarCraft · Terran</span><span class="pl">Yongsan Station</span></button><button type="button" aria-pressed="false" data-key="sc-zerg" data-src="../shots/mode-sc-zerg.webp" data-name="StarCraft · Zerg" data-place="Jamsil" data-cap="StarCraft (Zerg) mode — Zerg structures rise around Lotte World Tower and Seokchon Lake" data-alt="StarCraft · Zerg — Jamsil"><img src="../shots/thumb-sc-zerg.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">StarCraft · Zerg</span><span class="pl">Jamsil</span></button><button type="button" aria-pressed="false" data-key="sc-protoss" data-src="../shots/mode-sc-protoss.webp" data-name="StarCraft · Protoss" data-place="Yeouido" data-cap="StarCraft (Protoss) mode — a subway line crosses a golden Yeouido" data-alt="StarCraft · Protoss — Yeouido"><img src="../shots/thumb-sc-protoss.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">StarCraft · Protoss</span><span class="pl">Yeouido</span></button><button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-name="Retro" data-place="Hongik Univ. Station" data-cap="Retro mode — the area around Hongik Univ. Station turns bright like a pixel game" data-alt="Retro — Hongik Univ. Station"><img src="../shots/thumb-retro.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">Retro</span><span class="pl">Hongik Univ. Station</span></button><button type="button" aria-pressed="false" data-key="coaster" data-src="../shots/mode-coaster.webp" data-name="Roller coaster" data-place="Jamsil Station" data-cap="Roller coaster mode — the track coils around Jamsil Tower and races above the city" data-alt="Roller coaster — Jamsil Station"><img src="../shots/thumb-coaster.webp" width="360" height="216" alt="" loading="lazy" decoding="async"><span class="nm">Roller coaster</span><span class="pl">Jamsil Station</span></button></div>
-      <noscript><p class="note">3D city (SimCity) · Joseon · StarCraft (Terran · Zerg · Protoss) · Retro · Roller coaster</p><style>.mode-pick{display:none}</style></noscript>
-      <div class="cast">
-        <div class="cast-head"><h3>Your character changes too</h3><p>Zoom in and a character stands where you are. Switch modes and the character changes with the map.</p></div>
-        <ul><li><span class="cast-pic"><img class="char" src="../shots/characters/sprout-left.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span><b>Sprout Hoodie</b><small>Basic</small></li><li><span class="cast-pic"><img class="char" src="../shots/characters/builder-right.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span><b>Little Site Boss</b><small>SimCity</small></li><li><span class="cast-pic"><img class="char" src="../shots/characters/seonbi-right.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span><b>Little Scholar</b><small>Joseon</small></li><li><span class="cast-pic"><img class="char char-visitor" src="../shots/characters/visitor-left.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span><b>Day Out</b><small>Roller coaster</small></li></ul>
-      </div>
-    </div>
-  </section>
-<script>
-(()=>{const box=document.getElementById('modes');if(!box)return;
-const imgs=[document.getElementById('mode-a'),document.getElementById('mode-b')],name=document.getElementById('mode-name'),place=document.getElementById('mode-place'),cap=document.getElementById('mode-cap');
-const buttons=[...box.querySelectorAll('.mode-pick button')];let front=0,token=0;
-const warm=button=>{if(!button.dataset.warm){button.dataset.warm='1';(new Image()).src=button.dataset.src}};
-const show=button=>{const mine=++token,next=imgs[1-front],prev=imgs[front];
-buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
-name.textContent=button.dataset.name;place.textContent=button.dataset.place;cap.textContent=button.dataset.cap;
-const swap=()=>{if(mine!==token)return;next.alt=button.dataset.alt;next.classList.add('on');prev.classList.remove('on');front=1-front};
-next.src=button.dataset.src;next.decode().then(swap,swap)};
-buttons.forEach((button,index)=>{['pointerenter','focus'].forEach(type=>button.addEventListener(type,()=>warm(button),{once:true}));
-button.addEventListener('click',()=>{show(button);button.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
-button.addEventListener('keydown',event=>{const step={ArrowRight:1,ArrowLeft:-1}[event.key];const target=step&&buttons[index+step];if(target){event.preventDefault();target.focus()}})})})();
-</script>
-
-  <section class="more">
-    <div class="wrap">
-      <h3>And more</h3>
-      <ul class="chips">
-        <li>Jump straight to a station by name</li>
-        <li>Tap a station to see the trains coming in</li>
-        <li>Light and dark screens, or let it follow day and night automatically</li>
-      </ul>
-    </div>
-  </section>
-
-  <div class="hop hop-r hop-flip" aria-hidden="true"><div class="wrap"><span class="hop-spot"><img class="char" src="../shots/characters/seonbi-right.webp" width="440" height="440" alt="" loading="lazy" decoding="async"></span></div></div>
-  <section id="faq">
-    <div class="wrap">
-      <h2>Frequently asked questions</h2>
-      <div class="faq">
-        <details><summary>How accurate are the train positions on the map?</summary><p>Live train data runs about 20 seconds to 1 minute behind reality, and train positions update every 15–25 seconds. Syung fills the gap by moving trains along the tracks, so a train on the map can be slightly off from the real one.</p></details>
-        <details><summary>What is a ticket?</summary><p>A ticket is a saved trip you take often. Pick a start, a destination, a departure time and the days you ride, and Syung finds routes for that time on your next riding day; the route you choose is kept on the ticket. Flip the ticket to see where you transfer and when you leave, and tickets for today are marked "Today".</p></details>
-        <details><summary>Do I need to sign in?</summary><p>No. The map and route search work without signing in. Only features that save things for you, such as tickets, need you to sign in.</p></details>
-        <details><summary>Where does the data come from?</summary><p>Lines, stations and timetables come from the KTDB (Korea Transport Database, The Korea Transport Institute) public transit GTFS, live train positions and arrivals from the Seoul Open Data Plaza, and the base map and track shapes from OpenStreetMap contributors (ODbL) and OpenMapTiles.</p></details>
-        <details><summary>Does it work on my phone?</summary><p>Yes. For now it opens right in the browser on phones and computers — nothing to install.</p></details>
-        <details><summary>Can I download the app?</summary><p>Not yet. iOS and Android apps are in the works and aren't in the app stores yet, so you can't download them today. Until then you can use the same map on the web.</p></details>
-        <details><summary>Will I have to remake my tickets in the app?</summary><p>No. Tickets are saved on the server, so they'll be there when you sign in to the app with the same account.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <div class="end">
-    <div class="wrap">
-      <h2>Want to see where your train is right now?</h2>
-      <a class="cta" href="https://map.syung.novum-lab.com/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Open on the web now</a>
-      <p class="end-soon"><span class="badge">App in the works</span>iOS and Android apps are in the works</p>
-    </div>
+<div class="journey"><svg id="rail" aria-hidden="true"></svg><img id="cab" src="../../brand/syung-light.svg" alt="" hidden><div class="wrap">
+  <div class="who" id="who"><img src="../shots/characters/visitor-left.webp" alt=""><div><div role="group" aria-label="Choose whose day to follow"><button type="button" data-story="trip" data-src="../shots/characters/visitor-left.webp" data-tag="Excited day-tripper · day two in Korea" data-next="Next: Day two in Korea" aria-pressed="true">Trip</button><button type="button" data-story="work" data-src="../shots/characters/sprout-left.webp" data-tag="Sprout in a puffy hoodie · takes the same train to work every day" data-next="Next: Same commute, every day" aria-pressed="false">Commute</button><button type="button" data-story="rest" data-src="../shots/characters/sprout-left.webp" data-tag="Sprout in a puffy hoodie · no plans today" data-next="Next: A Saturday with no plans" aria-pressed="false">Saturday</button></div><p>Excited day-tripper · day two in Korea</p></div></div>
+  <div data-day="work" hidden>
+    <section id="route" class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">Weekday, 10:35 · Seoul Station</span><h2>Not looking it up again</h2><p>Same station, same train, every day. And every day I look up when it's coming. Today I just tapped my saved commute ticket.</p><p class="fine">Log in to save and use tickets.</p></div>
+      <figure class="phone"><img src="../shots/story-work-1.webp" width="640" height="1385" alt="Korean screen — a saved ticket named 출근 (commute) under the search box" loading="lazy"></figure></section>
+    <section id="ride" class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">10:35 · Walking to Line 4</span><h2>3 minutes away</h2><p>It's a 2-minute walk to the platform, so no need to run. It even tells me the one after that is 13 minutes away.</p></div>
+      <figure class="phone"><img src="../shots/story-work-2.webp" width="640" height="1385" alt="Korean screen — walking directions to the Line 4 platform: 2 min walk, train in 3 min, next in 13 min" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#00a5de"><i class="node"></i>
+      <div class="t"><span class="plate">10:38 · Line 4, Seoul Station</span><h2>Didn't look up my transfer, either</h2><p>The time of my Line 2 train from Sadang is already on the screen. Nothing left to do but look out the window.</p></div>
+      <figure class="phone"><img src="../shots/story-work-3.webp" width="640" height="1385" alt="Korean screen while riding — get off at Sadang, 7 stops to go, Line 2 leaves at 10:59" loading="lazy"></figure></section>
+    <section class="stop r" data-line="#00a5de" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">11:04 · Line 2 to Gangnam</span><h2>"When will you get here?"</h2><p>Now a coworker's asking. I can't be bothered to type out updates, so I sent a link. Where I am, when I'll arrive, it's all there.</p><p class="fine">You need to log in to send a link. Your exact GPS location isn't sent.</p></div>
+      <figure class="phone"><img src="../shots/story-work-4.webp" width="640" height="1385" alt="Korean screen the link opens — now at Seocho, 2 stops to Gangnam, arriving around 11:08" loading="lazy"></figure></section>
+    <section class="stop l" data-line="#00a84d" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">11:09 · Gangnam Station</span><h2>Searches today: 0</h2><p>One tap on my ticket got me all the way to work. Tomorrow, same tap.</p></div>
+      <figure class="phone"><img src="../shots/story-work-5.webp" width="640" height="1385" alt="The Sprout hops off the train at Gangnam Station and the map says 도착! (Arrived!)" loading="lazy"></figure></section>
   </div>
+  <div data-day="rest" hidden>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">Saturday, 11:30 · Near Seoul Station</span><h2>Saturday, and I'm free all day</h2><p>I don't want to stay in, and I don't want crowds. The map says Namdaemun Market is already busy. Not there, then.</p></div>
+      <figure class="phone"><img src="../shots/story-rest-1.webp" width="640" height="1385" alt="Map with busy areas colored in — Namdaemun Market shows red" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">11:35 · Today's cultural events</span><h2>Let's go see this</h2><p>A special exhibition of donated relics at the Seoul Museum of History, 1.8 km from here. It runs until March 28, 2027 and it's free. No reason to put it off.</p></div>
+      <figure class="phone"><img src="../shots/story-rest-2.webp" width="640" height="1385" alt="Korean screen — details of a free special exhibition at the Seoul Museum of History" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">11:39 · Walking to bus 707</span><h2>Left turn in 220 m</h2><p>I've never used this bus stop, but I know each turn before I reach it. 20 minutes to the museum. Not far at all.</p></div>
+      <figure class="phone"><img src="../shots/story-rest-3.webp" width="640" height="1385" alt="Korean screen — walking directions to the bus stop: turn left onto Hangang-daero in 220 m" loading="lazy"></figure></section>
+    <section class="stop r" data-line="#3d5bab" style="--c:#3d5bab"><i class="node"></i>
+      <div class="t"><span class="plate">13:20 · Gyeonghuigung Palace</span><h2>Wait, there's a palace next door</h2><p>I was about to head home when I spotted Gyeonghuigung on the map. After reading about it, I can't just walk past. Quick detour.</p></div>
+      <figure class="phone"><img src="../shots/story-rest-4.webp" width="640" height="1385" alt="Korean screen — photo and description of Gyeonghuigung Palace" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">13:50 · Sejong Building</span><h2>Now I'm hungry</h2><p>It's way past lunchtime. I tap a building nearby and see what's on every floor. 그린앤그레인, ground floor. I'll eat there, then head home.</p></div>
+      <figure class="phone"><img src="../shots/story-rest-5.webp" width="640" height="1385" alt="Korean screen — shops on each floor of the Sejong Building, with 그린앤그레인 on the ground floor" loading="lazy"></figure></section>
+  </div>
+  <div data-day="trip">
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">Day 2 in Korea, 17:50 · Hongdae</span><h2>A night in Seoul, and I'm staying in?</h2><p>Day two in Korea and I have no idea what's on. I open Syung in English and start with today's events.</p></div>
+      <figure class="phone"><img src="../shots/story-trip-1.webp" width="640" height="1385" alt="Today&#x27;s cultural events in English — 2026 Seoul Lantern Festival" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">17:50 · Found one</span><h2>A lantern festival. I'm going.</h2><p>2026 Seoul Lantern Festival. On until January 31, 2027, and it's free. The details are all in English, so there's nothing left to look up.</p></div>
+      <figure class="phone"><img src="../shots/story-trip-2.webp" width="640" height="1385" alt="Lantern festival details in English — Admission Free, with a Directions button" loading="lazy"></figure></section>
+    <section class="stop l" data-line="walk" style="--c:#17181b"><i class="node"></i>
+      <div class="t"><span class="plate">17:51 · Hongik Univ. Station</span><h2>My first Seoul subway ride</h2><p>I tap Directions. In at Exit 8, Line 2 toward City Hall, train in 4 minutes. OK, I can do this.</p></div>
+      <figure class="phone"><img src="../shots/story-trip-3.webp" width="640" height="1385" alt="Walking directions in English — To the Line 2 platform toward City Hall, train in 4 min" loading="lazy"></figure></section>
+    <section class="stop r" data-line="walk" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">17:55 · Line 2, Hongik Univ. Station</span><h2>Off at City Hall</h2><p>5 stops to go, there around 18:00. I still can't pronounce the station names, but I can see which one I'm at.</p></div>
+      <figure class="phone"><img src="../shots/story-trip-4.webp" width="640" height="1385" alt="Riding screen in English — Get off at City Hall, 5 stops to go" loading="lazy"></figure></section>
+    <section class="stop l" data-line="#00a84d" style="--c:#00a84d"><i class="node"></i>
+      <div class="t"><span class="plate">18:07 · Cheonggyecheon Stream</span><h2>The hotel can wait</h2><p>I've seen the lanterns, and Gwanghwamun Market is only 420 m away. Also free. It's going to be a long night.</p></div>
+      <figure class="phone"><img src="../shots/story-trip-5.webp" width="640" height="1385" alt="Event list in English, reopened at Cheonggyecheon — 2026 Gwanghwamun Market, 420 m" loading="lazy"></figure></section>
+  </div>
+  <div class="swap"><button type="button">Next: Same commute, every day</button><p class="note">These screens were captured in Syung around midday on December 23, 2026, so the days and times can differ from the stories. The Commute and Saturday screens are in Korean. The ticket and the location link are made-up examples, and event posters are blurred.</p></div>
+</div></div>
+<section id="tickets" class="sec pass"><div class="wrap"><div><h2>Your usual trip, saved as a ticket</h2><p>Set a start, a destination, a departure time and the days you ride, and Syung finds a route for that time on your next riding day. Flip the ticket to see where you transfer.</p><p>You can also pull up a ticket from the search box and leave right away.</p><p style="font-size:15px">Tickets are available after you log in. The picture is an example, shown in Korean.</p></div><div class="tks"><div class="tk-demo" role="img" aria-label="Example ticket, front — named 출근 (commute), departing 08:00, marked Today"><div class="tk-face tk-front" aria-hidden="true"><div class="tk-logos"><div class="tk-logo-row"><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg><svg viewBox="0 0 100 60"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray=".3 2.3" stroke-linecap="round"><rect x="36" y="11" width="56" height="38" rx="19"/><rect x="40.5" y="15.5" width="47" height="29" rx="14.5"/><circle cx="74" cy="30" r="7.5"/><circle cx="74" cy="30" r="3.5"/><rect x="15" y="16" width="17" height="7" rx="3.5"/><rect x="8" y="26.5" width="24" height="7" rx="3.5"/><rect x="15" y="37" width="17" height="7" rx="3.5"/></g></svg></div></div><div class="tk-top"><b>출근</b><b>08:00</b></div><div class="tk-strip"><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span><span><img src="../../brand/syung-light.svg" alt="">출근권</span></div><div class="tk-serial">0007 월화수목금 0800</div><span class="tk-today">오늘</span></div></div><div class="tk-demo" role="img" aria-label="Example ticket, back — transfer from Gangnam to Gyodae, departing 08:00, riding Monday to Friday"><div class="tk-face tk-back" aria-hidden="true"><p class="tk-chain"><span>강남</span><em>→</em><span>교대</span><small>3분 뒤</small></p><p class="tk-time"><span>출발 시각</span><b>08:00</b></p><div class="tk-mag"></div><div class="tk-foot"><span>타는 날 월 화 수 목 금</span><span class="tk-acts"><span class="sy-btn sy-btn-secondary">지도에서 보기</span><span class="sy-btn sy-btn-primary">고치기 ›</span></span></div></div></div></div></div></section>
+
+<section id="modes" class="modes"><div class="wrap"><h2 style="font-size:clamp(32px,4.1vw,54px);line-height:1.18">Same Seoul, dressed as another world</h2><p class="lead">Your commute map can turn into a village of tiled roofs, a StarCraft city or a pixel game.</p></div><img class="big" id="mode-pic" src="../shots/mode-simcity.webp" width="2400" height="1440" alt="SimCity — Gangnam"><p id="mode-cap" aria-live="polite">SimCity mode — buildings stand up in 3D and a bus (route 146) runs along the road</p><div class="pick" role="group" aria-label="Map modes"><button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="SimCity mode — buildings stand up in 3D and a bus (route 146) runs along the road" data-alt="SimCity — Gangnam"><img src="../shots/thumb-simcity.webp" width="360" height="216" alt="" loading="lazy"><span>SimCity</span></button><button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-cap="Joseon mode — the area around Gyeongbokgung turns into a village of tiled-roof houses" data-alt="Joseon — Gyeongbokgung"><img src="../shots/thumb-joseon.webp" width="360" height="216" alt="" loading="lazy"><span>Joseon</span></button><button type="button" aria-pressed="false" data-key="sc-terran" data-src="../shots/mode-sc-terran.webp" data-cap="StarCraft (Terran) mode — Yongsan Station and the elevated track sit in a steel-grey city" data-alt="StarCraft · Terran — Yongsan Station"><img src="../shots/thumb-sc-terran.webp" width="360" height="216" alt="" loading="lazy"><span>StarCraft · Terran</span></button><button type="button" aria-pressed="false" data-key="sc-zerg" data-src="../shots/mode-sc-zerg.webp" data-cap="StarCraft (Zerg) mode — Zerg structures rise around Lotte World Tower and Seokchon Lake" data-alt="StarCraft · Zerg — Jamsil"><img src="../shots/thumb-sc-zerg.webp" width="360" height="216" alt="" loading="lazy"><span>StarCraft · Zerg</span></button><button type="button" aria-pressed="false" data-key="sc-protoss" data-src="../shots/mode-sc-protoss.webp" data-cap="StarCraft (Protoss) mode — a subway line crosses a golden Yeouido" data-alt="StarCraft · Protoss — Yeouido"><img src="../shots/thumb-sc-protoss.webp" width="360" height="216" alt="" loading="lazy"><span>StarCraft · Protoss</span></button><button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-cap="Retro mode — the area around Hongik Univ. Station turns bright like a pixel game" data-alt="Retro — Hongik Univ. Station"><img src="../shots/thumb-retro.webp" width="360" height="216" alt="" loading="lazy"><span>Retro</span></button><button type="button" aria-pressed="false" data-key="coaster" data-src="../shots/mode-coaster.webp" data-cap="Roller coaster mode — the track coils around Jamsil Tower and races above the city" data-alt="Roller coaster — Jamsil Station"><img src="../shots/thumb-coaster.webp" width="360" height="216" alt="" loading="lazy"><span>Roller coaster</span></button></div></section>
+
+<section id="features" class="sec"><div class="wrap list"><h2>A few more things</h2><dl><div><dt>Least walking</dt><dd>Route results mark the fastest trip, the one with fewer transfers and the one with the least walking.</dd></div><div><dt>Press and hold</dt><dd>Press and hold the map to set that spot as your start or destination. On a computer, right-click.</dd></div><div><dt>Crowds in Seoul</dt><dd>Live crowd levels for 121 places in Seoul, with the busy ones colored in on the map.</dd></div><div><dt>5 languages</dt><dd>Korean, English, Japanese, Simplified and Traditional Chinese. Station and neighborhood names change too.</dd></div><div><dt>Flat map</dt><dd>See the map flat, without 3D buildings.</dd></div><div><dt>Dark mode</dt><dd>Light, dark, or automatic with day and night.</dd></div></dl></div></section>
+<section class="sec app"><div class="wrap list"><div><h2>Coming with the app</h2><p>iOS and Android apps are in the works. These two things don't work on the web.</p></div><dl><div><dt>Lock Screen and Dynamic Island</dt><dd>See how many stops are left without opening the app. iPhone.</dd></div><div><dt>Get-off alarm</dt><dd>Rings even when your phone is locked. iOS 26 or later, and Android.</dd></div></dl></div></section>
+
+<section id="faq"><div class="sec"><div class="wrap"><h2>Frequently asked questions</h2><div class="faq">
+<details><summary>How accurate are the train positions on the map?</summary><p>Live train data runs about 20 seconds to 1 minute behind reality, and train positions update every 15–25 seconds. Syung fills the gap by moving trains along the tracks, so a train on the map can be slightly off from the real one.</p></details>
+<details><summary>What is a ticket?</summary><p>A ticket is a saved trip you take often. Pick a start, a destination, a departure time and the days you ride, and Syung finds routes for that time on your next riding day; the route you choose is kept on the ticket. Flip the ticket to see where you transfer and when you leave, and tickets for today are marked "Today".</p></details>
+<details><summary>Do I need to log in?</summary><p>The map, route search and ride-along guidance work without logging in. You only log in to save tickets or to send a location link. People you share a link with don't need to log in.</p></details>
+<details><summary>Where does the data come from?</summary><p>Lines, stations and timetables come from the KTDB (Korea Transport Database, The Korea Transport Institute) public transit GTFS. Live trains, bus routes, cultural events and crowd levels come from the Seoul Open Data Plaza, places to enjoy from the Korea Tourism Organization, weather from the Korea Meteorological Administration, and buildings from the Ministry of Land, Infrastructure and Transport. The base map and track shapes come from OpenStreetMap contributors (ODbL) and OpenMapTiles. The full list is in the map menu.</p></details>
+<details><summary>Does it work on my phone?</summary><p>Yes. For now it opens right in the browser on phones and computers — nothing to install.</p></details>
+<details><summary>Which languages does it support?</summary><p>The map is available in Korean, English, Japanese, and Simplified and Traditional Chinese. It follows your device language at first, and you can change it in the menu.</p></details>
+<details><summary>Can I download the app?</summary><p>Not yet. iOS and Android apps are in the works and aren't in the app stores yet, so you can't download them today. Until then you can use the same map on the web.</p></details>
+<details><summary>Will I have to remake my tickets in the app?</summary><p>No. Tickets are saved on the server, so they'll be there when you log in to the app with the same account.</p></details>
+</div></div></div></section>
+<div class="end"><div class="wrap"><h2>Want to see where your train is right now?</h2><a class="go" href="https://map.syung.novum-lab.com/">Open on the web now</a></div></div>
 </main>
+<footer class="foot"><div class="wrap"><span>Syung</span><a href="../../privacy.html" hreflang="ko">Privacy policy (Korean)</a><a href="../" hreflang="ko" lang="ko">한국어</a><a href="../ja/" hreflang="ja" lang="ja">日本語</a><span>Map © OpenMapTiles © OpenStreetMap contributors</span></div></footer>
 <script>
-/* 캐릭터는 스크롤할 때만 살짝 움직인다 — 화면에 보이는 것만 계산하고, 움직임 줄이기면 돌지 않는다 */
-(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-const visible=new Set();let queued=false;
-const draw=()=>{queued=false;visible.forEach(item=>{const box=item.parentElement.getBoundingClientRect();const progress=(box.top+box.height/2)/innerHeight-.5;item.style.transform=`translateY(${(progress*22).toFixed(1)}px) rotate(${(progress*-6).toFixed(2)}deg)`})};
-const watcher=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting)visible.add(entry.target);else visible.delete(entry.target)});draw()},{rootMargin:'80px'});
-document.querySelectorAll('.char').forEach(item=>watcher.observe(item));
-addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(draw)}},{passive:true})})();
+/* 노선 그리기: 역 표시(.node) 사이를 둥근 꺾임으로 잇고, 스크롤한 만큼 슝이 따라간다 */
+(()=>{const box=document.querySelector('.journey'),rail=document.getElementById('rail'),cab=document.getElementById('cab'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paths=[];const NS='http://www.w3.org/2000/svg';
+const draw=()=>{const base=box.getBoundingClientRect(),stops=[...box.querySelectorAll('[data-day]:not([hidden]) [data-line]')];rail.replaceChildren();paths=[];
+let from={x:stops[0].querySelector('.node').getBoundingClientRect().left-base.left+15,y:12};
+stops.forEach(stop=>{const dot=stop.querySelector('.node').getBoundingClientRect(),to={x:dot.left-base.left+dot.width/2,y:dot.top-base.top+dot.height/2},turn=stop.getBoundingClientRect().top-base.top+10,gap=to.x-from.x,side=Math.sign(gap),radius=Math.min(56,Math.abs(gap)/2);
+const path=document.createElementNS(NS,'path');
+path.setAttribute('d',Math.abs(gap)<2?`M${from.x} ${from.y}V${to.y}`:`M${from.x} ${from.y}V${turn-radius}Q${from.x} ${turn} ${from.x+side*radius} ${turn}H${to.x-side*radius}Q${to.x} ${turn} ${to.x} ${turn+radius}V${to.y}`);
+if(stop.dataset.line==='walk')path.setAttribute('class','walk');else path.style.stroke=stop.dataset.line;
+rail.append(path);paths.push({path,length:path.getTotalLength(),from:from.y,to:to.y});from=to});move()};
+const move=()=>{if(still||!paths.length)return;const want=innerHeight*.5-box.getBoundingClientRect().top;cab.hidden=want<40;
+const now=paths.find(item=>want<item.to)??paths.at(-1),share=Math.min(1,Math.max(0,(want-now.from)/(now.to-now.from))),spot=now.path.getPointAtLength(now.length*share);cab.style.transform=`translate(${spot.x}px,${spot.y}px)`};
+let queued=false;addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;move()})}},{passive:true});
+new ResizeObserver(draw).observe(box);addEventListener('story',draw);document.fonts?.ready.then(draw)})();
 </script>
-<footer>
-  <div class="wrap">
-    <span>Syung</span>
-    <a href="../../privacy.html" hreflang="ko">Privacy policy (Korean)</a>
-    <a href="../" hreflang="ko" lang="ko">한국어</a>
-  </div>
-</footer>
+<script>
+(()=>{const box=document.getElementById('modes'),pic=document.getElementById('mode-pic'),cap=document.getElementById('mode-cap'),buttons=[...box.querySelectorAll('.pick button')];
+buttons.forEach(button=>button.addEventListener('click',()=>{buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));pic.src=button.dataset.src;pic.alt=button.dataset.alt;cap.textContent=button.dataset.cap}))})();
+</script>
+<script>
+/* 이야기 바꾸기: 보이는 쪽만 남기면 높이가 바뀌어 노선이 다시 그려진다. 숨은 이야기 안의 절 주소(#route · #ride)로 오면 그 이야기를 켠다 */
+(()=>{const who=document.getElementById('who'),picks=[...who.querySelectorAll('button')],days=[...document.querySelectorAll('[data-day]')],swap=document.querySelector('.swap button');let now=0;
+const show=index=>{now=index;const pick=picks[index];picks.forEach(other=>other.setAttribute('aria-pressed',String(other===pick)));days.forEach(day=>{day.hidden=day.dataset.day!==pick.dataset.story});
+swap.textContent=picks[(index+1)%picks.length].dataset.next;who.querySelector('img').src=pick.dataset.src;who.querySelector('p').textContent=pick.dataset.tag;dispatchEvent(new Event('story'))};
+const find=key=>picks.findIndex(pick=>pick.dataset.story===key);
+picks.forEach((pick,index)=>pick.addEventListener('click',()=>show(index)));
+swap.addEventListener('click',()=>{show((now+1)%picks.length);who.scrollIntoView();picks[now].focus({preventScroll:true})});
+const asked=find(new URLSearchParams(location.search).get('story'));if(asked>=0)show(asked);
+const open=()=>{const spot=location.hash&&document.getElementById(location.hash.slice(1)),day=spot&&spot.closest('[data-day]');if(day?.hidden){show(find(day.dataset.day));spot.scrollIntoView()}};
+open();addEventListener('hashchange',open)})();
+</script>
+<script src="../live.js"></script>
+<script>
+{const stage=document.getElementById('live'),map=new LiveMap(stage,{lat:37.5385,lng:127.0205,zoom:14.1,pitch:58,bearing:-28});map.handle();map.idle();
+const press=(box,button)=>{for(const other of box.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button))};
+const places=document.getElementById('places'),worlds=document.getElementById('worlds');
+places.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;press(places,button);map.touch();const [lat,lng,zoom,pitch,bearing]=JSON.parse(button.dataset.view);map.fly({lat,lng,zoom,pitch,bearing},3000)});
+worlds.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;press(worlds,button);map.touch();map.set({mode:button.dataset.mode})})}
+</script>
 </body>
 </html>

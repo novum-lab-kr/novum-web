@@ -2,16 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://syung.novum-lab.com/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://syung.novum-lab.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://syung.novum-lab.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syung.novum-lab.com/ja/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://syung.novum-lab.com/"/>
   </url>
   <url>
     <loc>https://syung.novum-lab.com/en/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://syung.novum-lab.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://syung.novum-lab.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syung.novum-lab.com/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syung.novum-lab.com/"/>
+  </url>
+  <url>
+    <loc>https://syung.novum-lab.com/ja/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syung.novum-lab.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://syung.novum-lab.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syung.novum-lab.com/ja/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://syung.novum-lab.com/"/>
   </url>
 </urlset>

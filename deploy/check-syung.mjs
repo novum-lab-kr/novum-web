@@ -1,11 +1,11 @@
 // syung/ 슝 소개 사이트 배포 전 검사(GitHub Actions · 손으로: node deploy/check-syung.mjs [--shots <폴더>])
 // 1) 사이트 안 파일 참조 — 페이지의 href · src · srcset · poster · data-src, CSS url(), 글 속 https://syung.novum-lab.com/… 주소가 가리키는 파일이 있는지.
 //    /brand/* · /privacy.html 은 슝 레포가 같은 주소에서 내는 파일이라 이 폴더에 없어도 된다(docs/knowledge/always.md)
-// 2) 언어판 — 한국어(index.html) · 영어(en/index.html) 둘 다 있고, html lang · canonical · hreflang 이 맞고, 절(section id) · 지도 모드 · 그림 · 자주 묻는 질문 수가 같다
+// 2) 언어판 — 한국어(index.html) · 영어(en/index.html) · 일본어(ja/index.html)가 모두 있고, html lang · canonical · hreflang 이 맞고, 절(section id) · 지도 모드 · 그림 · 자주 묻는 질문 수가 같다(일본어 화면으로 찍은 story-*-ja-N 은 같은 장면의 story-*-N 으로 친다)
 // 3) 필수 구조 — viewport · title · description · h1 하나 · main, JSON-LD 가 읽히고 FAQPage 질문 · 답이 화면의 자주 묻는 질문과 같다,
 //    맨 위 해시 넘기기 목록이 절 이름과 같다(빠지면 그 절 주소가 지도로 넘어간다), 페이지 안 스크립트 문법, sitemap.xml · robots.txt
 // 4) 시험 — 사이트를 임시 폴더에 복사해 그림을 지우고 · 없는 링크를 넣고 · 절을 빼서 위 검사가 실패하는지 본다(실제 파일은 건드리지 않는다)
-// 5) 화면 폭 — Chrome 이 있으면 한국어 · 영어를 휴대폰(390) · 컴퓨터(1280) 폭으로 열어 가로로 넘치는지 본다. --shots <폴더> 면 전체 화면을 캡처한다.
+// 5) 화면 폭 — Chrome 이 있으면 한국어 · 영어 · 일본어를 휴대폰(390) · 컴퓨터(1280) 폭으로 열어 가로로 넘치는지 본다. --shots <폴더> 면 전체 화면을 캡처한다.
 //    Chrome 이 없으면 건너뛰었다고 적는다(통과로 치지 않는다 — 끝 줄에 "화면 폭 건너뜀")
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +19,7 @@ const ORIGIN = 'https://syung.novum-lab.com';
 const PAGES = [
   { lang: 'ko', file: 'index.html', url: '/' },
   { lang: 'en', file: 'en/index.html', url: '/en/' },
+  { lang: 'ja', file: 'ja/index.html', url: '/ja/' },
 ];
 // 슝 레포가 같은 주소에서 내는 것(이 폴더 밖)
 const OUTSIDE_PATHS = [/^\/brand\//, /^\/privacy\.html$/];
@@ -120,7 +121,7 @@ function readPage(root, page, errors) {
   }
 
   const modes = [...html.matchAll(/<button type="button" aria-pressed="(?:true|false)" data-key="([^"]+)"/g)].map((match) => match[1]);
-  return { page, sections, modes, faqCount: faq.length, shots: [...shots].filter((item) => item.startsWith('/shots/')).sort() };
+  return { page, sections, modes, faqCount: faq.length, shots: [...shots].filter((item) => item.startsWith('/shots/')).map((item) => item.replace(/^(\/shots\/story-\w+)-ja-/, '$1-')).sort() };
 }
 
 export function checkSite(root) {
@@ -162,7 +163,7 @@ export function checkSite(root) {
 function selfTest(source) {
   const failures = [];
   const cases = [
-    { name: '그림 파일 없음', expect: /없는 파일 \.\/shots\/phone-map\.webp/, broke: (root) => fs.rmSync(path.join(root, 'shots/phone-map.webp')) },
+    { name: '그림 파일 없음', expect: /없는 파일 \.\/shots\/story-work-1\.webp/, broke: (root) => fs.rmSync(path.join(root, 'shots/story-work-1.webp')) },
     { name: '깨진 링크', expect: /en\/index\.html: 없는 파일 \.\/nope\//, broke: (root) => edit(root, 'en/index.html', '<main>', '<main><a href="./nope/">x</a>') },
     { name: 'CSS 그림 없음', expect: /intro\.css: 없는 파일 \.\/shots\/gone\.webp/, broke: (root) => fs.appendFileSync(path.join(root, 'intro.css'), '\n.x{background:url(./shots/gone.webp)}\n') },
     { name: '언어판 절 빠짐', expect: /절이 다르다/, broke: (root) => edit(root, 'en/index.html', '<section id="faq">', '<section>') },
@@ -201,7 +202,7 @@ function findChrome() {
 }
 
 function serve(root) {
-  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain' };
+  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain' };
   const server = http.createServer((request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://local').pathname);
     const file = path.join(root, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
