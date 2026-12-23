@@ -79,7 +79,7 @@ class LiveMap{
     const lift=clamp(Math.log2(screens+1)*.75,0,2.4),began=performance.now();
     const step=now=>{
       const amount=clamp((now-began)/duration,0,1),part=ease(amount),[lng,lat]=unmercator(eastA+(eastB-eastA)*part,southA+(southB-southA)*part);
-      this.set({lng,lat,mode:to.mode,zoom:from.zoom+(to.zoom-from.zoom)*part-lift*Math.sin(Math.PI*part),pitch:from.pitch+(to.pitch-from.pitch)*part,bearing:mixAngle(from.bearing,to.bearing,part)});
+      this.set({lng,lat,mode:target.mode??this.camera.mode,zoom:from.zoom+(to.zoom-from.zoom)*part-lift*Math.sin(Math.PI*part),pitch:from.pitch+(to.pitch-from.pitch)*part,bearing:mixAngle(from.bearing,to.bearing,part)});
       this.flight=amount<1?soon(step):null;
     };
     this.flight=soon(step);
@@ -89,7 +89,8 @@ class LiveMap{
     const [nextLng,nextLat]=unmercator(east-(right*Math.cos(turn)-far*Math.sin(turn))/scale,south-(right*Math.sin(turn)+far*Math.cos(turn))/scale);
     this.set({lng:nextLng,lat:nextLat});
   }
-  touch(){this.stop();if(!this.touched){this.touched=true;this.stage.classList.add('touched')}}
+  /* keep = 날아가던 이동은 끊지 않는다(모드만 바꿀 때 — 끊으면 고른 역에 닿기 전에 멈춘다) */
+  touch(keep=false){if(!keep)this.stop();if(!this.touched){this.touched=true;this.stage.classList.add('touched')}}
   /* 끌기 = 옮기기 · 두 손가락 = 크기와 방향 · Ctrl(⌘)+휠 = 크기 · 화살표 = 옮기기 */
   handle(){
     const grab=this.grab,points=new Map();let speed=[0,0],last=0,glide=0;
