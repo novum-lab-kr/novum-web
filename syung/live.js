@@ -8,7 +8,7 @@ const mercator=(lng,lat)=>[(lng+180)/360,(1-Math.log(Math.tan(Math.PI/4+rad(lat)
 const unmercator=(east,south)=>[east*360-180,Math.atan(Math.sinh(Math.PI*(1-2*south)))*180/Math.PI];
 const mixAngle=(from,to,amount)=>from+(((to-from)%360+540)%360-180)*amount;
 const soon=step=>setTimeout(()=>step(performance.now()),4);
-const FOLLOW_MS=24;
+const FOLLOW_MS=24,LOAD_LIMIT_MS=20000;
 const ease=amount=>amount<.5?4*amount**3:1-(-2*amount+2)**3/2;
 
 class LiveMap{
@@ -24,14 +24,17 @@ class LiveMap{
   async load(){
     // 지도가 준비됐다는 알림을 페이지가 받을 수 없어, 주소가 닿는지 먼저 보고 띄운 뒤 잠시 기다려 멈춘 그림을 걷는다
     if(!document.createElement('canvas').getContext('webgl2'))return this.fail();
+    this.showLoading();
     try{await fetch(MAP_URL+'/',{mode:'no-cors',signal:AbortSignal.timeout(8000)})}catch{return this.fail()}
     const frame=document.createElement('iframe');
     frame.src=MAP_URL+this.stage.dataset.map;frame.title=this.stage.dataset.title;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
     this.frame=frame;this.fit();
+    const limit=setTimeout(()=>this.fail(),LOAD_LIMIT_MS);
     frame.addEventListener('load',()=>{
+      clearTimeout(limit);
       // 지도는 0.6초 멈춰 있어야 열차 자료를 받는다 — 그보다 드물게 보내고, 도는 화면은 받은 뒤에 시작한다
       const beat=setInterval(()=>{if(!this.flight)this.send()},1200);
-      setTimeout(()=>{this.ready=true;this.stage.classList.add('on');this.changed()},3500);
+      setTimeout(()=>{this.ready=true;this.loading.remove();this.stage.classList.add('on');this.changed()},3500);
       setTimeout(()=>{this.settled=true},6500);
       setTimeout(()=>clearInterval(beat),15000);
     },{once:true});
@@ -39,7 +42,12 @@ class LiveMap{
   }
   /* lift 만큼 지도 가운데를 위로 올린다(아래에 글이 놓일 때) */
   fit(){const above=CROP_TOP+2*(this.lift??0);if(this.frame)this.frame.style.cssText=`top:${-above}px;height:calc(100% + ${above+CROP_BOTTOM}px)`}
-  fail(){this.stage.classList.add('off')}
+  showLoading(){
+    this.loading=document.createElement('p');this.loading.className='loading';this.loading.setAttribute('role','status');this.loading.textContent=this.stage.dataset.loading;
+    this.stage.append(this.loading);
+  }
+  /* 못 불러오면 로딩 표시를 걷고 멈춘 그림만 남긴다 — 늦게 온 지도가 다시 켜지지 않게 틀도 뺀다 */
+  fail(){this.loading?.remove();this.frame?.remove();this.frame=null;this.stage.classList.add('off')}
   send(){this.frame?.contentWindow?.postMessage(JSON.stringify({type:'restoreView',...this.shown}),MAP_URL)}
   onChange(listener){this.listeners.push(listener)}
   changed(){for(const listener of this.listeners)listener(this.camera)}
