@@ -1,11 +1,12 @@
-# 차곡차곡 새해 랜딩(feat/chagok-newyear-landing)을 2026-12-26 17:00(한국) 이후, 앱 1.6.0이 App Store에 공개되면 main 에 합쳐 배포한다(2026-12-24 은주: 「25일까지는 크리스마스를 유지」).
-# 17시는 미국 서부의 25일이 끝나는 때다. 앱이 아직 1.6.0이 아니면 기다린다(랜딩이 앱에 없는 화면을 보여 주지 않게).
-# 1시간마다 보고, 합친 뒤 스스로 꺼진다. 다 끝나면 이 파일은 지워도 된다.
+# 차곡차곡 새해 랜딩(feat/chagok-newyear-landing)을 2026-12-26 0시(한국) 이후, 앱 1.6.0이 App Store에 공개되면 main 에 합쳐 배포한다(2026-12-24 은주: 「25일까지는 크리스마스를 유지」).
+# 앱이 아직 1.6.0이 아니면 기다린다(랜딩이 앱에 없는 화면을 보여 주지 않게).
+# 12월에는 30분마다, 1월에는 1시간마다 보고, 합친 뒤 스스로 꺼진다. 다 끝나면 이 파일은 지워도 된다.
 # 손으로: gh workflow run chagok-newyear-deploy.yml            (dry_run=true 가 기본, 상태만 적는다)
 name: chagok-newyear-deploy
 on:
   schedule:
-    - cron: '13 * 26-31 12 *'
+    - cron: '13,43 15-23 25 12 *' # 한국 26일 0시부터
+    - cron: '13,43 * 26-31 12 *'
     - cron: '13 * * 1 *'
   workflow_dispatch:
     inputs:
@@ -28,7 +29,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: feat/chagok-newyear-landing
-      NOT_BEFORE: '2026-12-26T17:00:00+09:00'
+      NOT_BEFORE: '2026-12-26T00:00:00+09:00'
       APP_VERSION: 1.6.0
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
     steps:
