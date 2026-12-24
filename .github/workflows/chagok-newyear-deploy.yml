@@ -1,0 +1,66 @@
+# 차곡차곡 새해 랜딩(feat/chagok-newyear-landing)을 2026-12-26 17:00(한국) 이후, 앱 1.6.0이 App Store에 공개되면 main 에 합쳐 배포한다(2026-12-24 은주: 「25일까지는 크리스마스를 유지」).
+# 17시는 미국 서부의 25일이 끝나는 때다. 앱이 아직 1.6.0이 아니면 기다린다(랜딩이 앱에 없는 화면을 보여 주지 않게).
+# 1시간마다 보고, 합친 뒤 스스로 꺼진다. 다 끝나면 이 파일은 지워도 된다.
+# 손으로: gh workflow run chagok-newyear-deploy.yml            (dry_run=true 가 기본, 상태만 적는다)
+name: chagok-newyear-deploy
+on:
+  schedule:
+    - cron: '13 * 26-31 12 *'
+    - cron: '13 * * 1 *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 바꾸지 않고 상태만 적는다
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: chagok-newyear-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: feat/chagok-newyear-landing
+      NOT_BEFORE: '2026-12-26T17:00:00+09:00'
+      APP_VERSION: 1.6.0
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 때가 됐으면 합치고 배포
+        run: |
+          set -euo pipefail
+          say() { echo "$1"; echo "- $1" >> "$GITHUB_STEP_SUMMARY"; }
+          if git merge-base --is-ancestor "origin/$BRANCH" HEAD; then
+            say '이미 합쳐졌다. 이 작업을 끈다'
+            [ "$DRY_RUN" = true ] || gh workflow disable chagok-newyear-deploy.yml -R "$GITHUB_REPOSITORY"
+            exit 0
+          fi
+          ready=true
+          if [ "$(date +%s)" -lt "$(date -d "$NOT_BEFORE" +%s)" ]; then say "아직 $NOT_BEFORE 전이다"; ready=false; fi
+          live=$(curl -fsS --retry 3 "https://itunes.apple.com/lookup?id=6824725721&country=kr&t=$(date +%s)" | jq -r '.results[0].version // empty')
+          say "App Store 버전: ${live:-모름}"
+          if [ -z "$live" ] || [ "$(printf '%s\n' "$APP_VERSION" "$live" | sort -V | head -1)" != "$APP_VERSION" ]; then say "$APP_VERSION 공개를 기다린다"; ready=false; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --quiet --no-ff -m "Merge branch '$BRANCH' (app $APP_VERSION released)" "origin/$BRANCH" || { echo '::error::main 과 충돌. 손으로 합친다'; exit 1; }
+          node deploy/check-chagok.mjs
+          say '합치기와 검사 통과'
+          if [ "$ready" != true ] || [ "$DRY_RUN" = true ]; then say '이번에는 올리지 않는다'; exit 0; fi
+          git push --quiet origin HEAD:main
+          # 기본 토큰으로 한 push 는 deploy.yml 을 시작하지 않아 직접 부른다(athena-release-sync.yml 과 같은 방식)
+          gh workflow run deploy.yml -R "$GITHUB_REPOSITORY" --ref main
+          say '새해 랜딩을 합치고 배포를 시작했다'
+          gh workflow disable chagok-newyear-deploy.yml -R "$GITHUB_REPOSITORY"
