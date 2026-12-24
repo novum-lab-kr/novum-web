@@ -8,12 +8,12 @@ const mercator=(lng,lat)=>[(lng+180)/360,(1-Math.log(Math.tan(Math.PI/4+rad(lat)
 const unmercator=(east,south)=>[east*360-180,Math.atan(Math.sinh(Math.PI*(1-2*south)))*180/Math.PI];
 const mixAngle=(from,to,amount)=>from+(((to-from)%360+540)%360-180)*amount;
 const soon=step=>setTimeout(()=>step(performance.now()),4);
-const FOLLOW_MS=24,LOAD_LIMIT_MS=20000;
+const LOAD_LIMIT_MS=20000;
 const ease=amount=>amount<.5?4*amount**3:1-(-2*amount+2)**3/2;
 
 class LiveMap{
   constructor(stage,start){
-    this.stage=stage;this.camera={mode:'basic',...start};this.shown={...this.camera};this.chasing=0;this.ready=false;this.touched=false;this.listeners=[];
+    this.stage=stage;this.camera={mode:'basic',...start};this.ready=false;this.touched=false;this.listeners=[];
     this.grab=stage.querySelector('.grab');this.flight=null;
     if(REDUCED)this.offerStart();else this.load();
   }
@@ -32,11 +32,10 @@ class LiveMap{
     const limit=setTimeout(()=>this.fail(),LOAD_LIMIT_MS);
     frame.addEventListener('load',()=>{
       clearTimeout(limit);
-      // 지도는 0.6초 멈춰 있어야 열차 자료를 받는다 — 그보다 드물게 보내고, 도는 화면은 받은 뒤에 시작한다
-      const beat=setInterval(()=>{if(!this.flight)this.send()},1200);
+      // 지도가 준비되기 전에 보낸 것은 버려진다. 도는 화면은 열차 자료를 받은 뒤에 시작한다(지도는 0.6초 멈춰 있어야 받는다)
+      this.beat();
       setTimeout(()=>{this.ready=true;this.loading.remove();this.stage.classList.add('on');this.changed()},3500);
       setTimeout(()=>{this.settled=true},6500);
-      setTimeout(()=>clearInterval(beat),15000);
     },{once:true});
     this.stage.querySelector('.poster').after(frame);
   }
@@ -48,27 +47,20 @@ class LiveMap{
   }
   /* 못 불러오면 로딩 표시를 걷고 멈춘 그림만 남긴다 — 늦게 온 지도가 다시 켜지지 않게 틀도 뺀다 */
   fail(){this.loading?.remove();this.frame?.remove();this.frame=null;this.stage.classList.add('off')}
-  send(){this.frame?.contentWindow?.postMessage(JSON.stringify({type:'restoreView',...this.shown}),MAP_URL)}
+  /* 목표 자리만 보낸다 — 지도가 제 그리는 박자에 맞춰 한 장에 한 번씩 부드럽게 따라간다(슝 web/ui/embed_move.mts · 이 주소와 로컬에서 보낸 것만 받는다) */
+  send(){this.frame?.contentWindow?.postMessage(JSON.stringify({type:'embedMove',...this.camera}),MAP_URL)}
+  /* 15초 동안 같은 목표를 드물게 다시 보낸다 — 첫 로딩, 그리고 모드를 바꾼 뒤(모드 받기에 실패한 지도는 3초 지나 온 다음 명령에서만 다시 해 본다) */
+  beat(){
+    clearInterval(this.beating);let left=12;
+    this.beating=setInterval(()=>{if(!this.flight)this.send();if(!--left)clearInterval(this.beating)},1200);
+  }
   onChange(listener){this.listeners.push(listener)}
   changed(){for(const listener of this.listeners)listener(this.camera)}
   set(next){
+    if(next.mode&&next.mode!==this.camera.mode)this.beat();
     Object.assign(this.camera,next);const camera=this.camera;
     camera.lat=clamp(camera.lat,37.2,37.85);camera.lng=clamp(camera.lng,126.5,127.5);camera.zoom=clamp(camera.zoom,10.5,16.8);
-    if(REDUCED||!this.ready){Object.assign(this.shown,camera);this.send()}else this.chase();
-    this.changed();
-  }
-  /* 지도와 페이지는 그리는 박자가 달라 한 장에 명령이 0번이나 2번 가면 끊겨 보인다 — 손을 따라가는 자리를 화면보다 촘촘히(4ms) 보낸다 */
-  chase(){
-    if(this.chasing)return;let before=performance.now();
-    const step=now=>{
-      const goal=this.camera,shown=this.shown,part=1-Math.exp((before-now)/FOLLOW_MS);before=now;
-      for(const key of ['lat','lng','zoom','pitch'])shown[key]+=(goal[key]-shown[key])*part;
-      shown.bearing=mixAngle(shown.bearing,goal.bearing,part);shown.mode=goal.mode;
-      const rest=Math.hypot(goal.lng-shown.lng,goal.lat-shown.lat)*2**goal.zoom+Math.abs(goal.zoom-shown.zoom)*300+Math.abs(goal.pitch-shown.pitch)*10+Math.abs(mixAngle(0,goal.bearing-shown.bearing,1))*10;
-      if(rest<.05)Object.assign(shown,goal);
-      this.send();this.chasing=rest<.05?0:soon(step);
-    };
-    this.chasing=soon(step);
+    this.send();this.changed();
   }
   stop(){clearTimeout(this.flight);this.flight=null}
   fly(target,duration=2600){
