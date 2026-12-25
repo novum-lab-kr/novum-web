@@ -171,6 +171,11 @@ body{background:#fff}
 .live .poster{background:#eef0ec url(./shots/live-day-pc.webp) 50% 50%/cover no-repeat}
 html[data-theme=dark] .live .poster{background-color:#10181c;background-image:url(./shots/live-night-pc.webp)}
 @media (max-width:820px){.live .poster{background-image:url(./shots/live-day-mb.webp)}html[data-theme=dark] .live .poster{background-image:url(./shots/live-night-mb.webp)}}
+/* 영어 · 일본어 페이지는 그 언어 지도로 찍은 대기 그림(자리는 같다) */
+html[lang=en] .live .poster{background-image:url(./shots/live-day-en-pc.webp)}html[lang=en][data-theme=dark] .live .poster{background-image:url(./shots/live-night-en-pc.webp)}
+@media (max-width:820px){html[lang=en] .live .poster{background-image:url(./shots/live-day-en-mb.webp)}html[lang=en][data-theme=dark] .live .poster{background-image:url(./shots/live-night-en-mb.webp)}}
+html[lang=ja] .live .poster{background-image:url(./shots/live-day-ja-pc.webp)}html[lang=ja][data-theme=dark] .live .poster{background-image:url(./shots/live-night-ja-pc.webp)}
+@media (max-width:820px){html[lang=ja] .live .poster{background-image:url(./shots/live-day-ja-mb.webp)}html[lang=ja][data-theme=dark] .live .poster{background-image:url(./shots/live-night-ja-mb.webp)}}
 
 .live .grab{position:absolute;z-index:1;inset:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.live .grab:active{cursor:grabbing}.live .grab:focus-visible{outline:4px solid #17181b;outline-offset:-4px}
 .live.off .grab,.live.off .tools,.live.off .hint{display:none}

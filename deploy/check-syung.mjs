@@ -1,7 +1,7 @@
 // syung/ 슝 소개 사이트 배포 전 검사(GitHub Actions · 손으로: node deploy/check-syung.mjs [--shots <폴더>])
 // 1) 사이트 안 파일 참조 — 페이지의 href · src · srcset · poster · data-src, CSS url(), 글 속 https://syung.novum-lab.com/… 주소가 가리키는 파일이 있는지.
 //    /brand/* · /privacy.html 은 슝 레포가 같은 주소에서 내는 파일이라 이 폴더에 없어도 된다(docs/knowledge/always.md)
-// 2) 언어판 — 한국어(index.html) · 영어(en/index.html) · 일본어(ja/index.html)가 모두 있고, html lang · canonical · hreflang 이 맞고, 절(section id) · 지도 모드 · 그림 · 자주 묻는 질문 수가 같다(일본어 화면으로 찍은 story-*-ja-N 은 같은 장면의 story-*-N 으로 친다)
+// 2) 언어판 — 한국어(index.html) · 영어(en/index.html) · 일본어(ja/index.html)가 모두 있고, html lang · canonical · hreflang 이 맞고, 절(section id) · 지도 모드 · 그림 · 자주 묻는 질문 수가 같다(그 언어 화면으로 찍은 story-*-en-N · story-*-ja-N 은 같은 장면의 story-*-N 으로 친다)
 // 3) 필수 구조 — viewport · title · description · h1 하나 · main, JSON-LD 가 읽히고 FAQPage 질문 · 답이 화면의 자주 묻는 질문과 같다,
 //    맨 위 해시 넘기기 목록이 절 이름과 같다(빠지면 그 절 주소가 지도로 넘어간다), 페이지 안 스크립트 문법, sitemap.xml · robots.txt
 // 4) 시험 — 사이트를 임시 폴더에 복사해 그림을 지우고 · 없는 링크를 넣고 · 절을 빼서 위 검사가 실패하는지 본다(실제 파일은 건드리지 않는다)
@@ -120,8 +120,14 @@ function readPage(root, page, errors) {
     });
   }
 
+  // 출근 · 쉬는 날 이야기 그림은 그 페이지의 언어로 찍은 것이어야 한다
+  const mark = page.lang === 'ko' ? '' : `${page.lang}-`;
+  for (const [name, kind, lang = ''] of html.matchAll(/story-(work|rest)-((?:en|ja)-)?\d+\.webp/g)) {
+    if (lang !== mark) errors.push(`${where}: 다른 언어 화면 ${name}(story-${kind}-${mark}N 이어야 한다)`);
+  }
+
   const modes = [...html.matchAll(/<button type="button" aria-pressed="(?:true|false)" data-key="([^"]+)"/g)].map((match) => match[1]);
-  return { page, sections, modes, faqCount: faq.length, shots: [...shots].filter((item) => item.startsWith('/shots/')).map((item) => item.replace(/^(\/shots\/story-\w+)-ja-/, '$1-')).sort() };
+  return { page, sections, modes, faqCount: faq.length, shots: [...shots].filter((item) => item.startsWith('/shots/')).map((item) => item.replace(/^(\/shots\/story-\w+)-(?:en|ja)-/, '$1-')).sort() };
 }
 
 export function checkSite(root) {
@@ -166,6 +172,7 @@ function selfTest(source) {
     { name: '그림 파일 없음', expect: /없는 파일 \.\/shots\/story-work-1\.webp/, broke: (root) => fs.rmSync(path.join(root, 'shots/story-work-1.webp')) },
     { name: '깨진 링크', expect: /en\/index\.html: 없는 파일 \.\/nope\//, broke: (root) => edit(root, 'en/index.html', '<main>', '<main><a href="./nope/">x</a>') },
     { name: 'CSS 그림 없음', expect: /intro\.css: 없는 파일 \.\/shots\/gone\.webp/, broke: (root) => fs.appendFileSync(path.join(root, 'intro.css'), '\n.x{background:url(./shots/gone.webp)}\n') },
+    { name: '다른 언어 화면', expect: /en\/index\.html: 다른 언어 화면 story-work-1\.webp/, broke: (root) => edit(root, 'en/index.html', 'story-work-en-1.webp', 'story-work-1.webp') },
     { name: '언어판 절 빠짐', expect: /절이 다르다/, broke: (root) => edit(root, 'en/index.html', '<section id="faq">', '<section>') },
     { name: '영어판 없음', expect: /언어판\(en\) 페이지 없음/, broke: (root) => fs.rmSync(path.join(root, 'en/index.html')) },
     { name: '질문 JSON-LD 어긋남', expect: /FAQPage 질문이 화면/, broke: (root) => edit(root, 'index.html', '<details><summary>', '<details><summary>바뀐 질문 ') },
