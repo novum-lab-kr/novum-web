@@ -22,14 +22,14 @@
 .st-rail button:hover{color:#fff}.st-rail button:focus-visible{outline:3px solid var(--syung);outline-offset:2px;border-radius:8px}
 .st-stage:not(.on) .st-rail{display:none}
 
-/* 보여 주는 자리 — 출발 장면은 승차권 두 장, 나머지는 휴대폰 */
+/* 보여 주는 자리 — 한국어 출발 장면은 승차권 두 장, 나머지(영어 · 일본어 출발 장면 포함)는 휴대폰 */
 .st-show{display:grid;justify-items:center;align-items:center;min-height:628px}
 .st-show>*{grid-area:1/1}
 .st-stage .tks{display:grid;gap:26px}
 .st-stage .tk-demo{width:350px;max-width:none;zoom:1.25}
 .st-stage .tk-face{box-shadow:0 5px 0 #8a7400}.st-stage .tk-front{background:#fff3b1}.st-stage .tk-back{background:#fff8d4}
 .st-stage .tks>div:nth-child(1){transform:rotate(-3deg)}.st-stage .tks>div:nth-child(2){transform:translateX(26px) rotate(2deg)}
-.st-stage.on:not([data-at="0"]) .tks,.st-stage.on[data-at="0"] .st-phone{display:none}
+.st-stage.on:not([data-at="0"]) .tks,.st-stage.on[data-at="0"] .tks~.st-phone{display:none}
 .st-stage:not(.on) .st-phone{display:none}
 
 /* 휴대폰 — 화면은 iPhone 크기(393)로 그리고 통째로 줄인다 */
