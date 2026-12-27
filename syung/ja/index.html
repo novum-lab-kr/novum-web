@@ -217,16 +217,20 @@ const t=now>=toMs(Jt-w/360)&&now<toMs(Jt+w/360)?'light':'dark',r=document.docume
   <div class="wrap"><h2>同じソウル、ちがう地図</h2></div>
   <div class="stage"><img src="../shots/mode-simcity.webp" width="1920" height="1152" alt="シムシティ — カンナム" loading="lazy"><small>© OpenMapTiles © OpenStreetMap</small></div>
   <div class="wrap">
-    <p class="cap" aria-live="polite"><b>シムシティモード</b><span>建物が立体になり、道路をバス（146番）が走ります</span></p>
+    <div class="tell"><p class="cap" aria-live="polite"><b>シムシティモード</b><span>建物が立体になり、道路をバス（146番）が走ります</span></p>
+    <div class="kin" role="group" aria-label="スタークラフトの種族" hidden>
+      <button type="button" aria-pressed="true" data-key="terran" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフトモード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅">テラン</button>
+      <button type="button" aria-pressed="false" data-key="zerg" data-src="../shots/mode-sc-zerg.webp" data-cap="スタークラフトモード — ロッテワールドタワーとソクチョン湖のまわりにザーグの建物が並びます" data-alt="スタークラフト · ザーグ — チャムシル">ザーグ</button>
+      <button type="button" aria-pressed="false" data-key="protoss" data-src="../shots/mode-sc-protoss.webp" data-cap="スタークラフトモード — ヨイドの地下鉄路線が金色の都市を横切ります" data-alt="スタークラフト · プロトス — ヨイド">プロトス</button></div></div>
     <div class="stations" role="group" aria-label="地図モード"><i class="past"></i>
-      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="シムシティモード — 建物が立体になり、道路をバス（146番）が走ります" data-alt="シムシティ — カンナム"><i></i><span>シム<wbr>シティ</span></button>
+      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="シムシティモード — 建物が立体になり、道路をバス（146番）が走ります" data-alt="シムシティ — カンナム"><i></i><span>シムシティ</span></button>
       <button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-cap="朝鮮モード — キョンボックン（景福宮）のまわりが瓦屋根の村に変わります" data-alt="朝鮮 — キョンボックン"><i></i><span>朝鮮</span></button>
-      <button type="button" aria-pressed="false" data-key="sc-terran" aria-label="スタークラフト · テラン" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフト（テラン）モード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅"><i></i><span>テラン</span></button>
-      <button type="button" aria-pressed="false" data-key="sc-zerg" aria-label="スタークラフト · ザーグ" data-src="../shots/mode-sc-zerg.webp" data-cap="スタークラフト（ザーグ）モード — ロッテワールドタワーとソクチョン湖のまわりにザーグの建物が並びます" data-alt="スタークラフト · ザーグ — チャムシル"><i></i><span>ザーグ</span></button>
-      <button type="button" aria-pressed="false" data-key="sc-protoss" aria-label="スタークラフト · プロトス" data-src="../shots/mode-sc-protoss.webp" data-cap="スタークラフト（プロトス）モード — ヨイドの地下鉄路線が金色の都市を横切ります" data-alt="スタークラフト · プロトス — ヨイド"><i></i><span>プロトス</span></button>
+      <button type="button" aria-pressed="false" data-key="starcraft" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフトモード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅"><i></i><span>スタークラフト</span></button>
       <button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-cap="レトロモード — ホンデイック駅の一帯がドット絵ゲームのようにカラフルになります" data-alt="レトロ — ホンデイック"><i></i><span>レトロ</span></button>
+      <button type="button" aria-pressed="false" data-key="sketch" data-src="../shots/mode-sketch.webp" data-cap="スケッチモード — ペンで描いたソウルを歩こう" data-alt="スケッチ — ソウル駅とシチョンの間"><i></i><span>スケッチ</span></button>
+      <button type="button" aria-pressed="false" data-key="watercolor" data-src="../shots/mode-watercolor.webp" data-cap="水彩画モード — 絵の具で描いたソウルを歩こう" data-alt="水彩画 — ソクチョン湖"><i></i><span>水彩画</span></button>
       <button type="button" aria-pressed="false" data-key="coaster" data-src="../shots/mode-coaster.webp" data-cap="ジェットコースターモード — 線路がチャムシルのタワーに巻きつき、街の上を走ります" data-alt="ジェットコースター — チャムシル駅"><i></i><span>ジェット<wbr>コースター</span></button>
-      <span class="race" aria-hidden="true">スタークラフト</span><img class="cab" src="../../brand/syung-light.svg" width="46" height="46" alt="" draggable="false"></div>
+      <img class="cab" src="../../brand/syung-light.svg" width="46" height="46" alt="" draggable="false"></div>
   </div>
 </section>
 

@@ -42,20 +42,22 @@ body{background:#fff}
 .modes .stage div i{position:absolute;inset:0;background:#fff;pointer-events:none}
 .modes .stage small{position:absolute;left:10px;bottom:10px;z-index:9;padding:3px 8px;background:#fff;color:#41464a;font-size:11px;line-height:1.4;pointer-events:none}
 .modes .cap{display:grid;gap:4px;margin:20px 0 18px}.modes .cap b{font:400 32px/1.2 var(--round)}.modes .cap span{color:#41464a;font-size:17px;line-height:1.5}
+/* 스타크래프트의 세 종족 — 설명이 있던 줄에 겹쳐 놓아 높이가 변하지 않는다. 설명 글은 화면 읽기에만 남는다 */
+.tell{position:relative}.tell:has(.kin:not([hidden])) .cap span{opacity:0}
+.kin{position:absolute;left:-8px;bottom:-9px;display:flex;gap:8px}.kin[hidden]{display:none}
+.kin button{position:relative;min-width:44px;height:44px;padding:0 8px;border:0;background:none;color:#5b6166;font:400 18px/1 var(--round);white-space:nowrap;cursor:pointer}
+.kin button::after{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px}.kin button:hover::after{background:#17181b33}
+.kin button[aria-pressed=true]{color:var(--ink)}.kin button[aria-pressed=true]::after{background:#00a84d}
 /* 칸은 모두 같은 폭, 이름은 동그라미 바로 아래 가운데. 첫 역의 슝 왼쪽 끝이 제목과 같은 선에 온다 */
-.stations{--cab:46px;--col:82px;--name:20px;--gap:8px;position:relative;display:grid;padding-bottom:34px;grid-template-columns:repeat(7,var(--col));justify-content:space-between;margin-left:calc((var(--cab) - var(--col))/2);touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+.stations{--cab:46px;--col:82px;--name:20px;--gap:8px;position:relative;display:grid;padding-bottom:8px;grid-template-columns:repeat(7,var(--col));justify-content:space-between;margin-left:calc((var(--cab) - var(--col))/2);touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
 .stations button{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:var(--gap);padding:0;border:0;background:none;font:400 var(--name)/1.25 var(--round);text-align:center;white-space:nowrap}
 .stations button i{width:22px;height:22px;margin:calc((var(--cab) - 22px)/2) 0;border:5px solid var(--ink);border-radius:50%;background:#fff;position:relative;z-index:2}
 .stations button.passed i{border-color:#00a84d}
-.ahead,.past{position:absolute;top:calc(var(--cab)/2);translate:0 -50%;pointer-events:none}
+.ahead,.past{position:absolute;top:calc(var(--lift,0px) + var(--cab)/2);translate:0 -50%;pointer-events:none}
 .ahead{height:7px;background:radial-gradient(circle,var(--ink) 3px,#0000 3.5px) 0 50%/16px 7px round}
 .past{height:10px;background:#00a84d;transform-origin:0 50%;z-index:1}
-.stations .cab{position:absolute;z-index:4;top:0;left:0;width:var(--cab);height:var(--cab);margin-left:calc(var(--cab)/-2);border-radius:13px;box-shadow:0 0 0 4px #fff;pointer-events:none;will-change:transform}
-/* 세 종족은 한 모드(스타크래프트) 안의 갈래 — 이름 한 줄 바로 아래에 띄운다(마지막 역 이름이 두 줄이어도 높이가 늘지 않게) */
-.race{position:absolute;grid-area:1/3/2/6;left:0;right:0;top:calc(var(--cab) + var(--gap) + var(--name)*1.25 + 10px);padding-top:6px;border-top:1px solid #17181b40;color:#5b6166;text-align:center;font:400 15px/1.2 var(--round);pointer-events:none}
-@media (max-width:1200px){.stations button:last-of-type:not(:lang(ko)){white-space:normal}}
-/* 일본어 シムシティ 는 휴대폰에서만 두 줄로 꺾는다 */
-@media (min-width:821px){.stations button:first-of-type wbr{display:none}}
+.stations .cab{position:absolute;z-index:4;top:var(--lift,0px);left:0;width:var(--cab);height:var(--cab);margin-left:calc(var(--cab)/-2);border-radius:13px;box-shadow:0 0 0 4px #fff;pointer-events:none;will-change:transform}
+@media (min-width:821px) and (max-width:1200px){.stations button:last-of-type:not(:lang(ko)){white-space:normal}}
 /* 영어 설명은 「SimCity mode — buildings …」의 뒤쪽이라 소문자로 시작한다 */
 .modes .cap span:lang(en)::first-letter{text-transform:uppercase}
 /* 자주 묻는 질문 — 질문은 한 노선의 역. 누른 역으로 슝(.car)이 달려가 서고 답이 펼쳐진다(outro.js). 스크립트가 꺼져 있으면 .fold 가 안 붙어 브라우저 기본 여닫기 그대로 */
@@ -106,11 +108,11 @@ body{background:#fff}
 .stop.l,.stop.r{grid-template-columns:32px 1fr;column-gap:16px;row-gap:28px;padding:64px 0 48px}.stop .phone,.stop.r .phone{order:3;grid-column:2}.stop .phone{width:min(100%,280px)}.node{align-self:start;margin-top:4px}.stop h2,.sec h2{font-size:32px}
 .sec{padding:72px 0}
 .modes{padding:44px 0 48px}.modes h2{margin-bottom:20px}.modes .stage{height:clamp(220px,100svh - 482px,400px)}
-.modes .cap{margin:18px 0 14px}.modes .cap b{font-size:27px}.modes .cap span{min-height:3em;font-size:16px;text-wrap:balance}
-/* 칸 폭이 이름 길이를 따라가 긴 이름도 한 줄에 든다 */
-.stations{--cab:36px;--name:17px;--gap:6px;grid-template-columns:repeat(7,auto);margin-left:0}.stations button{grid-template-columns:auto;min-width:36px}.stations:lang(en){--name:15px;column-gap:5px}.stations:lang(ja){--name:13px;column-gap:5px;font-feature-settings:"palt"}
+.modes .cap{margin:18px 0 14px}.modes .cap b{font-size:27px}.modes .cap span{min-height:3em;font-size:16px;text-wrap:balance}.kin{bottom:4px}
+/* 이름은 모두 한 줄. 노선이 화면보다 길면 이 줄만 옆으로 민다(.long 은 modes.js 가 붙인다) — 화면 양끝까지 써서 잘린 이름이 「더 있다」를 알린다. --lift 는 초점 테두리가 잘리지 않을 위쪽 여유 */
+.stations{--cab:36px;--name:17px;--gap:6px;--lift:6px;grid-template-columns:repeat(7,max-content);column-gap:36px;margin:-6px -20px 0;padding:6px 20px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.stations::-webkit-scrollbar{display:none}.stations:lang(en){column-gap:50px}.stations.long{touch-action:manipulation;cursor:auto}.stations button{grid-template-columns:auto;min-width:36px}
 .stations button i{width:18px;height:18px;margin:9px 0;border-width:4px}.ahead{background-size:9px 7px;background-image:radial-gradient(circle,var(--ink) 2.2px,#0000 2.7px)}.past{height:8px}
-.stations .cab{border-radius:10px;box-shadow:0 0 0 3px #fff}.race{font-size:14px}.stations:lang(ja) button{white-space:normal;word-break:keep-all}
+.stations .cab{border-radius:10px;box-shadow:0 0 0 3px #fff}
 #rail path{stroke-width:9}#rail .walk{stroke-width:6;stroke-dasharray:.1 13}#cab{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:10px}}
 /* 승차권(web/syung.css 값 그대로) */
 .tk-demo{position:relative;height:158px;width:100%;max-width:380px}
@@ -207,7 +209,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #1718
 html:lang(ja){--round:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif}html:lang(ja) body{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;word-break:normal;word-break:auto-phrase;line-break:strict}html:lang(ja) h1,html:lang(ja) h2,html:lang(ja) dt,html:lang(ja) summary,html:lang(ja) button,html:lang(ja) .go,html:lang(ja) .plate,html:lang(ja) .bar b{font-weight:800}
 /* 좁은 폭에서는 끌기 안내를 지도 버튼(오른쪽 20 + 44px) 왼쪽 빈자리 가운데에 둔다 — 아래로 내리면 일본어 제목과 겹친다 */
 @media (max-width:389px){.hint{left:calc(50% - 32px);top:min(24%,150px)}}
-@media (max-width:374px){.stations{--name:15px}.stations:lang(en){--name:13.5px;column-gap:4px}.stations:lang(ja){--name:12px;column-gap:4px}}
 
 /* ── 첫 화면(2026-12-24 확정) ── 위의 옛 첫 화면 규칙(흰 흐림 · 검은 글자) 위에 덮는다. 세 언어판이 함께 쓴다.
    지도 위에 판을 덮지 않는다 — 지도 자체가 아래로 갈수록 서서히 어두워지고(경계선 · 흐림 없음), 그 위의 글은 늘 흰색이라 낮 · 밤 · 모드가 바뀌어도 읽힌다.

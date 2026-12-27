@@ -3,10 +3,11 @@
 const box = document.getElementById('modes');
 const stage = box.querySelector('.stage'), rail = box.querySelector('.stations'), cab = box.querySelector('.cab');
 const past = box.querySelector('.past'), name = box.querySelector('.cap b'), say = box.querySelector('.cap span');
+const kin = box.querySelector('.kin'), races = [...kin.children]; // 스타크래프트의 세 종족
 const stops = [...rail.querySelectorAll('button')];
 const LAST = stops.length - 1;
 // 그림마다 화면에 남길 자리(가로 세로)
-const FOCUS = { simcity: '45% 52%', joseon: '37% 38%', 'sc-terran': '50% 55%', 'sc-zerg': '52% 14%', 'sc-protoss': '68% 16%', retro: '43% 30%', coaster: '57% 20%' };
+const FOCUS = { simcity: '45% 52%', joseon: '37% 38%', terran: '50% 55%', zerg: '60% 45%', protoss: '48% 40%', retro: '43% 30%', sketch: '50% 40%', watercolor: '60% 40%', coaster: '57% 20%' };
 const LEAN = 5; // 경계선 기울기(무대 폭의 %)
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -53,11 +54,11 @@ class Slider {
     if (still.matches) { cancelAnimationFrame(this.frame); this.set(target); return; }
     this.glide(target, 300 + 190 * Math.abs(target - this.at), undefined, ease);
   }
-  /** 가로로 밀 때만 잡는다(세로는 touch-action: pan-y 로 브라우저가 스크롤). where(x, 시작 x, 시작 위치) → 새 위치 */
-  drag(area, where) {
+  /** 가로로 밀 때만 잡는다(세로는 touch-action: pan-y 로 브라우저가 스크롤). where(x, 시작 x, 시작 위치) → 새 위치. able() 이 거짓이면 잡지 않는다 */
+  drag(area, where, able = () => true) {
     let hold = null, dragged = false;
     area.addEventListener('pointerdown', (event) => {
-      if (event.button || !event.isPrimary) return;
+      if (event.button || !event.isPrimary || !able()) return;
       dragged = false;
       hold = { id: event.pointerId, x: event.clientX, at: this.at, live: false };
     });
@@ -109,7 +110,7 @@ const layers = stops.map((stop) => {
   image.src = stop.dataset.src;
   image.alt = '';
   image.draggable = false;
-  image.style.objectPosition = FOCUS[stop.dataset.key];
+  image.style.objectPosition = FOCUS[stop.dataset.key] ?? FOCUS.terran;
   layer.append(image, seam);
   return { layer, image, seam };
 });
@@ -135,6 +136,8 @@ const atSpot = (x) => {
   const index = clamp(spots.filter((spot) => spot <= x).length - 1, 0, LAST - 1);
   return index + (x - spots[index]) / (spots[index + 1] - spots[index]);
 };
+// 노선이 화면보다 길면(휴대폰) 고른 역을 가운데로 데려온다
+const follow = (index, behavior) => rail.scrollTo({ left: spots[index] - rail.clientWidth / 2, behavior });
 const draw = (at) => {
   layers.forEach(({ layer, image, seam }, order) => {
     const ahead = order - at; // 0 이하 = 다 열림 · 1 = 살짝 보임 · 2 = 화면 밖
@@ -151,11 +154,33 @@ const draw = (at) => {
   past.style.transform = `scaleX(${(spot - spots[0]) / (spots[LAST] - spots[0] || 1)})`;
   stops.forEach((stop, order) => stop.classList.toggle('passed', order <= at));
 };
-const slider = new Slider(stage, draw, (index) => {
+// 고른 역의 이름 · 설명 · 대체 글. 스타크래프트에서는 설명 자리에 종족 고르기가 나온다
+const tell = (index) => {
   stops.forEach((stop, order) => stop.setAttribute('aria-pressed', String(order === index)));
   layers.forEach(({ image }, order) => { image.alt = order === index ? stops[order].dataset.alt : ''; });
   [name.textContent, say.textContent] = stops[index].dataset.cap.split(' — ').map(glue);
+  kin.hidden = stops[index].dataset.key !== 'starcraft';
+};
+const slider = new Slider(stage, draw, (index) => {
+  tell(index);
+  follow(index, still.matches ? 'instant' : 'smooth');
 });
+/** 종족을 고르면 스타크래프트 역의 그림과 글을 그 종족 것으로 바꾼다. 다른 역에 다녀와도 고른 종족이 남는다 */
+const enlist = async (race) => {
+  const at = stops.findIndex((stop) => stop.dataset.key === 'starcraft'), { image } = layers[at];
+  const { key, src, cap, alt } = race.dataset;
+  races.forEach((each) => each.setAttribute('aria-pressed', String(each === race)));
+  Object.assign(stops[at].dataset, { src, cap, alt });
+  if (slider.chosen === at) tell(at);
+  // 다 받은 뒤에 바꿔 빈 화면이 스치지 않게 한다. 받는 사이 다른 종족을 골랐으면 버린다
+  const next = new Image();
+  next.src = src;
+  await next.decode().catch(() => {});
+  if (stops[at].dataset.src !== src) return;
+  image.src = src;
+  image.style.objectPosition = FOCUS[key];
+};
+races.forEach((race) => race.addEventListener('click', () => enlist(race)));
 const measure = () => {
   peek = stage.clientWidth < 700 ? 13 : 9;
   spots = stops.map((stop) => stop.firstChild.offsetLeft + stop.firstChild.offsetWidth / 2);
@@ -166,11 +191,14 @@ const measure = () => {
   });
   past.style.left = `${spots[0]}px`;
   past.style.width = `${spots[LAST] - spots[0]}px`;
+  // 넓은 화면은 옆으로 미는 줄이 아니다 — 긴 이름이 칸 밖으로 조금 나온 것을 넘침으로 세지 않는다
+  rail.classList.toggle('long', getComputedStyle(rail).overflowX === 'auto' && rail.scrollWidth > rail.clientWidth + 1);
+  follow(slider.chosen, 'instant');
   draw(slider.at);
 };
 slider.drag(stage, (x, from, at) => at - (x - from) / stage.clientWidth);
-// 어디를 잡아도 슝이 튀지 않고 손이 움직인 만큼만 간다
-slider.drag(rail, (x, from, at) => atSpot(spotAt(at) + x - from));
+// 어디를 잡아도 슝이 튀지 않고 손이 움직인 만큼만 간다. 노선이 화면보다 길면 끌기는 노선 스크롤에 맡긴다
+slider.drag(rail, (x, from, at) => atSpot(spotAt(at) + x - from), () => !rail.classList.contains('long'));
 // 살짝 보이는 다음 세계를 누르면 그리로 간다
 stage.addEventListener('click', (event) => {
   const { left, width } = stage.getBoundingClientRect();
