@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.novumlab.chagok",
+      "sha256_cert_fingerprints": [
+        "35:14:6A:8D:F2:E1:6C:2D:73:43:30:92:9C:55:45:6D:4F:73:64:6E:FC:EE:1C:A4:DB:B5:4C:62:B7:D9:D1:E3",
+        "67:66:CD:C3:10:25:D7:59:39:9A:F3:8C:E7:F3:65:F5:90:37:D4:CD:71:2A:E3:52:25:22:90:DF:A9:77:CC:B3",
+        "59:70:DD:90:57:82:E6:16:5A:01:B5:76:EB:14:1C:5F:D5:A5:42:71:CD:9D:3D:F3:FD:4D:62:2A:13:05:1F:11"
+      ]
+    }
+  }
+]
