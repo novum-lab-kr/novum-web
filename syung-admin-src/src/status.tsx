@@ -1,8 +1,8 @@
-// 관리 화면 '서버 상태'(admin/status.html 의 <main>): 켠 지 · 지금 문제 · 오늘 바깥 API 호출 · 캐시. 30초마다(탭이 보일 때) · '다시 보기'로 다시 받는다.
+// 관리 화면 '서버 상태'(admin/status.html 의 <main>): 켠 지 · 지금 문제 · 오늘 바깥 API 호출 · 한도 없는 바깥 API · 캐시. 30초마다(탭이 보일 때) · '다시 보기'로 다시 받는다.
 // 셈은 admin/status_data.mts. 표시(DOM 모양 · class · 문구 · aria)는 옛 인라인 스크립트가 만들던 것과 같다 — 첫 그림은 HTML 에 그대로 있고 이 모듈이 받아 그린다.
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { callLine, cacheRow, clock, duration } from './status_data.mts';
+import { callLine, cacheRow, clock, duration, serviceLine, sinceNote } from './status_data.mts';
 import type { StatusBody } from './status_data.mts';
 
 interface View { login:boolean; error:string | null; body:StatusBody | null }
@@ -53,8 +53,17 @@ function StatusPage() {
         <div class="meter"><i class={line.level} style={{ width: line.width }}></i></div>
         <small>{line.sub}</small>
       </div>)}</div>
-      <p class="note">서울시 API 는 키마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
+      <p class="note">서울시 API 는 키마다, 경기 버스 API 는 위치와 도착마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 열차 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
     </section>
+
+    {body?.services?.length ? <section class="box" aria-label="다른 바깥 API">
+      <h2>다른 바깥 API</h2>
+      <div class="calls" id="services">{body.services.map(serviceLine).map(line => <div class="call service">
+        <div><span>{line.label}</span><em class={line.tone}>{line.state}</em><b>{line.count}</b></div>
+        <small>{line.sub}</small>
+      </div>)}</div>
+      <p class="note">호출과 실패는 오늘(한국 날짜) 수예요. {sinceNote(body)}</p>
+    </section> : null}
 
     <section class="box" aria-label="캐시">
       <h2>캐시</h2>

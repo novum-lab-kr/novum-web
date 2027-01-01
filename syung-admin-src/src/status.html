@@ -59,6 +59,9 @@ h2{margin:0 0 12px;font-family:var(--round);font-weight:400;font-size:19px;displ
 .call div{display:flex;align-items:baseline;gap:8px;font-size:14px}
 .call div b{margin-left:auto;font-variant-numeric:tabular-nums}
 .call small{color:var(--muted);font-size:12px}
+.service div{flex-wrap:wrap}
+.service em{font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--control);color:var(--secondary)}
+.service em.good{background:var(--good-soft);color:var(--good)}.service em.mid{background:var(--mid-soft);color:var(--mid)}.service em.bad{background:var(--bad-soft);color:var(--bad)}
 .meter{height:8px;border-radius:4px;background:var(--control);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--good)}
 .meter i.mid{background:var(--mid)}.meter i.bad{background:var(--bad)}
@@ -94,7 +97,7 @@ td.n,th.n{text-align:right}
   <section class="box" aria-label="API 사용량">
     <h2>오늘 바깥 API 호출</h2>
     <div class="calls" id="calls"></div>
-    <p class="note">서울시 API 는 키마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
+    <p class="note">서울시 API 는 키마다, 경기 버스 API 는 위치와 도착마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 열차 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
   </section>
 
   <section class="box" aria-label="캐시">

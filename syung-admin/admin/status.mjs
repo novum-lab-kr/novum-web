@@ -1,6 +1,6 @@
 import { Fragment as M, render as K } from "./npm/preact/dist/preact.mjs";
 import { useEffect as A, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
-import { cacheRow, callLine, clock, duration } from "./status_data.mjs";
+import { cacheRow, callLine, clock, duration, serviceLine, sinceNote } from "./status_data.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/status.tsx
 function Problems({ view }) {
@@ -159,10 +159,36 @@ function StatusPage() {
 				}),
 				/* @__PURE__ */ a("p", {
 					class: "note",
-					children: "서울시 API 는 키마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요."
+					children: "서울시 API 는 키마다, 경기 버스 API 는 위치와 도착마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 열차 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요."
 				})
 			]
 		}),
+		body?.services?.length ? /* @__PURE__ */ a("section", {
+			class: "box",
+			"aria-label": "다른 바깥 API",
+			children: [
+				/* @__PURE__ */ a("h2", { children: "다른 바깥 API" }),
+				/* @__PURE__ */ a("div", {
+					class: "calls",
+					id: "services",
+					children: body.services.map(serviceLine).map((line) => /* @__PURE__ */ a("div", {
+						class: "call service",
+						children: [/* @__PURE__ */ a("div", { children: [
+							/* @__PURE__ */ a("span", { children: line.label }),
+							/* @__PURE__ */ a("em", {
+								class: line.tone,
+								children: line.state
+							}),
+							/* @__PURE__ */ a("b", { children: line.count })
+						] }), /* @__PURE__ */ a("small", { children: line.sub })]
+					}))
+				}),
+				/* @__PURE__ */ a("p", {
+					class: "note",
+					children: ["호출과 실패는 오늘(한국 날짜) 수예요. ", sinceNote(body)]
+				})
+			]
+		}) : null,
 		/* @__PURE__ */ a("section", {
 			class: "box",
 			"aria-label": "캐시",
