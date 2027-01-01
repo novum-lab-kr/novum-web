@@ -42,14 +42,8 @@ body{background:#fff}
 .modes .stage div i{position:absolute;inset:0;background:#fff;pointer-events:none}
 .modes .stage small{position:absolute;left:10px;bottom:10px;z-index:9;padding:3px 8px;background:#fff;color:#41464a;font-size:11px;line-height:1.4;pointer-events:none}
 .modes .cap{display:grid;gap:4px;margin:20px 0 18px}.modes .cap b{font:400 32px/1.2 var(--round)}.modes .cap span{color:#41464a;font-size:17px;line-height:1.5}
-/* 스타크래프트의 세 종족 — 설명이 있던 줄에 겹쳐 놓아 높이가 변하지 않는다. 설명 글은 화면 읽기에만 남는다 */
-.tell{position:relative}.tell:has(.kin:not([hidden])) .cap span{opacity:0}
-.kin{position:absolute;left:-8px;bottom:-9px;display:flex;gap:8px}.kin[hidden]{display:none}
-.kin button{position:relative;min-width:44px;height:44px;padding:0 8px;border:0;background:none;color:#5b6166;font:400 18px/1 var(--round);white-space:nowrap;cursor:pointer}
-.kin button::after{content:"";position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px}.kin button:hover::after{background:#17181b33}
-.kin button[aria-pressed=true]{color:var(--ink)}.kin button[aria-pressed=true]::after{background:#00a84d}
 /* 칸은 모두 같은 폭, 이름은 동그라미 바로 아래 가운데. 첫 역의 슝 왼쪽 끝이 제목과 같은 선에 온다 */
-.stations{--cab:46px;--col:82px;--name:20px;--gap:8px;position:relative;display:grid;padding-bottom:8px;grid-template-columns:repeat(7,var(--col));justify-content:space-between;margin-left:calc((var(--cab) - var(--col))/2);touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+.stations{--cab:46px;--col:82px;--name:20px;--gap:8px;position:relative;display:grid;padding-bottom:8px;grid-template-columns:repeat(6,var(--col));justify-content:space-between;margin-left:calc((var(--cab) - var(--col))/2);touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
 .stations button{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:var(--gap);padding:0;border:0;background:none;font:400 var(--name)/1.25 var(--round);text-align:center;white-space:nowrap}
 .stations button i{width:22px;height:22px;margin:calc((var(--cab) - 22px)/2) 0;border:5px solid var(--ink);border-radius:50%;background:#fff;position:relative;z-index:2}
 .stations button.passed i{border-color:#00a84d}
@@ -58,7 +52,7 @@ body{background:#fff}
 .past{height:10px;background:#00a84d;transform-origin:0 50%;z-index:1}
 .stations .cab{position:absolute;z-index:4;top:var(--lift,0px);left:0;width:var(--cab);height:var(--cab);margin-left:calc(var(--cab)/-2);border-radius:13px;box-shadow:0 0 0 4px #fff;pointer-events:none;will-change:transform}
 @media (min-width:821px) and (max-width:1200px){.stations button:last-of-type:not(:lang(ko)){white-space:normal}}
-/* 영어 설명은 「SimCity mode — buildings …」의 뒤쪽이라 소문자로 시작한다 */
+/* 영어 설명은 「Mini City mode — buildings …」의 뒤쪽이라 소문자로 시작한다 */
 .modes .cap span:lang(en)::first-letter{text-transform:uppercase}
 /* 자주 묻는 질문 — 질문은 한 노선의 역. 누른 역으로 슝(.car)이 달려가 서고 답이 펼쳐진다(outro.js). 스크립트가 꺼져 있으면 .fold 가 안 붙어 브라우저 기본 여닫기 그대로 */
 .faq{--pad:64px;--x:13px;--thick:6px;position:relative;padding:44px 0 0 var(--pad)}.faq h2{margin-bottom:26px}
@@ -108,9 +102,9 @@ body{background:#fff}
 .stop.l,.stop.r{grid-template-columns:32px 1fr;column-gap:16px;row-gap:28px;padding:64px 0 48px}.stop .phone,.stop.r .phone{order:3;grid-column:2}.stop .phone{width:min(100%,280px)}.node{align-self:start;margin-top:4px}.stop h2,.sec h2{font-size:32px}
 .sec{padding:72px 0}
 .modes{padding:44px 0 48px}.modes h2{margin-bottom:20px}.modes .stage{height:clamp(220px,100svh - 482px,400px)}
-.modes .cap{margin:18px 0 14px}.modes .cap b{font-size:27px}.modes .cap span{min-height:3em;font-size:16px;text-wrap:balance}.kin{bottom:4px}
+.modes .cap{margin:18px 0 14px}.modes .cap b{font-size:27px}.modes .cap span{min-height:3em;font-size:16px;text-wrap:balance}
 /* 이름은 모두 한 줄. 노선이 화면보다 길면 이 줄만 옆으로 민다(.long 은 modes.js 가 붙인다) — 화면 양끝까지 써서 잘린 이름이 「더 있다」를 알린다. --lift 는 초점 테두리가 잘리지 않을 위쪽 여유 */
-.stations{--cab:36px;--name:17px;--gap:6px;--lift:6px;grid-template-columns:repeat(7,max-content);column-gap:36px;margin:-6px -20px 0;padding:6px 20px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.stations::-webkit-scrollbar{display:none}.stations:lang(en){column-gap:50px}.stations.long{touch-action:manipulation;cursor:auto}.stations button{grid-template-columns:auto;min-width:36px}
+.stations{--cab:36px;--name:17px;--gap:6px;--lift:6px;grid-template-columns:repeat(6,max-content);column-gap:36px;margin:-6px -20px 0;padding:6px 20px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.stations::-webkit-scrollbar{display:none}.stations:lang(en){column-gap:50px}.stations.long{touch-action:manipulation;cursor:auto}.stations button{grid-template-columns:auto;min-width:36px}
 .stations button i{width:18px;height:18px;margin:9px 0;border-width:4px}.ahead{background-size:9px 7px;background-image:radial-gradient(circle,var(--ink) 2.2px,#0000 2.7px)}.past{height:8px}
 .stations .cab{border-radius:10px;box-shadow:0 0 0 3px #fff}
 #rail path{stroke-width:9}#rail .walk{stroke-width:6;stroke-dasharray:.1 13}#cab{width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:10px}}

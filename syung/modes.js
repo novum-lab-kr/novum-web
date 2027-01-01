@@ -3,11 +3,10 @@
 const box = document.getElementById('modes');
 const stage = box.querySelector('.stage'), rail = box.querySelector('.stations'), cab = box.querySelector('.cab');
 const past = box.querySelector('.past'), name = box.querySelector('.cap b'), say = box.querySelector('.cap span');
-const kin = box.querySelector('.kin'), races = [...kin.children]; // 스타크래프트의 세 종족
 const stops = [...rail.querySelectorAll('button')];
 const LAST = stops.length - 1;
 // 그림마다 화면에 남길 자리(가로 세로)
-const FOCUS = { simcity: '45% 52%', joseon: '37% 38%', terran: '50% 55%', zerg: '60% 45%', protoss: '48% 40%', retro: '43% 30%', sketch: '50% 40%', watercolor: '60% 40%', coaster: '57% 20%' };
+const FOCUS = { simcity: '45% 52%', joseon: '37% 38%', retro: '43% 30%', sketch: '50% 40%', watercolor: '60% 40%', coaster: '57% 20%' };
 const LEAN = 5; // 경계선 기울기(무대 폭의 %)
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -110,7 +109,7 @@ const layers = stops.map((stop) => {
   image.src = stop.dataset.src;
   image.alt = '';
   image.draggable = false;
-  image.style.objectPosition = FOCUS[stop.dataset.key] ?? FOCUS.terran;
+  image.style.objectPosition = FOCUS[stop.dataset.key];
   layer.append(image, seam);
   return { layer, image, seam };
 });
@@ -154,33 +153,16 @@ const draw = (at) => {
   past.style.transform = `scaleX(${(spot - spots[0]) / (spots[LAST] - spots[0] || 1)})`;
   stops.forEach((stop, order) => stop.classList.toggle('passed', order <= at));
 };
-// 고른 역의 이름 · 설명 · 대체 글. 스타크래프트에서는 설명 자리에 종족 고르기가 나온다
+// 고른 역의 이름 · 설명 · 대체 글
 const tell = (index) => {
   stops.forEach((stop, order) => stop.setAttribute('aria-pressed', String(order === index)));
   layers.forEach(({ image }, order) => { image.alt = order === index ? stops[order].dataset.alt : ''; });
   [name.textContent, say.textContent] = stops[index].dataset.cap.split(' — ').map(glue);
-  kin.hidden = stops[index].dataset.key !== 'starcraft';
 };
 const slider = new Slider(stage, draw, (index) => {
   tell(index);
   follow(index, still.matches ? 'instant' : 'smooth');
 });
-/** 종족을 고르면 스타크래프트 역의 그림과 글을 그 종족 것으로 바꾼다. 다른 역에 다녀와도 고른 종족이 남는다 */
-const enlist = async (race) => {
-  const at = stops.findIndex((stop) => stop.dataset.key === 'starcraft'), { image } = layers[at];
-  const { key, src, cap, alt } = race.dataset;
-  races.forEach((each) => each.setAttribute('aria-pressed', String(each === race)));
-  Object.assign(stops[at].dataset, { src, cap, alt });
-  if (slider.chosen === at) tell(at);
-  // 다 받은 뒤에 바꿔 빈 화면이 스치지 않게 한다. 받는 사이 다른 종족을 골랐으면 버린다
-  const next = new Image();
-  next.src = src;
-  await next.decode().catch(() => {});
-  if (stops[at].dataset.src !== src) return;
-  image.src = src;
-  image.style.objectPosition = FOCUS[key];
-};
-races.forEach((race) => race.addEventListener('click', () => enlist(race)));
 const measure = () => {
   peek = stage.clientWidth < 700 ? 13 : 9;
   spots = stops.map((stop) => stop.firstChild.offsetLeft + stop.firstChild.offsetWidth / 2);

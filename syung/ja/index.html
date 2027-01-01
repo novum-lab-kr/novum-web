@@ -126,7 +126,7 @@ const t=now>=toMs(Jt-w/360)&&now<toMs(Jt+w/360)?'light':'dark',r=document.docume
     <span class="line1"><span><em>電車の到着</em>も、<em>降りる駅のお知らせ</em>も、</span><span><em>今日のおでかけ先</em>も。</span></span>
     <div class="hands">
       <div class="choice" role="group" aria-label="見る場所を選ぶ" id="places"><button type="button" data-view="[37.5529, 126.9332, 14.4, 58, -60]" data-view-mb="[37.5537, 126.9314, 14.4, 58, -60]" aria-pressed="true"><span>ホンデ駅</span></button><button type="button" data-view="[37.5555, 126.9722, 15.3, 58, 15]" aria-pressed="false"><span>ソウル駅</span></button><button type="button" data-view="[37.4979, 127.0276, 15, 58, -30]" aria-pressed="false"><span>カンナム駅</span></button><button type="button" data-view="[37.5125, 127.1005, 14.9, 60, -40]" aria-pressed="false"><span>チャムシル</span></button></div>
-      <div class="choice worlds" role="group" aria-label="地図モード" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">今のソウル</button><button type="button" data-mode="joseon" aria-pressed="false">朝鮮</button><button type="button" data-mode="coaster" aria-pressed="false">ジェットコースター</button><button type="button" data-mode="simcity" aria-pressed="false">シムシティ</button></div>
+      <div class="choice worlds" role="group" aria-label="地図モード" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">今のソウル</button><button type="button" data-mode="joseon" aria-pressed="false">朝鮮</button><button type="button" data-mode="coaster" aria-pressed="false">ジェットコースター</button><button type="button" data-mode="simcity" aria-pressed="false">ミニシティ</button></div>
     </div>
     <p class="act"><small>アプリは1月中にリリース予定です！</small><a class="go" href="https://map.syung.novum-lab.com/">Syungを開く</a></p>
   </div>
@@ -215,17 +215,12 @@ const t=now>=toMs(Jt-w/360)&&now<toMs(Jt+w/360)?'light':'dark',r=document.docume
 
 <section id="modes" class="modes">
   <div class="wrap"><h2>同じソウル、ちがう地図</h2></div>
-  <div class="stage"><img src="../shots/mode-simcity.webp" width="1920" height="1152" alt="シムシティ — カンナム" loading="lazy"><small>© OpenMapTiles © OpenStreetMap</small></div>
+  <div class="stage"><img src="../shots/mode-simcity.webp" width="1920" height="1152" alt="ミニシティ — カンナム" loading="lazy"><small>© OpenMapTiles © OpenStreetMap</small></div>
   <div class="wrap">
-    <div class="tell"><p class="cap" aria-live="polite"><b>シムシティモード</b><span>建物が立体になり、道路をバス（146番）が走ります</span></p>
-    <div class="kin" role="group" aria-label="スタークラフトの種族" hidden>
-      <button type="button" aria-pressed="true" data-key="terran" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフトモード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅">テラン</button>
-      <button type="button" aria-pressed="false" data-key="zerg" data-src="../shots/mode-sc-zerg.webp" data-cap="スタークラフトモード — ロッテワールドタワーとソクチョン湖のまわりにザーグの建物が並びます" data-alt="スタークラフト · ザーグ — チャムシル">ザーグ</button>
-      <button type="button" aria-pressed="false" data-key="protoss" data-src="../shots/mode-sc-protoss.webp" data-cap="スタークラフトモード — ヨイドの地下鉄路線が金色の都市を横切ります" data-alt="スタークラフト · プロトス — ヨイド">プロトス</button></div></div>
+    <div class="tell"><p class="cap" aria-live="polite"><b>ミニシティモード</b><span>建物が立体になり、道路をバス（146番）が走ります</span></p></div>
     <div class="stations" role="group" aria-label="地図モード"><i class="past"></i>
-      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="シムシティモード — 建物が立体になり、道路をバス（146番）が走ります" data-alt="シムシティ — カンナム"><i></i><span>シムシティ</span></button>
+      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="ミニシティモード — 建物が立体になり、道路をバス（146番）が走ります" data-alt="ミニシティ — カンナム"><i></i><span>ミニシティ</span></button>
       <button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-cap="朝鮮モード — キョンボックン（景福宮）のまわりが瓦屋根の村に変わります" data-alt="朝鮮 — キョンボックン"><i></i><span>朝鮮</span></button>
-      <button type="button" aria-pressed="false" data-key="starcraft" data-src="../shots/mode-sc-terran.webp" data-cap="スタークラフトモード — ヨンサン駅と高架の線路が鉄板色の都市に載ります" data-alt="スタークラフト · テラン — ヨンサン駅"><i></i><span>スタークラフト</span></button>
       <button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-cap="レトロモード — ホンデイック駅の一帯がドット絵ゲームのようにカラフルになります" data-alt="レトロ — ホンデイック"><i></i><span>レトロ</span></button>
       <button type="button" aria-pressed="false" data-key="sketch" data-src="../shots/mode-sketch.webp" data-cap="スケッチモード — ペンで描いたソウルを歩こう" data-alt="スケッチ — ソウル駅とシチョンの間"><i></i><span>スケッチ</span></button>
       <button type="button" aria-pressed="false" data-key="watercolor" data-src="../shots/mode-watercolor.webp" data-cap="水彩画モード — 絵の具で描いたソウルを歩こう" data-alt="水彩画 — ソクチョン湖"><i></i><span>水彩画</span></button>

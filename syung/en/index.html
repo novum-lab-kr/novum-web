@@ -126,7 +126,7 @@ const t=now>=toMs(Jt-w/360)&&now<toMs(Jt+w/360)?'light':'dark',r=document.docume
     <span class="line1"><span>Live <em>train arrivals</em>,</span> <span>a <em>heads-up</em> before your stop,</span> <span>and <em>things to do</em> in Seoul today.</span></span>
     <div class="hands">
       <div class="choice" role="group" aria-label="Pick a place" id="places"><button type="button" data-view="[37.5529, 126.9332, 14.4, 58, -60]" data-view-mb="[37.5537, 126.9314, 14.4, 58, -60]" aria-pressed="true"><span>Hongdae</span></button><button type="button" data-view="[37.5555, 126.9722, 15.3, 58, 15]" aria-pressed="false"><span>Seoul Station</span></button><button type="button" data-view="[37.4979, 127.0276, 15, 58, -30]" aria-pressed="false"><span>Gangnam</span></button><button type="button" data-view="[37.5125, 127.1005, 14.9, 60, -40]" aria-pressed="false"><span>Jamsil</span></button></div>
-      <div class="choice worlds" role="group" aria-label="Map style" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">Seoul now</button><button type="button" data-mode="joseon" aria-pressed="false">Joseon</button><button type="button" data-mode="coaster" aria-pressed="false">Roller coaster</button><button type="button" data-mode="simcity" aria-pressed="false">SimCity</button></div>
+      <div class="choice worlds" role="group" aria-label="Map style" id="worlds"><button type="button" data-mode="basic" aria-pressed="true">Seoul now</button><button type="button" data-mode="joseon" aria-pressed="false">Joseon</button><button type="button" data-mode="coaster" aria-pressed="false">Roller coaster</button><button type="button" data-mode="simcity" aria-pressed="false">Mini City</button></div>
     </div>
     <p class="act"><small>App coming in January!</small><a class="go" href="https://map.syung.novum-lab.com/">Open Syung</a></p>
   </div>
@@ -215,17 +215,12 @@ Lock Screen: iPhone · Alarm: iOS 26+, Android</p></div>
 
 <section id="modes" class="modes">
   <div class="wrap"><h2>Same Seoul, different maps</h2></div>
-  <div class="stage"><img src="../shots/mode-simcity.webp" width="1920" height="1152" alt="SimCity — Gangnam" loading="lazy"><small>© OpenMapTiles © OpenStreetMap</small></div>
+  <div class="stage"><img src="../shots/mode-simcity.webp" width="1920" height="1152" alt="Mini City — Gangnam" loading="lazy"><small>© OpenMapTiles © OpenStreetMap</small></div>
   <div class="wrap">
-    <div class="tell"><p class="cap" aria-live="polite"><b>SimCity mode</b><span>buildings stand up in 3D and a bus (route 146) runs along the road</span></p>
-    <div class="kin" role="group" aria-label="StarCraft race" hidden>
-      <button type="button" aria-pressed="true" data-key="terran" data-src="../shots/mode-sc-terran.webp" data-cap="StarCraft mode — Yongsan Station and the elevated track sit in a steel-grey city" data-alt="StarCraft · Terran — Yongsan Station">Terran</button>
-      <button type="button" aria-pressed="false" data-key="zerg" data-src="../shots/mode-sc-zerg.webp" data-cap="StarCraft mode — Zerg structures rise around Lotte World Tower and Seokchon Lake" data-alt="StarCraft · Zerg — Jamsil">Zerg</button>
-      <button type="button" aria-pressed="false" data-key="protoss" data-src="../shots/mode-sc-protoss.webp" data-cap="StarCraft mode — a subway line crosses a golden Yeouido" data-alt="StarCraft · Protoss — Yeouido">Protoss</button></div></div>
+    <div class="tell"><p class="cap" aria-live="polite"><b>Mini City mode</b><span>buildings stand up in 3D and a bus (route 146) runs along the road</span></p></div>
     <div class="stations" role="group" aria-label="Map modes"><i class="past"></i>
-      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="SimCity mode — buildings stand up in 3D and a bus (route 146) runs along the road" data-alt="SimCity — Gangnam"><i></i><span>SimCity</span></button>
+      <button type="button" aria-pressed="true" data-key="simcity" data-src="../shots/mode-simcity.webp" data-cap="Mini City mode — buildings stand up in 3D and a bus (route 146) runs along the road" data-alt="Mini City — Gangnam"><i></i><span>Mini City</span></button>
       <button type="button" aria-pressed="false" data-key="joseon" data-src="../shots/mode-joseon.webp" data-cap="Joseon mode — the area around Gyeongbokgung turns into a village of tiled-roof houses" data-alt="Joseon — Gyeongbokgung"><i></i><span>Joseon</span></button>
-      <button type="button" aria-pressed="false" data-key="starcraft" data-src="../shots/mode-sc-terran.webp" data-cap="StarCraft mode — Yongsan Station and the elevated track sit in a steel-grey city" data-alt="StarCraft · Terran — Yongsan Station"><i></i><span>StarCraft</span></button>
       <button type="button" aria-pressed="false" data-key="retro" data-src="../shots/mode-retro.webp" data-cap="Retro mode — the area around Hongik Univ. Station turns bright like a pixel game" data-alt="Retro — Hongik Univ. Station"><i></i><span>Retro</span></button>
       <button type="button" aria-pressed="false" data-key="sketch" data-src="../shots/mode-sketch.webp" data-cap="Sketch mode — stroll through a pen-drawn Seoul" data-alt="Sketch — between Seoul Station and City Hall"><i></i><span>Sketch</span></button>
       <button type="button" aria-pressed="false" data-key="watercolor" data-src="../shots/mode-watercolor.webp" data-cap="Watercolor mode — stroll through a watercolor Seoul" data-alt="Watercolor — Seokchon Lake"><i></i><span>Watercolor</span></button>
