@@ -1,0 +1,40 @@
+name: deploy-attempt
+
+# 배포 시도 한 번 = 새 러너 하나. deploy.yml 이 최대 4번 부른다 — 혼자서는 시작하지 않는다.
+on:
+  workflow_call:
+    inputs:
+      last:
+        description: 마지막 시도 — 접속하지 못하면 실패로 끝낸다
+        type: boolean
+        default: false
+    secrets:
+      DEPLOY_SSH_KEY:
+        required: true
+      DEPLOY_KNOWN_HOSTS:
+        required: true
+      DEPLOY_HOST:
+        required: true
+    outputs:
+      unreachable:
+        description: 서버에 접속조차 못 했으면 'true'(job 은 성공으로 끝난다)
+        value: ${{ jobs.attempt.outputs.unreachable }}
+
+jobs:
+  attempt:
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      unreachable: ${{ steps.deploy.outputs.unreachable }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Deploy on the server
+        id: deploy
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          LAST_ATTEMPT: ${{ inputs.last }}
+        run: bash deploy/ssh-deploy.sh

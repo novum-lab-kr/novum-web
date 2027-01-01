@@ -33,28 +33,30 @@ jobs:
           done
           exit "$rc"
 
+  # 서버에 접속조차 못 하면 새 러너에서 이어 시도한다 — 처음 것까지 최대 4번(판단은 deploy/ssh-deploy.sh)
+  # 접속 못 한 시도는 경고만 남기고 성공으로 끝나 다음 job 을 부른다. 배포에 성공하면 나머지는 건너뛰고, 그 밖의 실패와 4번째 접속 실패는 실행 전체가 실패다
   deploy:
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - name: Deploy on the server
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          HOST: ${{ secrets.DEPLOY_HOST }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # 서버에서 이 키는 deploy/remote.sh(복사본) 하나만 돌게 묶여 있다 — 여기서 보내는 명령은 무시된다
-          # 연결이 안 될 때(ssh 255)만 30초 쉬고 다시, 최대 3번. 배포 스크립트 자체가 실패하면 다시 하지 않는다
-          #   2026-10-29 실행 40798464540: 연결 시간 초과(255) 한 번, 다시 돌리니 성공
-          for n in 1 2 3; do
-            rc=0
-            ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 "root@$HOST" deploy || rc=$?
-            [ "$rc" -ne 255 ] && exit "$rc"
-            echo "ssh 연결 실패($n/3)"; [ "$n" -lt 3 ] && sleep 30
-          done
-          exit 255
+    uses: ./.github/workflows/deploy-attempt.yml
+    secrets: inherit
+
+  deploy-2:
+    needs: deploy
+    if: needs.deploy.outputs.unreachable == 'true'
+    uses: ./.github/workflows/deploy-attempt.yml
+    secrets: inherit
+
+  deploy-3:
+    needs: deploy-2
+    if: needs.deploy-2.outputs.unreachable == 'true'
+    uses: ./.github/workflows/deploy-attempt.yml
+    secrets: inherit
+
+  deploy-4:
+    needs: deploy-3
+    if: needs.deploy-3.outputs.unreachable == 'true'
+    uses: ./.github/workflows/deploy-attempt.yml
+    secrets: inherit
+    with:
+      last: true
