@@ -1,78 +1,70 @@
-// 관리 화면 '서버 상태'(admin/status.html 의 <main>): 켠 지 · 지금 문제 · 오늘 바깥 API 호출 · 한도 없는 바깥 API · 캐시. 30초마다(탭이 보일 때) · '다시 보기'로 다시 받는다.
-// 셈은 admin/status_data.mts. 표시(DOM 모양 · class · 문구 · aria)는 옛 인라인 스크립트가 만들던 것과 같다 — 첫 그림은 HTML 에 그대로 있고 이 모듈이 받아 그린다.
-import { render } from 'preact';
+// 관리 화면 '서버 상태': 지금 문제 · 바깥 API 하루 한도 · 한도 없는 바깥 API · 캐시. 30초마다(탭이 보일 때) · '다시 보기'로 다시 받는다.
+// 셈은 status_data.mts · 틀은 frame.tsx
 import { useEffect, useState } from 'preact/hooks';
-import { callLine, cacheRow, clock, duration, serviceLine, sinceNote } from './status_data.mts';
+import { api, errorText } from './api.mts';
+import { Track } from './charts.tsx';
+import { mount, useShell } from './frame.tsx';
+import { cacheRow, callLines, duration, serviceLine, sinceNote } from './status_data.mts';
 import type { StatusBody } from './status_data.mts';
 
-interface View { login:boolean; error:string | null; body:StatusBody | null }
-
-function Problems({ view }:{ view:View }) {
-  const { error, body } = view;
-  if (error) return <ul class="problems" id="problems"><li>{error}</li></ul>;
-  if (!body) return <ul class="problems" id="problems"><li class="fine">불러오는 중</li></ul>;
-  return <ul class="problems" id="problems">{body.problems.length ? body.problems.map(problem => <li>{problem.text}</li>) : <li class="fine">문제 없어요</li>}</ul>;
-}
+const BAR_COLORS:Record<string, string> = { bad: '#b3261e', mid: '#ef7c1c' };
+const TONES:Record<string, string> = { good: 'sub', mid: 'warn', bad: 'bad' };
 
 function StatusPage() {
-  const [view, setView] = useState<View>({ login: false, error: null, body: null });
+  const shell = useShell();
+  const [body, setBody] = useState<StatusBody | null>(null);
+  const [error, setError] = useState<string | null>(null);
   async function load() {
-    let body:StatusBody & { error?:{ message?:string } };
     try {
-      const response = await fetch('/api/admin/status', { credentials: 'same-origin' });
-      if (response.status === 401) { setView(prev => ({ ...prev, login: true })); return }
-      setView(prev => ({ ...prev, login: false }));
-      body = await response.json();
-      if (!response.ok) throw new Error(body.error?.message || `요청 실패(${response.status})`);
-    } catch (error) {
-      setView(prev => ({ ...prev, error: (error as Error).message }));
-      return;
+      const fresh = await api<StatusBody>('/status');
+      setBody(fresh);
+      setError(null);
+      shell.count('problems', fresh.problems.length);
+    } catch (cause) {
+      if (!shell.failed(cause)) setError(errorText(cause));
     }
-    setView(prev => ({ ...prev, error: null, body }));
   }
   useEffect(() => { load(); const timer = setInterval(() => { if (!document.hidden) load() }, 30000); return () => clearInterval(timer) }, []);
-  const { body } = view;
+  const problems = body?.problems ?? [];
   return <>
-    <p class="login" id="login" hidden={!view.login}>로그인이 풀렸어요. <a href="/admin/login.html?next=/admin/status">다시 로그인</a></p>
-
-    <section class="stats" aria-label="서버">
-      <div class="stat"><small>켠 지</small><b id="uptime">{body ? duration(body.uptimeSeconds) : '–'}</b><span id="started">{body ? `${body.startedAt.slice(0, 10)} ${clock(body.startedAt)} 시작` : ''}</span></div>
-      <div class="stat"><small>지금 문제</small><b id="problemCount">{body ? (body.problems.length ? `${body.problems.length}건` : '없음') : '–'}</b><span>이상 감지 기준</span></div>
-      <div class="stat"><small>확인한 때</small><b id="checked">{body ? clock(body.checkedAt) : '–'}</b><span>30초마다 다시 봐요</span></div>
-    </section>
-
-    <section class="box" aria-label="지금 문제">
-      <h2>지금 문제<button class="btn" type="button" id="reload" onClick={load}>다시 보기</button></h2>
-      <Problems view={view} />
-    </section>
-
-    <section class="box" aria-label="API 사용량">
-      <h2>오늘 바깥 API 호출</h2>
-      <div class="calls" id="calls">{body?.calls.map(callLine).map(line => <div class="call">
-        <div><span>{line.label}</span><b>{line.count}</b></div>
-        <div class="meter"><i class={line.level} style={{ width: line.width }}></i></div>
-        <small>{line.sub}</small>
-      </div>)}</div>
-      <p class="note">서울시 API 는 키마다, 경기 버스 API 는 위치와 도착마다 하루 한도가 있어요(한국 날짜로 0시에 다시 세요). 열차 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
-    </section>
-
-    {body?.services?.length ? <section class="box" aria-label="다른 바깥 API">
-      <h2>다른 바깥 API</h2>
-      <div class="calls" id="services">{body.services.map(serviceLine).map(line => <div class="call service">
-        <div><span>{line.label}</span><em class={line.tone}>{line.state}</em><b>{line.count}</b></div>
-        <small>{line.sub}</small>
-      </div>)}</div>
-      <p class="note">호출과 실패는 오늘(한국 날짜) 수예요. {sinceNote(body)}</p>
-    </section> : null}
-
-    <section class="box" aria-label="캐시">
-      <h2>캐시</h2>
-      <table><thead><tr><th>무엇</th><th class="n">담긴 수</th><th class="n">받은 지</th></tr></thead><tbody id="caches">{body?.caches.map(cacheRow).map(([label, entries, age]) => <tr><td>{label}</td><td class="n">{entries}</td><td class="n">{age}</td></tr>)}</tbody></table>
-    </section>
+    <div class="title"><h1>서버 상태</h1><div class="acts" style={{ padding: 0, alignItems: 'center' }}>
+      <span class="sub">{body ? `${body.checkedAt.slice(11, 19)} 확인, 30초마다. 켠 지 ${duration(body.uptimeSeconds)}` : '불러오는 중'}</span>
+      <button class="soft" type="button" onClick={load}>다시 보기</button></div></div>
+    {error ? <p class="paper bad" role="alert">{error}</p> : null}
+    {body ? <div class="two stat">
+      <div class="col">
+        <section class="paper">
+          <h2>{problems.length ? `서버 문제 ${problems.length}건` : '서버 문제 없음'}</h2>
+          {problems.length ? <ul class="rows">{problems.map(problem => <li key={problem.key}><b class="bad">{problem.text}</b></li>)}</ul> : null}
+        </section>
+        <section class="paper last">
+          <h2>캐시</h2>
+          <table style={{ marginTop: 8 }}><thead><tr><th scope="col" style={{ width: '48%' }}>이름</th><th scope="col">담긴 수</th><th scope="col">받은 지</th></tr></thead>
+            <tbody>{body.caches.map(cacheRow).map(([label, entries, age]) => <tr><th scope="row">{label}</th><td>{entries}</td><td>{age}</td></tr>)}</tbody></table>
+        </section>
+      </div>
+      <div class="col">
+        <section class="paper">
+          <div class="hd"><h2>바깥 API 하루 한도</h2><span class="sub">많이 쓴 차례, 0시에 다시 셈</span></div>
+          <div class="meters limit">{callLines(body.calls).map(line => <div class="meter" key={line.key}>
+            <span>{line.label}{line.note ? <small class="sub block">{line.note}</small> : null}</span>
+            <Track share={line.share ?? 0} color={BAR_COLORS[line.level]} />
+            <span class={line.level === 'bad' ? 'bad' : ''}>{line.count}</span>
+          </div>)}</div>
+          <p class="note">서울시 API는 키마다, 경기 버스 API는 위치와 도착마다 한도가 있어요. 열차 위치 피드는 지하철 호출 안에서 따로 정한 예산이에요.</p>
+        </section>
+        {body.services?.length ? <section class="paper">
+          <h2>다른 바깥 API</h2>
+          <div class="wide"><table class="cards apis" style={{ minWidth: 560 }}>
+            <thead><tr><th scope="col" style={{ width: '30%' }}>이름</th><th scope="col" style={{ width: '14%' }}>호출</th><th scope="col" style={{ width: '12%' }}>실패</th><th scope="col" style={{ width: '16%' }}>마지막 성공</th><th scope="col" class="l" style={{ width: '28%' }}>마지막 실패</th></tr></thead>
+            <tbody>{body.services.map(serviceLine).map(line => <tr title={line.state}>
+              <th scope="row">{line.label}</th><td>{line.calls}</td><td class={line.failures === '0' ? '' : 'bad'}>{line.failures}</td><td>{line.success}</td><td class={`l ${TONES[line.tone] ?? 'sub'}`}>{line.failure}</td>
+            </tr>)}</tbody></table></div>
+          <p class="note">호출과 실패는 오늘(한국 날짜) 수예요. {sinceNote(body)}</p>
+        </section> : null}
+      </div>
+    </div> : null}
   </>;
 }
 
-// HTML 에 있던 첫 그림(같은 모양)을 비우고 그 자리에 그린다 — 같은 작업 안이라 깜박이지 않는다
-const main = document.querySelector('main')!;
-main.textContent = '';
-render(<StatusPage />, main);
+mount('status', <StatusPage />);

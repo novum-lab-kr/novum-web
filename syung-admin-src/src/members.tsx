@@ -1,328 +1,195 @@
-// 관리 화면 '회원'(admin/members.html 의 <main>): 회원 수 · 가입 · 탈퇴 추이 · 목록(찾기 · 쪽) · 상세 · 조치(장소 보기 · 강제 로그아웃 ·
-// 사진 내리기 · 닉네임 초기화 · 개발자 지정/해제 · 탈퇴 처리). 셈은 admin/members_data.mts.
-// 옛 인라인 스크립트와 받는 차례 · 확인 문구 · 버튼 막기 · 요청 머리말이 같아야 해서(데이터를 바꾸는 조치) 그 코드의 모양을 그대로 따른다:
-// 쪽 · 찾는 말 · 고른 회원은 모듈 변수, 화면 상태는 view 하나 — set() 이 바꾸고 바로(같은 작업 안에서) 다시 그린다.
-// 표시(DOM 모양 · class · 문구 · aria)는 옛 HTML 과 같다 — 첫 그림은 HTML 에 그대로 있고 이 모듈이 비우고 그린다.
-import { createRef, render } from 'preact';
+// 관리 화면 '회원': 가입 · 탈퇴 추이, 로그인 방법 · 탈퇴 사유, 목록(찾기 · 쪽), 상세, 조치(장소 보기 · 강제 로그아웃 · 사진 내리기 · 닉네임 초기화 · 개발자 지정/해제 · 탈퇴 처리).
+// 조치는 모두 이유가 있어야 하고 관리 기록에 남는다. 올린 사진은 볼 때마다 서버가 기록해서 누를 때만 받는다.
+// 주소 ?id=<회원번호> 로 오면 그 회원을 연다(버그 신고의 [회원 상세 보기]). 셈은 members_data.mts · 틀은 frame.tsx
 import type { TargetedEvent } from 'preact';
-import {
-  chartBars, consentRow, consentText, developerAct, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName,
-} from './members_data.mts';
-import type { DayCount, MemberDetail, MemberPage, MemberStats, Place } from './members_data.mts';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api, errorText } from './api.mts';
+import { STALE, latestOnly } from './bug_reports_data.mts';
+import { Lines, vars } from './charts.tsx';
+import { mount, useShell } from './frame.tsx';
+import { avatarText, consentLine, consentText, developerAct, facts, lastText, logLine, pageInfo, placeRow, provider, shares, ticketLine, withdrawName } from './members_data.mts';
+import type { MemberDetail, MemberPage, MemberStats, Place, Share } from './members_data.mts';
+import { Say, useSend } from './send.tsx';
+import { dayLabel, moment } from './time.mts';
 
-type Action = 'place' | 'out' | 'avatar' | 'name' | 'dev' | 'del';
-interface Msg { text:string; ok:boolean | null }   // ok 가 null 이면 아직 한 번도 안 씀(class 'msg')
-interface View {
-  login:boolean;
-  stats:MemberStats | null; statsError:string | null; drawn:boolean;   // drawn: 그래프를 한 번 그렸나(그 뒤로는 class 'muted' 가 빠진 채)
-  pager:{ text:string; prev:boolean; next:boolean };   // 목록을 받았을 때만 바뀐다(못 받으면 앞 글자 그대로)
-  rows:{ members:MemberPage['members']; empty:string } | { error:string } | null; on:number | null;
-  shown:boolean; title:string; member:MemberDetail | null; avatarSrc:string | null; places:Place[] | null;
-  inputs:Record<Action | 'confirm', string>; msgs:Record<Action, Msg>; disabled:Record<Action, boolean>;
-}
+const count = (value:number):string => value.toLocaleString('ko-KR');
+type Typed = TargetedEvent<HTMLInputElement>;
 
-const ACTIONS:Action[] = ['place', 'out', 'avatar', 'name', 'dev', 'del'];
-const each = <T,>(make:(action:Action) => T) => Object.fromEntries(ACTIONS.map(action => [action, make(action)])) as Record<Action, T>;
-
-let page = 1, query = '', picked:number | null = null;
-let view:View = {
-  login: false, stats: null, statsError: null, drawn: false,
-  pager: { text: '', prev: true, next: true }, rows: null, on: null,
-  shown: false, title: '회원', member: null, avatarSrc: null, places: null,
-  inputs: { ...each(() => ''), confirm: '' }, msgs: each(() => ({ text: '', ok: null })), disabled: each(() => false),
-};
-const main = document.querySelector('main')!;
-const detailRef = createRef<HTMLElement>(), searchRef = createRef<HTMLInputElement>();   // 찾는 말 칸은 옛 코드처럼 찾을 때만 읽는다
-function set(patch:Partial<View>) { view = { ...view, ...patch }; render(<MembersPage />, main) }
-const say = (action:Action, text:string, ok = false) => set({ msgs: { ...view.msgs, [action]: { text, ok } } });
-const typed = (field:Action | 'confirm') => (event:TargetedEvent<HTMLInputElement>) => set({ inputs: { ...view.inputs, [field]: event.currentTarget.value } });
-
-async function api<T>(path:string, options:RequestInit = {}):Promise<T> {
-  const init:RequestInit = { credentials: 'same-origin', ...options };
-  if (options.body) init.headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'syung' };
-  const response = await fetch('/api/admin' + path, init);
-  if (response.status === 401) { set({ login: true }); throw new Error('로그인이 필요해요') }
-  set({ login: false });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error?.message || `요청 실패(${response.status})`);
-  return body as T;
-}
-const message = (error:unknown) => (error as Error).message;
-
-// ---- 회원 수 · 가입 · 탈퇴 추이 ----
-async function loadStats() {
-  try { set({ stats: await api<MemberStats>('/members/stats'), statsError: null, drawn: true }) } catch (error) { set({ statsError: message(error) }) }
-}
-
-// ---- 회원 목록 ----
-async function loadList() {
-  try {
-    const body = await api<MemberPage>(`/members?q=${encodeURIComponent(query)}&page=${page}`);
-    const info = pageInfo(body, page);
-    set({ pager: { text: info.text, prev: info.prev, next: info.next }, rows: { members: body.members, empty: query ? '찾는 회원이 없어요' : '아직 회원이 없어요' }, on: picked });
-  } catch (error) { set({ rows: { error: message(error) } }) }
-}
-const pickRow = (target:EventTarget | null) => {
-  const row = (target as Element).closest<HTMLElement>('tr[data-id]');
-  if (row) openMember(Number(row.dataset.id));
-};
-
-// ---- 회원 상세 · 조치 ----
-async function openMember(id:number) {
-  picked = id;
-  set({ on: id, inputs: { ...each(() => ''), confirm: '' }, msgs: each(action => ({ ...view.msgs[action], text: '' })), places: null, disabled: each(() => false) });
-  try { showMember(await api<MemberDetail>(`/members/${id}`)) } catch (error) { set({ shown: true, title: message(error) }); return }
-  detailRef.current!.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function showMember(member:MemberDetail) {
-  // 올린 사진은 내리기 전에 볼 수 있게(주인 쿠키로만 받는 주소). 없으면 칸을 숨긴다
-  const photo = member.avatar?.type === 'photo';
-  set({ shown: true, title: `${member.name} · ${member.id}번`, member, avatarSrc: photo ? `/api/admin/members/${member.id}/avatar` : null,
-    disabled: { ...view.disabled, avatar: !photo } });
-}
-
-const reasonOf = (action:Action) => view.inputs[action].trim();
-const cleared = (action:Action) => set({ inputs: { ...view.inputs, [action]: '' } });
-
-async function viewPlaces() {
-  const reason = reasonOf('place');
-  if (!reason) return say('place', '보는 이유를 적어 주세요');
-  try {
-    const body = await api<{ places:Place[] }>(`/members/${picked}/places`, { method: 'POST', body: JSON.stringify({ reason }) });
-    set({ places: body.places });
-    say('place', '열람 기록을 남겼어요', true);
-    showMember(await api<MemberDetail>(`/members/${picked}`));
-  } catch (error) { say('place', message(error)) }
-}
-
-async function forceLogout() {
-  const reason = reasonOf('out');
-  if (!reason) return say('out', '이유를 적어 주세요');
-  try {
-    const body = await api<{ sessions:number }>(`/members/${picked}/logout`, { method: 'POST', body: JSON.stringify({ reason }) });
-    cleared('out');
-    say('out', `로그인 기기 ${body.sessions}대에서 로그아웃했어요`, true);
-    showMember(await api<MemberDetail>(`/members/${picked}`)); loadList();
-  } catch (error) { say('out', message(error)) }
-}
-
-async function clearAvatar() {
-  const reason = reasonOf('avatar');
-  if (!reason) return say('avatar', '이유를 적어 주세요');
-  try {
-    await api(`/members/${picked}/avatar`, { method: 'POST', body: JSON.stringify({ reason }) });
-    cleared('avatar');
-    say('avatar', '사진을 내렸어요(기본 캐릭터로)', true);
-    showMember(await api<MemberDetail>(`/members/${picked}`));
-  } catch (error) { say('avatar', message(error)) }
-}
-
-async function resetName() {
-  const reason = reasonOf('name');
-  if (!reason) return say('name', '이유를 적어 주세요');
-  try {
-    const body = await api<{ name:string }>(`/members/${picked}/name`, { method: 'POST', body: JSON.stringify({ reason }) });
-    cleared('name');
-    say('name', `닉네임을 '${body.name}'(으)로 되돌렸어요`, true);
-    showMember(await api<MemberDetail>(`/members/${picked}`)); loadList();
-  } catch (error) { say('name', message(error)) }
-}
-
-// 개발자 지정 · 해제: 지금 상태의 반대로 보낸다(서버 설정 회원은 단추가 없다) · 400 이면 서버 문구를 그대로 보인다
-async function toggleDeveloper() {
-  const reason = reasonOf('dev'), on = developerAct(view.member).turnOn;
-  if (!reason) return say('dev', '이유를 적어 주세요');
-  try {
-    await api(`/members/${picked}/developer`, { method: 'POST', body: JSON.stringify({ on, reason }) });
-    cleared('dev');
-    say('dev', on ? '개발자로 지정했어요' : '개발자에서 해제했어요', true);
-    showMember(await api<MemberDetail>(`/members/${picked}`)); loadList();
-  } catch (error) { say('dev', message(error)) }
-}
-
-async function withdraw() {
-  const reason = reasonOf('del'), confirm = view.inputs.confirm.trim();
-  if (!reason) return say('del', '이유를 적어 주세요');
-  if (confirm !== String(picked)) return say('del', '확인용 회원번호가 맞지 않아요');
-  try {
-    const body = await api<{ removed:{ tickets:number; sessions:number } }>(`/members/${picked}`, { method: 'DELETE', body: JSON.stringify({ reason, confirm }) });
-    say('del', `탈퇴 처리했어요(승차권 ${body.removed.tickets}장 · 로그인 기기 ${body.removed.sessions}대 삭제)`, true);
-    set({ title: `${picked}번 회원 · 탈퇴 처리됨`, disabled: each(() => true), avatarSrc: null, places: null });
-    picked = null; loadStats(); loadList();
-  } catch (error) { say('del', message(error)) }
-}
-
-// ---- 그리기 ----
-function Chart({ id, daily, label, barClass }:{ id:string; daily:DayCount[] | undefined; label:string; barClass:string }) {
-  let inner;
-  if (view.statsError) inner = view.statsError;
-  else if (daily) {
-    inner = <svg viewBox="0 0 600 180" role="img" aria-label={label}>{chartBars(daily).map(bar => <>
-      <rect class={barClass} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="2"><title>{bar.title}</title></rect>
-      {bar.value && <text class="val" x={bar.value.x} y={bar.value.y} text-anchor="middle">{bar.value.text}</text>}
-      {bar.label && <text x={bar.label.x} y={bar.label.y} text-anchor={bar.label.anchor}>{bar.label.text}</text>}
-    </>)}</svg>;
-  } else inner = '불러오는 중';
-  return <div id={id} class={view.drawn ? '' : 'muted'}>{inner}</div>;
-}
-
-const Kinds = ({ id, lines }:{ id:string; lines:{ name:string; count:number }[] | undefined }) =>
-  <ul class="kinds" id={id}>{lines?.map(line => <li>{line.name}<b>{line.count}</b></li>)}</ul>;
-
-const Stat = ({ label, id, value }:{ label:string; id:string; value:string | number | undefined }) =>
-  <div class="stat"><small>{label}</small><b id={id}>{value ?? '–'}</b></div>;
-
-function Act({ action, title, text, label, button, danger }:{ action:Action; title:string; text:string; label:string; button:string; danger?:boolean }) {
-  const onClick = { place: viewPlaces, out: forceLogout, avatar: clearAvatar, name: resetName, dev: toggleDeveloper, del: withdraw }[action];
-  return <div class={danger ? 'act danger' : 'act'}>
-    <b>{title}</b>
-    <p>{text}</p>
-    <div class="row">
-      <input id={`${action}Reason`} maxlength={200} placeholder="이유(기록에 남아요)" aria-label={label} value={view.inputs[action]} onInput={typed(action)} />
-      {danger && <input id="delConfirm" inputmode="numeric" placeholder="회원번호 다시 입력" aria-label="확인용 회원번호" style={{ flex: '0 1 160px' }} value={view.inputs.confirm} onInput={typed('confirm')} />}
-      <button class={danger ? 'btn danger' : 'btn quiet'} type="button" id={`${action}Btn`} disabled={view.disabled[action]} onClick={onClick}>{button}</button>
-    </div>
-    <Message action={action} />
-  </div>;
-}
-
-// 개발자 칸: 서버 설정 회원은 단추 없이 안내만, 아니면 다른 조치와 같은 틀(이유 · 단추 · 알림)
-function DeveloperBox() {
-  const act = developerAct(view.member);
-  if (act.locked) return <div class="act"><b>개발자</b><p>{act.text}</p></div>;
-  return <Act action="dev" title="개발자" text={act.text} label={act.label} button={act.button} />;
-}
-
-function Message({ action }:{ action:Action }) {
-  const { text, ok } = view.msgs[action];
-  let cls = 'msg';
-  if (ok != null) cls = ok ? 'msg ok' : 'msg err';
-  return <div class={cls} id={`${action}Msg`} role="status">{text}</div>;
-}
-
-function MemberList() {
-  const { rows } = view;
-  if (!rows) return null;
-  if ('error' in rows) return <tr><td colSpan={8}>{rows.error}</td></tr>;
-  if (!rows.members.length) return <tr><td colSpan={8}>{rows.empty}</td></tr>;
-  return <>{rows.members.map(member => <tr tabIndex={0} data-id={member.id} class={member.id === view.on ? 'on' : undefined}>
-    <td class="n">{member.id}</td><td>{member.name}{member.developer && <> <span class="tag">개발자</span></>}</td><td>{provider(member.provider)}</td><td>{when(member.createdAt, false)}</td>
-    <td class="n">{member.tickets}</td><td>{when(member.lastLogin)}</td><td class="n">{member.sessions}</td>
-    <td>{consentText(member.locationConsent)}</td>
-  </tr>)}</>;
-}
-
-function Detail() {
-  const { member } = view;
-  return <section class="box" id="detail" aria-label="회원 상세" hidden={!view.shown} ref={detailRef}>
-    <h2 id="dTitle">{view.title}</h2>
-    <dl class="facts" id="dFacts">{member && facts(member).map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {/* 사진이 없으면 src 없는 img(옛 코드의 removeAttribute — Preact 는 지운 src 를 빈 글자로 남겨서 칸을 바꿔 끼운다) */}
-    <div id="dAvatar" class="avatar-view" hidden={!view.avatarSrc}>{view.avatarSrc
-      ? <img key="photo" id="dAvatarImg" alt="회원이 올린 프로필 사진" width="96" height="96" src={view.avatarSrc} />
-      : <img key="none" id="dAvatarImg" alt="회원이 올린 프로필 사진" width="96" height="96" />}<span>회원이 올린 프로필 사진 · 볼 때마다 관리 기록에 남아요</span></div>
-
-    <h3>승차권</h3>
-    <div class="tw"><table>
-      <thead><tr><th>이름</th><th>출발 시각</th><th>타는 날</th><th>고른 경로</th><th>만든 날</th></tr></thead>
-      <tbody id="dTickets">{member && (member.ticketList.length
-        ? member.ticketList.map(ticket => <tr>{ticketRow(ticket).map(text => <td>{text}</td>)}</tr>)
-        : <tr><td colSpan={5}>승차권이 없어요</td></tr>)}</tbody>
-    </table></div>
-    <div class="hidden-place" id="placeBox" style={{ marginTop: '10px' }} hidden={!!member && !member.ticketList.length}>
-      <span>장소는 가려져 있어요.</span>
-      <input id="placeReason" maxlength={200} placeholder="보는 이유(기록에 남아요)" aria-label="장소를 보는 이유" style={{ flex: '1 1 200px' }} value={view.inputs.place} onInput={typed('place')} />
-      <button class="btn quiet" type="button" id="placeBtn" disabled={view.disabled.place} onClick={viewPlaces}>장소 보기</button>
-    </div>
-    <Message action="place" />
-    <div class="tw" id="placeTable" hidden={!view.places}><table>
-      <thead><tr><th>승차권</th><th>출발지</th><th>도착지</th></tr></thead>
-      <tbody id="dPlaces">{view.places?.map(place => <tr>{placeRow(place).map(text => <td>{text}</td>)}</tr>)}</tbody>
-    </table></div>
-
-    <h3>위치 동의 기록</h3>
-    <div class="tw"><table>
-      <thead><tr><th>시각</th><th>동의 · 철회</th><th>약관 버전</th><th>보낸 곳</th><th>서버가 받은 때</th></tr></thead>
-      <tbody id="dConsents">{member && (member.locationConsentLog?.length
-        ? member.locationConsentLog.map(item => <tr>{consentRow(item).map(text => <td>{text}</td>)}</tr>)
-        : <tr><td colSpan={5}>기록이 없어요</td></tr>)}</tbody>
-    </table></div>
-
-    <h3>조치</h3>
-    <Act action="out" title="강제 로그아웃" text="이 회원이 로그인한 모든 기기에서 로그아웃돼요. 회원 정보와 승차권은 그대로예요." label="강제 로그아웃 이유" button="강제 로그아웃" />
-    <Act action="avatar" title="프로필 사진 내리기" text="회원이 올린 사진을 지우고 기본 캐릭터로 되돌려요. 사진 파일도 지워져요." label="프로필 사진 내리기 이유" button="사진 내리기" />
-    <Act action="name" title="닉네임 초기화" text="닉네임을 로그인 방법의 기본 이름(카카오 사용자 등)으로 되돌려요." label="닉네임 초기화 이유" button="닉네임 초기화" />
-    <DeveloperBox />
-    <Act action="del" title="탈퇴 처리" text="회원 정보 · 로그인 연결 · 로그인 기기 · 승차권 · 올린 프로필 사진이 모두 지워지고 되돌릴 수 없어요. 확인을 위해 회원번호를 한 번 더 적어 주세요." label="탈퇴 처리 이유" button="탈퇴 처리" danger />
-
-    <h3>관리 기록</h3>
-    <ul class="log" id="dLog">{member && (member.log.length
-      ? member.log.map(item => { const [at, what, reason] = logLine(item); return <li>{at}<b>{what}</b>{reason}</li> })
-      : <li>아직 기록이 없어요</li>)}</ul>
+function Shares({ title, items, empty }:{ title:string; items:Share[]; empty:string }) {
+  const filled = items.filter(item => item.count > 0);
+  return <section class="paper">
+    <h2>{title}</h2>
+    {filled.length ? <div class="share" role="img" aria-label={filled.map(item => `${item.name} ${item.count}명`).join(', ')}>{filled.map(item => <u key={item.name} style={vars({ '--v': item.count, '--c': item.color })}></u>)}</div> : null}
+    {items.map(item => <p key={item.name}><span class="key" style={vars({ '--c': item.color })}></span>{item.name} {count(item.count)}</p>)}
+    {items.length ? null : <p class="sub">{empty}</p>}
   </section>;
 }
 
-function MembersPage() {
-  const { stats } = view, out = stats?.withdraw;
-  const search = (event:TargetedEvent<HTMLFormElement>) => { event.preventDefault(); query = searchRef.current!.value.trim(); page = 1; loadList() };
+function Stats({ stats }:{ stats:MemberStats }) {
+  const { withdraw: out, daily } = stats, first = daily[0];
+  const left = new Map(out.daily.map(item => [item.day, item.count]));
+  return <div class="three after">
+    <section class="paper">
+      <div class="hd"><h2>회원 {count(stats.total)}명</h2><span class="sub">최근 {daily.length}일</span></div>
+      <p class="sub">가입 오늘 {count(stats.today)}, 7일 {count(stats.week)}, 30일 {count(stats.month)}. 탈퇴 오늘 {count(out.today)}, 7일 {count(out.week)}, 30일 {count(out.month)}, 모두 {count(out.total)}</p>
+      {first ? <><Lines label={`최근 ${daily.length}일 날마다 가입과 탈퇴. 오늘 가입 ${stats.today}명, 탈퇴 ${out.today}명`} lines={[
+        { name: `가입 ${stats.today}`, color: 'var(--ink)', values: daily.map(item => item.count) }, { name: `탈퇴 ${out.today}`, color: '#ef7c1c', values: daily.map(item => left.get(item.day) ?? 0) }]} />
+      <div class="axis"><span>{dayLabel(first.day)}</span><span>오늘</span></div></> : null}
+    </section>
+    <Shares title="로그인 방법" items={shares(stats.providers, item => provider(item.provider))} empty="아직 회원 없음" />
+    <Shares title="탈퇴 사유" items={shares(out.reasons, item => withdrawName(item.reason))} empty="아직 탈퇴 없음" />
+  </div>;
+}
+
+function Photo({ id }:{ id:number }) {
+  const [state, setState] = useState<'hidden' | 'shown' | 'failed'>('hidden');
+  if (state === 'failed') return <span class="bad">사진을 못 받았어요</span>;
+  if (state === 'shown') return <img class="photo" alt="회원이 올린 프로필 사진" width="120" height="120" src={`/api/admin/members/${id}/avatar`} onError={() => setState('failed')} />;
+  return <><button class="link" type="button" onClick={() => setState('shown')}>사진 보기</button> <span class="sub">볼 때마다 기록</span></>;
+}
+
+// 장소는 이유를 적어야 보이고 그때 기록이 남는다
+function Places({ id, refresh }:{ id:number; refresh:() => void }) {
+  const { busy, message, send } = useSend();
+  const [asked, setAsked] = useState(false), [reason, setReason] = useState(''), [places, setPlaces] = useState<Place[] | null>(null);
+  if (!asked) return <button class="link" type="button" onClick={() => setAsked(true)}>이유 적고 보기</button>;
+  return <form onSubmit={event => {
+    event.preventDefault();
+    send(reason.trim() ? '' : '보는 이유를 적어 주세요', async () => {
+      const body = await api<{ places:Place[] }>(`/members/${id}/places`, 'POST', { reason: reason.trim() });
+      setPlaces(body.places); refresh();
+      return '열람 기록을 남겼어요';
+    });
+  }}>
+    <label class="sub" for="place-why">보는 이유 (기록에 남음)</label>
+    <input id="place-why" maxlength={200} value={reason} onInput={(event:Typed) => setReason(event.currentTarget.value)} />
+    <Say message={message} />
+    <div class="acts"><button class="soft" type="submit" disabled={busy}>장소 보기</button></div>
+    {places?.map(place => { const [name, from, to] = placeRow(place); return <p key={place.id}><b>{name}</b><br />출발 {from}<br />도착 {to}</p> })}
+  </form>;
+}
+
+function Actions({ member, refresh, removed }:{ member:MemberDetail; refresh:() => void; removed:(text:string) => void }) {
+  const { busy, message, send } = useSend();
+  const [why, setWhy] = useState(''), [again, setAgain] = useState('');
+  const reason = why.trim(), path = `/members/${member.id}`, developer = developerAct(member);
+  const act = (job:() => Promise<string>) => send(reason ? '' : '이유를 적어 주세요', async () => { const done = await job(); setWhy(''); refresh(); return done });
+  const logout = () => act(async () => `로그인 기기 ${(await api<{ sessions:number }>(`${path}/logout`, 'POST', { reason })).sessions}대에서 로그아웃했어요`);
+  const clearPhoto = () => act(async () => { await api(`${path}/avatar`, 'POST', { reason }); return '사진을 내렸어요(기본 캐릭터로)' });
+  const resetName = () => act(async () => `닉네임을 '${(await api<{ name:string }>(`${path}/name`, 'POST', { reason })).name}'(으)로 되돌렸어요`);
+  const toggleDeveloper = () => act(async () => { await api(`${path}/developer`, 'POST', { on: developer.turnOn, reason }); return developer.turnOn ? '개발자로 지정했어요' : '개발자에서 해제했어요' });
+  const withdraw = () => {
+    const problem = !reason ? '이유를 적어 주세요' : again.trim() === String(member.id) ? '' : '확인용 회원번호가 맞지 않아요';
+    send(problem, async () => {
+      const { removed: gone } = await api<{ removed:{ tickets:number; sessions:number } }>(path, 'DELETE', { reason, confirm: again.trim() });
+      const text = `${member.id}번 회원을 탈퇴 처리했어요(승차권 ${gone.tickets}장, 로그인 기기 ${gone.sessions}대 삭제)`;
+      removed(text);
+      return text;
+    });
+  };
+  return <details><summary>회원 조치</summary>
+    <label class="sub" for="why">이유 (필수, 200자까지, 기록에 남음)</label><input id="why" maxlength={200} value={why} onInput={(event:Typed) => setWhy(event.currentTarget.value)} />
+    <Say message={message} />
+    <div class="acts">
+      <button class="soft" type="button" disabled={busy} title="모든 기기에서 로그아웃돼요. 회원 정보와 승차권은 그대로예요" onClick={logout}>강제 로그아웃</button>
+      <button class="soft" type="button" disabled={busy || member.avatar?.type !== 'photo'} title="올린 사진 파일을 지우고 기본 캐릭터로 되돌려요" onClick={clearPhoto}>사진 내리기</button>
+      <button class="soft" type="button" disabled={busy} title="로그인 방법의 기본 이름(카카오 사용자 등)으로 되돌려요" onClick={resetName}>닉네임 초기화</button>
+      {developer.locked ? null : <button class="soft" type="button" disabled={busy} title={developer.text} onClick={toggleDeveloper}>{developer.turnOn ? '개발자 지정' : '개발자 해제'}</button>}
+    </div>
+    {developer.locked ? <p class="sub">{developer.text}</p> : null}
+    <p class="sub">탈퇴 처리하면 회원 정보, 로그인, 승차권, 올린 사진이 모두 지워지고 되돌릴 수 없어요</p>
+    <label class="sub" for="again">탈퇴 처리하려면 회원번호를 다시 입력</label>
+    <input id="again" inputmode="numeric" autocomplete="off" value={again} onInput={(event:Typed) => setAgain(event.currentTarget.value)} />
+    <div class="acts"><button class="soft bad" type="button" disabled={busy} onClick={withdraw}>탈퇴 처리</button></div>
+  </details>;
+}
+
+const Lined = ({ title, lines }:{ title:string; lines:string[] }) => <details><summary>{title} {lines.length}건</summary>
+  {lines.length ? <ul class="rows">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p class="sub" style={{ paddingBottom: 12 }}>아직 없음</p>}</details>;
+
+function Detail({ member, refresh, removed }:{ member:MemberDetail; refresh:() => void; removed:(text:string) => void }) {
+  const photo = member.avatar?.type === 'photo';
   return <>
-    <p class="login" id="login" hidden={!view.login}>로그인이 풀렸어요. <a href="/admin/login.html?next=/admin/members">다시 로그인</a></p>
-
-    <section class="stats" aria-label="회원 수">
-      <Stat label="모든 회원" id="sTotal" value={stats?.total.toLocaleString('ko-KR')} />
-      <Stat label="오늘 가입" id="sToday" value={stats?.today} />
-      <Stat label="최근 7일 가입" id="sWeek" value={stats?.week} />
-      <Stat label="최근 30일 가입" id="sMonth" value={stats?.month} />
-    </section>
-
-    <section class="box" aria-label="가입 추이">
-      <h2>가입 추이 · 최근 30일</h2>
-      <div class="trend">
-        <Chart id="chart" daily={stats?.daily} label="날짜별 가입 수" barClass="bar" />
-        <div><h3 style={{ marginTop: 0 }}>로그인 방법</h3><Kinds id="kinds" lines={stats ? kindLines(stats.providers, item => provider(item.provider), '아직 회원 없음') : undefined} /></div>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="탈퇴 수">
-      <Stat label="모든 탈퇴" id="wTotal" value={out?.total.toLocaleString('ko-KR')} />
-      <Stat label="오늘 탈퇴" id="wToday" value={out?.today} />
-      <Stat label="최근 7일 탈퇴" id="wWeek" value={out?.week} />
-      <Stat label="최근 30일 탈퇴" id="wMonth" value={out?.month} />
-    </section>
-
-    <section class="box" aria-label="탈퇴 추이">
-      <h2>탈퇴 추이 · 최근 30일</h2>
-      <div class="trend">
-        <Chart id="outChart" daily={out?.daily} label="날짜별 탈퇴 수" barClass="bar out" />
-        <div><h3 style={{ marginTop: 0 }}>탈퇴 사유</h3><Kinds id="outKinds" lines={out && kindLines(out.reasons, item => withdrawName(item.reason), '아직 탈퇴 없음')} /></div>
-      </div>
-    </section>
-
-    <section class="box" aria-label="회원 목록">
-      <h2>회원 목록</h2>
-      <form class="search" id="searchForm" role="search" onSubmit={search}>
-        <input id="q" type="search" maxlength={40} placeholder="닉네임이나 회원번호" aria-label="닉네임이나 회원번호로 찾기" ref={searchRef} />
-        <button class="btn" type="submit">찾기</button>
-      </form>
-      <div class="tw"><table>
-        <thead><tr><th class="n">번호</th><th>닉네임</th><th>로그인 방법</th><th>가입</th><th class="n">승차권</th><th>최근 로그인</th><th class="n">로그인 기기</th><th>위치 동의</th></tr></thead>
-        <tbody class="pick" id="list" onClick={event => pickRow(event.target)} onKeyDown={event => { if (event.key === 'Enter') pickRow(event.target) }}><MemberList /></tbody>
-      </table></div>
-      <div class="pager"><span id="pageText">{view.pager.text}</span>
-        <button class="btn quiet" type="button" id="prev" disabled={!view.pager.prev} onClick={() => { page -= 1; loadList() }}>이전</button>
-        <button class="btn quiet" type="button" id="next" disabled={!view.pager.next} onClick={() => { page += 1; loadList() }}>다음</button></div>
-      <p class="note">승차권의 장소(출발지 · 도착지)는 목록과 상세에 보이지 않아요. 상세의 [장소 보기]에서 이유를 적어야 보이고, 그때 기록이 남아요.</p>
-    </section>
-
-    <Detail />
+    <div class="hd"><h2>{member.name}</h2><span class="sub">{member.id}번</span></div>
+    <table style={{ marginTop: 8 }}><tbody>
+      {facts(member).map(([name, value]) => <tr key={name}><th scope="row" class="sub" style={{ width: '34%' }}>{name}</th><td class="l" style={{ width: '66%' }}>{value}</td></tr>)}
+      <tr><th scope="row" class="sub">프로필 사진</th><td class="l">{photo ? <Photo id={member.id} /> : avatarText(member.avatar)}</td></tr>
+      {member.ticketList.length ? <tr><th scope="row" class="sub">저장한 장소</th><td class="l"><Places id={member.id} refresh={refresh} /></td></tr> : null}
+      <tr><th scope="row" class="sub">승차권 {member.tickets}장</th><td class="l">{member.ticketList.length ? member.ticketList.map(ticket => <div key={ticket.id}>{ticketLine(ticket)}</div>) : '없음'}</td></tr>
+    </tbody></table>
+    <Lined title="위치 동의 기록" lines={(member.locationConsentLog ?? []).map(item => consentLine(item))} />
+    <Lined title="관리 기록" lines={member.log.map(item => logLine(item))} />
+    <Actions member={member} refresh={refresh} removed={removed} />
   </>;
 }
 
-// HTML 에 있던 첫 그림(같은 모양)을 비우고 그 자리에 그린다 — 같은 작업 안이라 깜박이지 않는다
-main.textContent = '';
-set({});
-loadStats(); loadList();
-// 버그 신고 상세의 [회원 상세 보기](/admin/members?id=<번호>)로 들어오면 그 회원을 바로 연다
-const linked = new URLSearchParams(location.search).get('id');
-if (linked && /^[0-9]{1,12}$/.test(linked)) openMember(Number(linked));
+function MembersPage() {
+  const shell = useShell();
+  const [stats, setStats] = useState<MemberStats | null>(null), [statsError, setStatsError] = useState<string | null>(null);
+  const [list, setList] = useState<MemberPage | null>(null), [listError, setListError] = useState<string | null>(null), [query, setQuery] = useState('');
+  const [picked, setPicked] = useState<number | null>(null), [member, setMember] = useState<MemberDetail | null>(null), [detailError, setDetailError] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);   // 탈퇴 처리한 결과 글 — 상세가 닫힌 뒤에도 보인다
+  const opening = useRef(latestOnly()).current, listing = useRef(latestOnly()).current;
+
+  const loadStats = () => { api<MemberStats>('/members/stats').then(body => { setStats(body); setStatsError(null) }, error => { if (!shell.failed(error)) setStatsError(errorText(error)) }) };
+  async function loadList(wanted:string, page:number) {
+    try {
+      const path = `/members?q=${encodeURIComponent(wanted)}&page=${page}`;
+      const body = await listing(path, () => api<MemberPage>(path));
+      if (body !== STALE) { setList(body); setListError(null) }
+    } catch (error) { if (!shell.failed(error)) setListError(errorText(error)) }
+  }
+  async function loadMember(id:number) {
+    try {
+      const body = await opening(String(id), () => api<MemberDetail>(`/members/${id}`));
+      if (body !== STALE) { setMember(body); setDetailError(null) }   // STALE: 그사이 다른 회원을 골랐다
+    } catch (error) { if (!shell.failed(error)) setDetailError(errorText(error)) }
+  }
+  const open = (id:number) => { setPicked(id); setMember(null); setDetailError(null); setGone(null); loadMember(id) };
+  const close = () => { setPicked(null); setMember(null); setDetailError(null) };
+  const page = list?.page ?? 1;
+
+  useEffect(() => {
+    loadStats(); loadList('', 1);
+    const asked = new URLSearchParams(location.search).get('id');
+    if (asked && /^[0-9]{1,12}$/.test(asked)) open(Number(asked));
+  }, []);
+  // 폰은 목록과 상세를 번갈아 보인다(admin.css .app[data-open])
+  useEffect(() => { document.querySelector<HTMLElement>('#app')!.dataset.open = picked == null ? 'no' : 'yes'; if (picked != null && innerWidth <= 760) scrollTo(0, 0) }, [picked]);
+
+  const info = list && pageInfo(list, page);
+  return <>
+    <h1 class="away">회원</h1>
+    {statsError ? <p class="paper bad" role="alert">{statsError}</p> : null}
+    {stats ? <Stats stats={stats} /> : null}
+    <div class="member">
+      <section class="paper list">
+        {gone ? <p class="good" role="status">{gone}</p> : null}
+        <form role="search" onSubmit={event => { event.preventDefault(); const wanted = String(new FormData(event.currentTarget).get('q') ?? '').trim(); setQuery(wanted); loadList(wanted, 1) }}>
+          <label class="sub" for="q">닉네임이나 회원번호</label>
+          <div class="find"><input id="q" name="q" type="search" maxlength={40} /><button class="soft" type="submit">찾기</button></div>
+        </form>
+        {listError ? <p class="bad" role="alert">{listError}</p> : null}
+        {list ? <div class="wide"><table>
+          <thead><tr><th scope="col" style={{ width: '12%' }}>번호</th><th scope="col" class="l" style={{ width: '24%' }}>닉네임</th><th scope="col" class="l pc" style={{ width: '11%' }}>로그인</th><th scope="col" class="pc" style={{ width: '12%' }}>가입</th>
+            <th scope="col" class="pc" style={{ width: '9%' }}>승차권</th><th scope="col" style={{ width: '14%' }}>최근</th><th scope="col" class="pc" style={{ width: '7%' }}>기기</th><th scope="col" class="pc" style={{ width: '11%' }}>위치 동의</th></tr></thead>
+          <tbody>{list.members.map(row => <tr key={row.id} class={row.id === picked ? 'on' : ''}>
+            <td>{row.id}</td><td class="l"><button class="link" type="button" onClick={() => open(row.id)}>{row.name}</button>{row.developer ? <> <span class="sub">개발자</span></> : null}</td>
+            <td class="l pc">{provider(row.provider)}</td><td class="pc day">{moment(row.createdAt).replace(/ [0-9:]+$/, '')}</td><td class="pc">{row.tickets}</td><td class="day">{lastText(row.lastLogin)}</td><td class="pc">{row.sessions}</td>
+            <td class="pc">{consentText(row.locationConsent)}</td></tr>)}</tbody></table></div> : listError ? null : <p class="sub">불러오는 중</p>}
+        {list && !list.members.length ? <p class="note">{query ? '찾는 회원이 없어요' : '아직 회원이 없어요'}</p> : null}
+        {info ? <div class="title" style={{ paddingTop: 12 }}><button class="soft" type="button" disabled={!info.prev} onClick={() => loadList(query, page - 1)}>이전</button>
+          <span class="sub">{info.text}</span><button class="soft" type="button" disabled={!info.next} onClick={() => loadList(query, page + 1)}>다음</button></div> : null}
+      </section>
+      <section class="paper detail" aria-label="회원 상세">
+        {picked == null ? <p class="sub">목록에서 회원을 고르세요</p> : <button class="soft back" type="button" onClick={close}>목록</button>}
+        {detailError ? <p class="bad" role="alert">{detailError}</p> : null}
+        {member ? <Detail key={member.id} member={member} refresh={() => { loadMember(member.id); loadList(query, page) }}
+          removed={text => { close(); setGone(text); loadStats(); loadList(query, page) }} /> : null}
+        {picked != null && !member && !detailError ? <p class="sub">불러오는 중</p> : null}
+      </section>
+    </div>
+  </>;
+}
+
+mount('members', <MembersPage />);

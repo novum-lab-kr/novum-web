@@ -1,15 +1,16 @@
 // 관리 화면 '디버깅'(주인만, 2026-10-12 덕배): 탈 때 실제 도착 · 출발(정답)과 GPS 를 남기고, 캡처를 올린다.
 // 기록은 기기(localStorage)에 먼저 쌓고 15초마다 /api/admin/debug/ride 로 보낸다 — 지하 · 터널에서 끊겨도 잃지 않게.
 // 셈은 admin/debug_data.mts. 기기 쪽 상태(보낼 줄 · GPS · 센서 · 탑승 기록 · 고른 파일)는 옛 인라인 스크립트처럼 모듈 변수로 두고,
-// 화면 상태는 view 하나 — set() 이 바꾸고 바로(같은 작업 안에서) <main> 과 위 탭 줄을 다시 그린다(회원 화면과 같은 틀).
-// 표시(DOM 모양 · class · 문구 · aria)는 옛 HTML 과 같다 — 첫 그림은 HTML 에 그대로 있고 이 모듈이 비우고 그린다.
-import { createRef, render } from 'preact';
+// 화면 상태는 view 하나 — set() 이 바꾸고 화면을 다시 그린다. 틀(메뉴 · 로그인 풀림 줄)은 frame.tsx, 이 화면만의 모양은 debug.html 의 style.
+import { createRef } from 'preact';
 import type { TargetedEvent } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { LoginError } from './api.mts';
 import {
   alongRows, alongTitle, batchSize, receivedLine, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, lineGraph, lineStations, isFakeGps, mapRides, motionChunks, nearest, phoneLine, rideLine, rideTitle, ridingView, shotLine,
 } from './debug_data.mts';
 import type { AlongRow, BusRoute, MotionCell, Recent, Ride, RideEvent, RideSummary, RidingView, Station } from './debug_data.mts';
+import { mount, useShell } from './frame.tsx';
 
 // uPlot(vendor/uplot — HTML 의 일반 script 가 window.uPlot 으로 둔다): 이 파일이 쓰는 칸만
 interface UPlot {
@@ -26,7 +27,7 @@ const QUEUE = 'syung-debug-queue', RIDE = 'syung-debug-ride';
 
 type Tab = 'ride' | 'shot' | 'list' | 'along';
 interface View {
-  login:boolean; tab:Tab;
+  tab:Tab;
   lines:string[] | null; linesFailed:boolean; line:string; station:string; train:string; busno:string; vehicle:string;
   routes:BusRoute[]; pressed:number | null;   // pressed: 누른 노선 칸(새 목록이 올 때까지 남는다 — 옛 aria-pressed 그대로)
   riding:boolean; ridingText:RidingView | null; time:string; gpsText:string; motionText:string; log:string[];
@@ -34,18 +35,18 @@ interface View {
   recent:(Recent & { load:number; at:number }) | null;   // at: 이 화면이 응답을 받은 시각(새로 고침이 몇 초 전인지 보이게)
 }
 let view:View = {
-  login: false, tab: 'ride',
+  tab: 'ride',
   lines: null, linesFailed: false, line: '', station: '', train: '', busno: '', vehicle: '', routes: [], pressed: null,
   riding: false, ridingText: null, time: '0:00', gpsText: '-', motionText: '-', log: [],
-  thumbs: [], note: '', sendDisabled: true, status: { text: '', cls: 'status' }, recent: null,
+  thumbs: [], note: '', sendDisabled: true, status: { text: '', cls: 'sub' }, recent: null,
 };
-const main = document.querySelector('main')!, tabs = document.querySelector('nav.tabs')!;
 const filesRef = createRef<HTMLInputElement>(), dayRef = createRef<HTMLSelectElement>();
 function set(patch:Partial<View>) {
   view = { ...view, ...patch };
-  render(<Tabs />, tabs); render(<DebugPage />, main);
+  redraw();
 }
-const showLogin = (on:boolean) => set({ login: on });
+// 화면(DebugPage)이 그려질 때 채운다: 다시 그리기 · 틀에 로그인 풀림 알리기
+let redraw = () => {}, showLogin = () => {};
 const field = (name:'station' | 'train' | 'busno' | 'vehicle' | 'note') => (event:TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [name]: event.currentTarget.value });
 
 // ---------- 보내기 줄 ----------
@@ -62,9 +63,9 @@ async function flush() {
   sending = true;
   const batch = queue.slice(0, batchSize(queue));
   try {
-    const response = await fetch('/api/admin/debug/ride', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ events: batch }), credentials: 'same-origin' });
-    if (response.status === 401) showLogin(true);
-    else if (response.ok || response.status === 400) { showLogin(false); queue = queue.slice(batch.length); store.set(QUEUE, queue) }   // 400: 고칠 수 없는 묶음은 버린다
+    const response = await fetch('/api/admin/debug/ride', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'syung' }, body: JSON.stringify({ events: batch }), credentials: 'same-origin' });
+    if (response.status === 401) showLogin();
+    else if (response.ok || response.status === 400) { queue = queue.slice(batch.length); store.set(QUEUE, queue) }   // 400: 고칠 수 없는 묶음은 버린다
   } catch {} finally { sending = false; set({}) }
 }
 setInterval(flush, 15000);
@@ -151,7 +152,7 @@ async function findBus() {
   const name = view.busno.trim(); busPick = null; set({});
   if (!name) { set({ routes: [], pressed: null }); return }
   const response = await fetch(`/api/admin/debug/bus-route?name=${encodeURIComponent(name)}`, { credentials: 'same-origin' });
-  if (response.status === 401) return showLogin(true);
+  if (response.status === 401) return showLogin();
   const { routes = [] } = await response.json() as { routes?:BusRoute[] };
   set({ routes, pressed: null });
   if (routes.length === 1) pickBus(0);
@@ -228,17 +229,17 @@ const deviceState = () => ({ ua: navigator.userAgent, w: innerWidth, h: innerHei
   ride: ride.id ? { id: ride.id, mode: ride.mode, line: ride.line || ride.routeName, at: ride.mode === 'subway' ? stations.get(ride.path!.at(-1)!)?.name : undefined } : undefined,
   gps: gps.last ? { lat: +gps.last.lat.toFixed(5), lng: +gps.last.lng.toFixed(5), acc: Math.round(gps.last.acc) } : undefined, at: new Date().toISOString() });
 async function send() {
-  set({ sendDisabled: true }); const status = (text:string, kind = '') => set({ status: { text, cls: `status ${kind}` } });
+  set({ sendDisabled: true }); const status = (text:string, kind = '') => set({ status: { text, cls: kind || 'sub' } });
   const note = view.note.trim(), state = JSON.stringify(deviceState());
   try {
     for (let index = 0; index < picked.length; index++) {
       status(`올리는 중… ${index + 1}/${picked.length}`);
       const file = picked[index]!, response = await fetch(`/api/admin/debug/shot?note=${encodeURIComponent(note)}&state=${encodeURIComponent(state)}`,
-        { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file, credentials: 'same-origin' });
-      if (response.status === 401) { showLogin(true); throw new Error('로그인이 필요해요') }
+        { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Requested-With': 'syung' }, body: file, credentials: 'same-origin' });
+      if (response.status === 401) { showLogin(); throw new Error('로그인이 필요해요') }
       if (!response.ok) throw new Error((await response.json().catch(() => null))?.error?.message || `오류 ${response.status}`);
     }
-    picked = []; showPicked(); set({ note: '' }); status('올렸어요. 헤르메스 창에 "올렸어"라고 알려 주세요.', 'ok');
+    picked = []; showPicked(); set({ note: '' }); status('올렸어요. 헤르메스 창에 "올렸어"라고 알려 주세요.', 'good');
   } catch (error) { status(`못 올렸어요: ${(error as Error).message}`, 'bad'); set({ sendDisabled: !picked.length }) }
 }
 
@@ -248,7 +249,7 @@ let loads = 0, asks = 0;   // loads: 받을 때마다 늘려 목록 · 그래프
 async function loadRecent(pick = dayRef.current?.value) {
   const ask = ++asks;
   const response = await fetch(`/api/admin/debug/recent${pick ? `?day=${pick}` : ''}`, { credentials: 'same-origin' });
-  if (response.status === 401) return showLogin(true);
+  if (response.status === 401) return showLogin();
   const recent = await response.json() as Recent;
   if (ask === asks) set({ recent: { ...recent, load: ++loads, at: Date.now() } });
 }
@@ -264,7 +265,7 @@ setInterval(() => {
 // ---------- 그리기 ----------
 function Tabs() {
   const tab = (id:Tab, label:string) => <button role="tab" id={`tab-${id}`} aria-selected={view.tab === id} aria-controls={id} onClick={() => openTab(id)}>{label}</button>;
-  return <>{tab('ride', '탑승 기록')}{tab('shot', '캡처 올리기')}{tab('list', '올린 것')}{tab('along', '타고 가기')}</>;
+  return <div class="seg tabs" role="tablist">{tab('ride', '탑승 기록')}{tab('shot', '캡처 올리기')}{tab('list', '올린 것')}{tab('along', '타고 가기')}</div>;
 }
 
 // 센서 그래프(uPlot, vendor/uplot): 가운데 = 힘(위 초록 출발 가속 · 아래 빨강 브레이크), 세로 실선 = 내가 누름, 아래 가장자리 △ = 센서가 잡은 것(초록 출발 · 빨강 도착)
@@ -294,7 +295,7 @@ function MotionChart({ ride }:{ ride:RideSummary }) {
       };
       ctx.save();
       const zero = chart.valToPos(0, 'y', true); ctx.beginPath(); ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.moveTo(chart.bbox.left, zero); ctx.lineTo(chart.bbox.left + chart.bbox.width, zero);
-      ctx.lineWidth = dpr; ctx.strokeStyle = css('--secondary'); ctx.stroke(); ctx.setLineDash([]);   // 0 선(서 있음 · 일정하게 달림)
+      ctx.lineWidth = dpr; ctx.strokeStyle = css('--sub'); ctx.stroke(); ctx.setLineDash([]);   // 0 선(서 있음 · 일정하게 달림)
       for (const tap of ride.taps || []) line(tap.t, tap.kind);
       for (const event of ride.sensor || []) tri(event.t, event.kind, true);
       ctx.restore();
@@ -308,7 +309,7 @@ function MotionChart({ ride }:{ ride:RideSummary }) {
         width, height: 170, legend: { show: false }, cursor: { y: false, drag: { x: false, y: false } },
         scales: { x: { time: false }, y: { range: [-top, top] } },
         axes: [
-          { stroke: css('--secondary'), grid: { show: false }, ticks: { stroke: css('--rule') }, values: (_:unknown, values:number[]) => values.map(hms), space: 90, font: '11px system-ui' },
+          { stroke: css('--sub'), grid: { show: false }, ticks: { stroke: css('--rule') }, values: (_:unknown, values:number[]) => values.map(hms), space: 90, font: '11px system-ui' },
           { show: false },   // 왼쪽 글자는 자리만 차지한다(덕배 2026-10-12) — 위 · 아래 뜻은 그래프 위 한 줄로
         ],
         series: [{}, { stroke: good, fill: `${good}33`, width: 2, fillTo: 0, points: { show: false } }, { stroke: bad, fill: `${bad}33`, width: 2, fillTo: 0, points: { show: false } }],
@@ -321,7 +322,7 @@ function MotionChart({ ride }:{ ride:RideSummary }) {
     return () => { cancelAnimationFrame(frame); if (resize) removeEventListener('resize', resize) };
   }, []);
   return <figure class="motion-chart">
-    <figcaption class="motion-chart__note">위로 솟으면 출발, 아래로 꺼지면 브레이크예요.</figcaption>
+    <figcaption class="sub">위로 솟으면 출발, 아래로 꺼지면 브레이크예요.</figcaption>
     <div class="motion-chart__plot" ref={plotRef}>{drawable ? null : '센서 기록이 없어요.'}</div>
     <p class="motion-chart__legend"><span><i>│</i> 내가 누름</span><span><i>△</i> 센서</span><span><i style="color:var(--good)">●</i> 출발</span><span><i style="color:var(--bad)">●</i> 도착</span></p>
   </figure>;
@@ -340,20 +341,20 @@ function RideItem({ ride }:{ ride:RideSummary }) {
 function Recently() {
   const recent = view.recent;
   if (!recent) return <>
-    <div class="box"><div class="row day-row"><h2>탑승 기록</h2><select id="ride-day" aria-label="날짜" ref={dayRef} onChange={() => loadRecent()}></select></div><ul class="list" id="rides"></ul></div>
-    <div class="box"><h2>최근 캡처</h2><ul class="list" id="shots"></ul></div>
+    <div class="paper"><div class="hd"><h2>탑승 기록</h2><select id="ride-day" aria-label="날짜" ref={dayRef} onChange={() => loadRecent()}></select></div><ul class="list" id="rides"></ul></div>
+    <div class="paper"><h2>최근 캡처</h2><ul class="list" id="shots"></ul></div>
   </>;
   const { day = '', days = [], rides = [], shots = [], load, at } = recent;
   return <>
-    <div class="box"><div class="row day-row"><h2>탑승 기록</h2>
+    <div class="paper"><div class="hd"><h2>탑승 기록</h2>
       <select id="ride-day" aria-label="날짜" ref={dayRef} onChange={() => loadRecent()}>{days.map(each => <option key={`${load}:${each}`} value={each} selected={each === day}>{dayLabel(each, days)}</option>)}</select></div>
-      <p class="muted received">{receivedLine(at)}</p>
+      <p class="sub">{receivedLine(at)}</p>
       <ul class="list" id="rides">{rides.length
         ? rides.map((ride, index) => <RideItem key={`${load}:${index}`} ride={ride} />)
-        : <li class="muted">{day === days[0] ? '오늘은' : '이날은'} 기록이 없어요.</li>}</ul></div>
-    <div class="box"><h2>최근 캡처</h2><ul class="list" id="shots">{shots.length
+        : <li class="sub">{day === days[0] ? '오늘은' : '이날은'} 기록이 없어요.</li>}</ul></div>
+    <div class="paper"><h2>최근 캡처</h2><ul class="list" id="shots">{shots.length
       ? shots.map(shot => <li><b>{shot.note || '(메모 없음)'}</b><br /><small>{shotLine(shot)}</small></li>)
-      : <li class="muted">아직 없어요.</li>}</ul></div>
+      : <li class="sub">아직 없어요.</li>}</ul></div>
   </>;
 }
 
@@ -375,38 +376,41 @@ function AlongItem({ ride }:{ ride:RideSummary }) {
     {phone && <><br /><small>{phone}</small></>}
     {rows.length > 0
       ? <ol class="timeline">{rows.map(row => <AlongStep row={row} />)}</ol>
-      : <p class="muted">판정 · 정답 기록이 없어요.</p>}
+      : <p class="sub">판정 · 정답 기록이 없어요.</p>}
   </li>;
 }
 
 function Along() {
   const { day = '', days = [], rides = [], load = 0 } = view.recent || {};
   const along = mapRides(rides);
-  return <div class="box"><div class="row day-row"><h2>타고 가기 기록</h2>
+  return <div class="paper"><div class="hd"><h2>타고 가기 기록</h2>
     <select id="along-day" aria-label="날짜" onChange={event => loadRecent(event.currentTarget.value)}>{days.map(each => <option key={`${load}:${each}`} value={each} selected={each === day}>{dayLabel(each, days)}</option>)}</select></div>
-    {view.recent && <p class="muted received">{receivedLine(view.recent.at)}</p>}
+    {view.recent && <p class="sub">{receivedLine(view.recent.at)}</p>}
     <ul class="list" id="along-rides">{view.recent && (along.length
       ? along.map(ride => <AlongItem key={`${load}:${ride.device || ''}:${ride.ride}`} ride={ride} />)
-      : <li class="muted">{day === days[0] ? '오늘은' : '이날은'} 타고 가기 기록이 없어요.</li>)}</ul></div>;
+      : <li class="sub">{day === days[0] ? '오늘은' : '이날은'} 타고 가기 기록이 없어요.</li>)}</ul></div>;
 }
 
 function DebugPage() {
+  const shell = useShell(), [, tick] = useState(0);
+  redraw = () => tick(count => count + 1);
+  showLogin = () => { shell.failed(new LoginError('로그인이 필요해요')) };
   const text = view.ridingText;
   let lineOptions = view.lines?.map(line => <option>{line}</option>);
   if (view.linesFailed) lineOptions = [<option>역 자료를 못 받았어요</option>];
   return <>
-    <p class="login" id="login" hidden={!view.login}>로그인이 풀렸어요. <a href="/admin/login.html?next=%2Fadmin%2Fdebug">다시 로그인</a>하면 쌓아 둔 기록을 이어서 보내요.</p>
+    <div class="title"><h1>디버깅</h1><Tabs /></div>
 
     {/* 1. 탑승 기록 */}
-    <section id="ride" role="tabpanel" hidden={view.tab !== 'ride'}>
-      <div class="box" id="setup" hidden={view.riding}>
+    <section class="form" id="ride" role="tabpanel" aria-labelledby="tab-ride" hidden={view.tab !== 'ride'}>
+      <div class="paper" id="setup" hidden={view.riding}>
         <h2>무엇을 타나요?</h2>
         <div class="seg"><button id="m-subway" aria-pressed={mode === 'subway'} onClick={() => { mode = 'subway'; set({}) }}>지하철</button><button id="m-bus" aria-pressed={mode === 'bus'} onClick={() => { mode = 'bus'; set({}) }}>버스</button></div>
         <div id="subway-setup" hidden={mode !== 'subway'}>
           <label for="line">노선</label>
           <select id="line" value={view.lines && !view.linesFailed ? view.line : undefined} onChange={event => { store.set('syung-debug-line', event.currentTarget.value); set({ line: event.currentTarget.value }) }}>{lineOptions}</select>
           <label for="station">지금 탄 역</label>
-          <div class="row"><input id="station" list="stations" placeholder="역 이름" autocomplete="off" value={view.station} onInput={field('station')} /><button class="btn ghost" id="near" style="margin:0;flex:0 0 auto;width:auto;padding:0 14px" onClick={nearStation}>가까운 역</button></div>
+          <div class="row"><input id="station" list="stations" placeholder="역 이름" autocomplete="off" value={view.station} onInput={field('station')} /><button class="soft" id="near" onClick={nearStation}>가까운 역</button></div>
           <datalist id="stations">{view.lines && onLine(view.line).map(station => <option value={station.name} />)}</datalist>
           <label for="train">열차 번호(모르면 비워 두세요)</label>
           <input id="train" inputmode="numeric" placeholder="예: 7123" value={view.train} onInput={field('train')} />
@@ -418,15 +422,15 @@ function DebugPage() {
           <label for="vehicle">차량 번호(모르면 비워 두세요)</label>
           <input id="vehicle" placeholder="예: 서울70사1234 뒤 4자리" value={view.vehicle} onInput={field('vehicle')} />
         </div>
-        <button class="btn" id="start" disabled={!startable()} onClick={start}>탑승 시작</button>
-        <p class="muted" style="margin-top:10px">탑승 중에는 화면을 켜 두세요(GPS가 꺼지지 않게). 지하에서 끊겨도 기기에 쌓았다가 다시 연결되면 보내요.</p>
+        <button class="go" id="start" disabled={!startable()} onClick={start}>탑승 시작</button>
+        <p class="sub">탑승 중에는 화면을 켜 두세요(GPS가 꺼지지 않게). 지하에서 끊겨도 기기에 쌓았다가 다시 연결되면 보내요.</p>
       </div>
 
-      <div class="box" id="riding" hidden={!view.riding}>
+      <div class="paper" id="riding" hidden={!view.riding}>
         <div class="now"><small id="ride-what">{text?.what}</small><b id="ride-where">{text?.where}</b><small id="ride-phase">{text?.phase}</small></div>
         <div class="chips" id="nexts" hidden={text ? text.nextsHidden : true}>{text?.nexts.map(next => <button aria-pressed={next.pressed} onClick={() => { nextPick = next.id; paintRide() }}>{next.name}</button>)}</div>
-        <button class="btn huge" id="act" onClick={act}>{text?.act}</button>
-        <div class="row"><button class="btn ghost" id="mark" onClick={mark}>이상한 순간 표시</button><button class="btn ghost" id="undo" onClick={undo}>방금 것 취소</button></div>
+        <button class="go huge" id="act" onClick={act}>{text?.act}</button>
+        <div class="row"><button class="soft" id="mark" onClick={mark}>이상한 순간 표시</button><button class="soft" id="undo" onClick={undo}>방금 것 취소</button></div>
         <div class="facts">
           <div><small>탄 지</small><b id="f-time">{view.time}</b></div>
           <div><small>GPS</small><b id="f-gps">{view.gpsText}</b></div>
@@ -434,41 +438,38 @@ function DebugPage() {
           <div id="f-motion-box" onClick={() => { if (ride.id) startMotion() }}><small>센서</small><b id="f-motion">{view.motionText}</b></div>
         </div>
         <ul class="log" id="log">{view.log.map(line => <li>{line}</li>)}</ul>
-        <button class="btn ghost" id="end" style="margin-top:16px" onClick={end}>내렸어요(끝내기)</button>
+        <button class="soft" id="end" onClick={end}>내렸어요(끝내기)</button>
       </div>
     </section>
 
     {/* 2. 캡처 올리기 */}
-    <section id="shot" role="tabpanel" hidden={view.tab !== 'shot'}>
-      <div class="box">
+    <section class="form" id="shot" role="tabpanel" aria-labelledby="tab-shot" hidden={view.tab !== 'shot'}>
+      <div class="paper">
         <h2>캡처 올리기</h2>
-        <p class="muted">이상한 화면 · 동영상을 올려 주세요. 기기 정보와 지금 탑승 기록이 같이 붙어요.</p>
-        <button class="btn" id="pick" onClick={() => filesRef.current!.click()}>캡처 고르기</button>
+        <p class="sub">이상한 화면 · 동영상을 올려 주세요. 기기 정보와 지금 탑승 기록이 같이 붙어요.</p>
+        <button class="go" id="pick" onClick={() => filesRef.current!.click()}>캡처 고르기</button>
         <input id="files" type="file" accept="image/*,video/*" multiple hidden ref={filesRef} onChange={event => { picked = [...picked, ...event.currentTarget.files!].slice(0, 8); event.currentTarget.value = ''; showPicked() }} />
         <div class="thumbs" id="thumbs">{view.thumbs.map(url => url ? <img src={url} alt="고른 캡처" /> : <span>동영상</span>)}</div>
         <label for="note">어떤 상황이었나요?</label>
         <textarea id="note" placeholder="예: 조선 모드, 11번 출구 장승, 갓이 깨져 보임 / 3011 탑승 중, 지도 버스가 내 위치보다 한 정류장 뒤" value={view.note} onInput={field('note')}></textarea>
-        <button class="btn" id="send" disabled={view.sendDisabled} onClick={send}>올리기</button>
+        <button class="go" id="send" disabled={view.sendDisabled} onClick={send}>올리기</button>
         <div class={view.status.cls} id="shot-status" role="status">{view.status.text}</div>
       </div>
     </section>
 
     {/* 3. 올린 것 */}
-    <section id="list" role="tabpanel" hidden={view.tab !== 'list'}>
+    <section class="duo" id="list" role="tabpanel" aria-labelledby="tab-list" hidden={view.tab !== 'list'}>
       <Recently />
     </section>
 
     {/* 4. 타고 가기 */}
-    <section id="along" role="tabpanel" hidden={view.tab !== 'along'}>
+    <section id="along" role="tabpanel" aria-labelledby="tab-along" hidden={view.tab !== 'along'}>
       <Along />
     </section>
   </>;
 }
 
-// HTML 에 있던 첫 그림(같은 모양)을 비우고 그 자리에 그린다 — 같은 작업 안이라 깜박이지 않는다
-main.textContent = ''; tabs.textContent = '';
-set({});
+mount('debug', <DebugPage />, ' 쌓아 둔 기록은 로그인하면 이어서 보내요.');
 // 시작: 지하철 자료 · 하던 탑승 이어서
 loadSubway().then(() => { if (ride.id) { set({ log: [] }); say('하던 탑승 이어서'); enterRiding() } }).catch(() => { set({ linesFailed: true }) });
-fetch('/api/admin/debug/recent', { credentials: 'same-origin' }).then(response => showLogin(response.status === 401)).catch(() => {});
 flush();

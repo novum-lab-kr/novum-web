@@ -1,798 +1,681 @@
-import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
-import { chartBars, consentRow, consentText, developerAct, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName } from "./members_data.mjs";
+import { Fragment as M } from "./npm/preact/dist/preact.mjs";
+import { useEffect as A, useRef as T, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
+import { api, errorText } from "./api.mjs";
+import { STALE, latestOnly } from "./bug_reports_data.mjs";
+import { Lines, vars } from "./charts.mjs";
+import { mount, useShell } from "./frame.mjs";
+import { avatarText, consentLine, consentText, developerAct, facts, lastText, logLine, pageInfo, placeRow, provider, shares, ticketLine, withdrawName } from "./members_data.mjs";
+import { Say, useSend } from "./send.mjs";
+import { dayLabel, moment } from "./time.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/members.tsx
-var ACTIONS = [
-	"place",
-	"out",
-	"avatar",
-	"name",
-	"dev",
-	"del"
-];
-var each = (make) => Object.fromEntries(ACTIONS.map((action) => [action, make(action)]));
-var page = 1;
-var query = "";
-var picked = null;
-var view = {
-	login: false,
-	stats: null,
-	statsError: null,
-	drawn: false,
-	pager: {
-		text: "",
-		prev: true,
-		next: true
-	},
-	rows: null,
-	on: null,
-	shown: false,
-	title: "회원",
-	member: null,
-	avatarSrc: null,
-	places: null,
-	inputs: {
-		...each(() => ""),
-		confirm: ""
-	},
-	msgs: each(() => ({
-		text: "",
-		ok: null
-	})),
-	disabled: each(() => false)
-};
-var main = document.querySelector("main");
-var detailRef = $();
-var searchRef = $();
-function set(patch) {
-	view = {
-		...view,
-		...patch
-	};
-	K(/* @__PURE__ */ a(MembersPage, {}), main);
-}
-var say = (action, text, ok = false) => set({ msgs: {
-	...view.msgs,
-	[action]: {
-		text,
-		ok
-	}
-} });
-var typed = (field) => (event) => set({ inputs: {
-	...view.inputs,
-	[field]: event.currentTarget.value
-} });
-async function api(path, options = {}) {
-	const init = {
-		credentials: "same-origin",
-		...options
-	};
-	if (options.body) init.headers = {
-		"Content-Type": "application/json",
-		"X-Requested-With": "syung"
-	};
-	const response = await fetch("/api/admin" + path, init);
-	if (response.status === 401) {
-		set({ login: true });
-		throw new Error("로그인이 필요해요");
-	}
-	set({ login: false });
-	const body = await response.json().catch(() => ({}));
-	if (!response.ok) throw new Error(body.error?.message || `요청 실패(${response.status})`);
-	return body;
-}
-var message = (error) => error.message;
-async function loadStats() {
-	try {
-		set({
-			stats: await api("/members/stats"),
-			statsError: null,
-			drawn: true
-		});
-	} catch (error) {
-		set({ statsError: message(error) });
-	}
-}
-async function loadList() {
-	try {
-		const body = await api(`/members?q=${encodeURIComponent(query)}&page=${page}`);
-		const info = pageInfo(body, page);
-		set({
-			pager: {
-				text: info.text,
-				prev: info.prev,
-				next: info.next
-			},
-			rows: {
-				members: body.members,
-				empty: query ? "찾는 회원이 없어요" : "아직 회원이 없어요"
-			},
-			on: picked
-		});
-	} catch (error) {
-		set({ rows: { error: message(error) } });
-	}
-}
-var pickRow = (target) => {
-	const row = target.closest("tr[data-id]");
-	if (row) openMember(Number(row.dataset.id));
-};
-async function openMember(id) {
-	picked = id;
-	set({
-		on: id,
-		inputs: {
-			...each(() => ""),
-			confirm: ""
-		},
-		msgs: each((action) => ({
-			...view.msgs[action],
-			text: ""
-		})),
-		places: null,
-		disabled: each(() => false)
-	});
-	try {
-		showMember(await api(`/members/${id}`));
-	} catch (error) {
-		set({
-			shown: true,
-			title: message(error)
-		});
-		return;
-	}
-	detailRef.current.scrollIntoView({
-		behavior: "smooth",
-		block: "start"
-	});
-}
-function showMember(member) {
-	const photo = member.avatar?.type === "photo";
-	set({
-		shown: true,
-		title: `${member.name} · ${member.id}번`,
-		member,
-		avatarSrc: photo ? `/api/admin/members/${member.id}/avatar` : null,
-		disabled: {
-			...view.disabled,
-			avatar: !photo
-		}
-	});
-}
-var reasonOf = (action) => view.inputs[action].trim();
-var cleared = (action) => set({ inputs: {
-	...view.inputs,
-	[action]: ""
-} });
-async function viewPlaces() {
-	const reason = reasonOf("place");
-	if (!reason) return say("place", "보는 이유를 적어 주세요");
-	try {
-		set({ places: (await api(`/members/${picked}/places`, {
-			method: "POST",
-			body: JSON.stringify({ reason })
-		})).places });
-		say("place", "열람 기록을 남겼어요", true);
-		showMember(await api(`/members/${picked}`));
-	} catch (error) {
-		say("place", message(error));
-	}
-}
-async function forceLogout() {
-	const reason = reasonOf("out");
-	if (!reason) return say("out", "이유를 적어 주세요");
-	try {
-		const body = await api(`/members/${picked}/logout`, {
-			method: "POST",
-			body: JSON.stringify({ reason })
-		});
-		cleared("out");
-		say("out", `로그인 기기 ${body.sessions}대에서 로그아웃했어요`, true);
-		showMember(await api(`/members/${picked}`));
-		loadList();
-	} catch (error) {
-		say("out", message(error));
-	}
-}
-async function clearAvatar() {
-	const reason = reasonOf("avatar");
-	if (!reason) return say("avatar", "이유를 적어 주세요");
-	try {
-		await api(`/members/${picked}/avatar`, {
-			method: "POST",
-			body: JSON.stringify({ reason })
-		});
-		cleared("avatar");
-		say("avatar", "사진을 내렸어요(기본 캐릭터로)", true);
-		showMember(await api(`/members/${picked}`));
-	} catch (error) {
-		say("avatar", message(error));
-	}
-}
-async function resetName() {
-	const reason = reasonOf("name");
-	if (!reason) return say("name", "이유를 적어 주세요");
-	try {
-		const body = await api(`/members/${picked}/name`, {
-			method: "POST",
-			body: JSON.stringify({ reason })
-		});
-		cleared("name");
-		say("name", `닉네임을 '${body.name}'(으)로 되돌렸어요`, true);
-		showMember(await api(`/members/${picked}`));
-		loadList();
-	} catch (error) {
-		say("name", message(error));
-	}
-}
-async function toggleDeveloper() {
-	const reason = reasonOf("dev"), on = developerAct(view.member).turnOn;
-	if (!reason) return say("dev", "이유를 적어 주세요");
-	try {
-		await api(`/members/${picked}/developer`, {
-			method: "POST",
-			body: JSON.stringify({
-				on,
-				reason
-			})
-		});
-		cleared("dev");
-		say("dev", on ? "개발자로 지정했어요" : "개발자에서 해제했어요", true);
-		showMember(await api(`/members/${picked}`));
-		loadList();
-	} catch (error) {
-		say("dev", message(error));
-	}
-}
-async function withdraw() {
-	const reason = reasonOf("del"), confirm = view.inputs.confirm.trim();
-	if (!reason) return say("del", "이유를 적어 주세요");
-	if (confirm !== String(picked)) return say("del", "확인용 회원번호가 맞지 않아요");
-	try {
-		const body = await api(`/members/${picked}`, {
-			method: "DELETE",
-			body: JSON.stringify({
-				reason,
-				confirm
-			})
-		});
-		say("del", `탈퇴 처리했어요(승차권 ${body.removed.tickets}장 · 로그인 기기 ${body.removed.sessions}대 삭제)`, true);
-		set({
-			title: `${picked}번 회원 · 탈퇴 처리됨`,
-			disabled: each(() => true),
-			avatarSrc: null,
-			places: null
-		});
-		picked = null;
-		loadStats();
-		loadList();
-	} catch (error) {
-		say("del", message(error));
-	}
-}
-function Chart({ id, daily, label, barClass }) {
-	let inner;
-	if (view.statsError) inner = view.statsError;
-	else if (daily) inner = /* @__PURE__ */ a("svg", {
-		viewBox: "0 0 600 180",
-		role: "img",
-		"aria-label": label,
-		children: chartBars(daily).map((bar) => /* @__PURE__ */ a(M, { children: [
-			/* @__PURE__ */ a("rect", {
-				class: barClass,
-				x: bar.x,
-				y: bar.y,
-				width: bar.width,
-				height: bar.height,
-				rx: "2",
-				children: /* @__PURE__ */ a("title", { children: bar.title })
-			}),
-			bar.value && /* @__PURE__ */ a("text", {
-				class: "val",
-				x: bar.value.x,
-				y: bar.value.y,
-				"text-anchor": "middle",
-				children: bar.value.text
-			}),
-			bar.label && /* @__PURE__ */ a("text", {
-				x: bar.label.x,
-				y: bar.label.y,
-				"text-anchor": bar.label.anchor,
-				children: bar.label.text
-			})
-		] }))
-	});
-	else inner = "불러오는 중";
-	return /* @__PURE__ */ a("div", {
-		id,
-		class: view.drawn ? "" : "muted",
-		children: inner
-	});
-}
-var Kinds = ({ id, lines }) => /* @__PURE__ */ a("ul", {
-	class: "kinds",
-	id,
-	children: lines?.map((line) => /* @__PURE__ */ a("li", { children: [line.name, /* @__PURE__ */ a("b", { children: line.count })] }))
-});
-var Stat = ({ label, id, value }) => /* @__PURE__ */ a("div", {
-	class: "stat",
-	children: [/* @__PURE__ */ a("small", { children: label }), /* @__PURE__ */ a("b", {
-		id,
-		children: value ?? "–"
-	})]
-});
-function Act({ action, title, text, label, button, danger }) {
-	const onClick = {
-		place: viewPlaces,
-		out: forceLogout,
-		avatar: clearAvatar,
-		name: resetName,
-		dev: toggleDeveloper,
-		del: withdraw
-	}[action];
-	return /* @__PURE__ */ a("div", {
-		class: danger ? "act danger" : "act",
-		children: [
-			/* @__PURE__ */ a("b", { children: title }),
-			/* @__PURE__ */ a("p", { children: text }),
-			/* @__PURE__ */ a("div", {
-				class: "row",
-				children: [
-					/* @__PURE__ */ a("input", {
-						id: `${action}Reason`,
-						maxlength: 200,
-						placeholder: "이유(기록에 남아요)",
-						"aria-label": label,
-						value: view.inputs[action],
-						onInput: typed(action)
-					}),
-					danger && /* @__PURE__ */ a("input", {
-						id: "delConfirm",
-						inputmode: "numeric",
-						placeholder: "회원번호 다시 입력",
-						"aria-label": "확인용 회원번호",
-						style: { flex: "0 1 160px" },
-						value: view.inputs.confirm,
-						onInput: typed("confirm")
-					}),
-					/* @__PURE__ */ a("button", {
-						class: danger ? "btn danger" : "btn quiet",
-						type: "button",
-						id: `${action}Btn`,
-						disabled: view.disabled[action],
-						onClick,
-						children: button
-					})
-				]
-			}),
-			/* @__PURE__ */ a(Message, { action })
-		]
-	});
-}
-function DeveloperBox() {
-	const act = developerAct(view.member);
-	if (act.locked) return /* @__PURE__ */ a("div", {
-		class: "act",
-		children: [/* @__PURE__ */ a("b", { children: "개발자" }), /* @__PURE__ */ a("p", { children: act.text })]
-	});
-	return /* @__PURE__ */ a(Act, {
-		action: "dev",
-		title: "개발자",
-		text: act.text,
-		label: act.label,
-		button: act.button
-	});
-}
-function Message({ action }) {
-	const { text, ok } = view.msgs[action];
-	let cls = "msg";
-	if (ok != null) cls = ok ? "msg ok" : "msg err";
-	return /* @__PURE__ */ a("div", {
-		class: cls,
-		id: `${action}Msg`,
-		role: "status",
-		children: text
-	});
-}
-function MemberList() {
-	const { rows } = view;
-	if (!rows) return null;
-	if ("error" in rows) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 8,
-		children: rows.error
-	}) });
-	if (!rows.members.length) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 8,
-		children: rows.empty
-	}) });
-	return /* @__PURE__ */ a(M, { children: rows.members.map((member) => /* @__PURE__ */ a("tr", {
-		tabIndex: 0,
-		"data-id": member.id,
-		class: member.id === view.on ? "on" : void 0,
-		children: [
-			/* @__PURE__ */ a("td", {
-				class: "n",
-				children: member.id
-			}),
-			/* @__PURE__ */ a("td", { children: [member.name, member.developer && /* @__PURE__ */ a(M, { children: [" ", /* @__PURE__ */ a("span", {
-				class: "tag",
-				children: "개발자"
-			})] })] }),
-			/* @__PURE__ */ a("td", { children: provider(member.provider) }),
-			/* @__PURE__ */ a("td", { children: when(member.createdAt, false) }),
-			/* @__PURE__ */ a("td", {
-				class: "n",
-				children: member.tickets
-			}),
-			/* @__PURE__ */ a("td", { children: when(member.lastLogin) }),
-			/* @__PURE__ */ a("td", {
-				class: "n",
-				children: member.sessions
-			}),
-			/* @__PURE__ */ a("td", { children: consentText(member.locationConsent) })
-		]
-	})) });
-}
-function Detail() {
-	const { member } = view;
+var count = (value) => value.toLocaleString("ko-KR");
+function Shares({ title, items, empty }) {
+	const filled = items.filter((item) => item.count > 0);
 	return /* @__PURE__ */ a("section", {
-		class: "box",
-		id: "detail",
-		"aria-label": "회원 상세",
-		hidden: !view.shown,
-		ref: detailRef,
+		class: "paper",
 		children: [
-			/* @__PURE__ */ a("h2", {
-				id: "dTitle",
-				children: view.title
-			}),
-			/* @__PURE__ */ a("dl", {
-				class: "facts",
-				id: "dFacts",
-				children: member && facts(member).map(([label, value]) => /* @__PURE__ */ a("div", { children: [/* @__PURE__ */ a("dt", { children: label }), /* @__PURE__ */ a("dd", { children: value })] }))
-			}),
-			/* @__PURE__ */ a("div", {
-				id: "dAvatar",
-				class: "avatar-view",
-				hidden: !view.avatarSrc,
-				children: [view.avatarSrc ? /* @__PURE__ */ a("img", {
-					id: "dAvatarImg",
-					alt: "회원이 올린 프로필 사진",
-					width: "96",
-					height: "96",
-					src: view.avatarSrc
-				}, "photo") : /* @__PURE__ */ a("img", {
-					id: "dAvatarImg",
-					alt: "회원이 올린 프로필 사진",
-					width: "96",
-					height: "96"
-				}, "none"), /* @__PURE__ */ a("span", { children: "회원이 올린 프로필 사진 · 볼 때마다 관리 기록에 남아요" })]
-			}),
-			/* @__PURE__ */ a("h3", { children: "승차권" }),
-			/* @__PURE__ */ a("div", {
-				class: "tw",
-				children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-					/* @__PURE__ */ a("th", { children: "이름" }),
-					/* @__PURE__ */ a("th", { children: "출발 시각" }),
-					/* @__PURE__ */ a("th", { children: "타는 날" }),
-					/* @__PURE__ */ a("th", { children: "고른 경로" }),
-					/* @__PURE__ */ a("th", { children: "만든 날" })
-				] }) }), /* @__PURE__ */ a("tbody", {
-					id: "dTickets",
-					children: member && (member.ticketList.length ? member.ticketList.map((ticket) => /* @__PURE__ */ a("tr", { children: ticketRow(ticket).map((text) => /* @__PURE__ */ a("td", { children: text })) })) : /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-						colSpan: 5,
-						children: "승차권이 없어요"
-					}) }))
-				})] })
-			}),
-			/* @__PURE__ */ a("div", {
-				class: "hidden-place",
-				id: "placeBox",
-				style: { marginTop: "10px" },
-				hidden: !!member && !member.ticketList.length,
-				children: [
-					/* @__PURE__ */ a("span", { children: "장소는 가려져 있어요." }),
-					/* @__PURE__ */ a("input", {
-						id: "placeReason",
-						maxlength: 200,
-						placeholder: "보는 이유(기록에 남아요)",
-						"aria-label": "장소를 보는 이유",
-						style: { flex: "1 1 200px" },
-						value: view.inputs.place,
-						onInput: typed("place")
-					}),
-					/* @__PURE__ */ a("button", {
-						class: "btn quiet",
-						type: "button",
-						id: "placeBtn",
-						disabled: view.disabled.place,
-						onClick: viewPlaces,
-						children: "장소 보기"
-					})
-				]
-			}),
-			/* @__PURE__ */ a(Message, { action: "place" }),
-			/* @__PURE__ */ a("div", {
-				class: "tw",
-				id: "placeTable",
-				hidden: !view.places,
-				children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-					/* @__PURE__ */ a("th", { children: "승차권" }),
-					/* @__PURE__ */ a("th", { children: "출발지" }),
-					/* @__PURE__ */ a("th", { children: "도착지" })
-				] }) }), /* @__PURE__ */ a("tbody", {
-					id: "dPlaces",
-					children: view.places?.map((place) => /* @__PURE__ */ a("tr", { children: placeRow(place).map((text) => /* @__PURE__ */ a("td", { children: text })) }))
-				})] })
-			}),
-			/* @__PURE__ */ a("h3", { children: "위치 동의 기록" }),
-			/* @__PURE__ */ a("div", {
-				class: "tw",
-				children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-					/* @__PURE__ */ a("th", { children: "시각" }),
-					/* @__PURE__ */ a("th", { children: "동의 · 철회" }),
-					/* @__PURE__ */ a("th", { children: "약관 버전" }),
-					/* @__PURE__ */ a("th", { children: "보낸 곳" }),
-					/* @__PURE__ */ a("th", { children: "서버가 받은 때" })
-				] }) }), /* @__PURE__ */ a("tbody", {
-					id: "dConsents",
-					children: member && (member.locationConsentLog?.length ? member.locationConsentLog.map((item) => /* @__PURE__ */ a("tr", { children: consentRow(item).map((text) => /* @__PURE__ */ a("td", { children: text })) })) : /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-						colSpan: 5,
-						children: "기록이 없어요"
-					}) }))
-				})] })
-			}),
-			/* @__PURE__ */ a("h3", { children: "조치" }),
-			/* @__PURE__ */ a(Act, {
-				action: "out",
-				title: "강제 로그아웃",
-				text: "이 회원이 로그인한 모든 기기에서 로그아웃돼요. 회원 정보와 승차권은 그대로예요.",
-				label: "강제 로그아웃 이유",
-				button: "강제 로그아웃"
-			}),
-			/* @__PURE__ */ a(Act, {
-				action: "avatar",
-				title: "프로필 사진 내리기",
-				text: "회원이 올린 사진을 지우고 기본 캐릭터로 되돌려요. 사진 파일도 지워져요.",
-				label: "프로필 사진 내리기 이유",
-				button: "사진 내리기"
-			}),
-			/* @__PURE__ */ a(Act, {
-				action: "name",
-				title: "닉네임 초기화",
-				text: "닉네임을 로그인 방법의 기본 이름(카카오 사용자 등)으로 되돌려요.",
-				label: "닉네임 초기화 이유",
-				button: "닉네임 초기화"
-			}),
-			/* @__PURE__ */ a(DeveloperBox, {}),
-			/* @__PURE__ */ a(Act, {
-				action: "del",
-				title: "탈퇴 처리",
-				text: "회원 정보 · 로그인 연결 · 로그인 기기 · 승차권 · 올린 프로필 사진이 모두 지워지고 되돌릴 수 없어요. 확인을 위해 회원번호를 한 번 더 적어 주세요.",
-				label: "탈퇴 처리 이유",
-				button: "탈퇴 처리",
-				danger: true
-			}),
-			/* @__PURE__ */ a("h3", { children: "관리 기록" }),
-			/* @__PURE__ */ a("ul", {
-				class: "log",
-				id: "dLog",
-				children: member && (member.log.length ? member.log.map((item) => {
-					const [at, what, reason] = logLine(item);
-					return /* @__PURE__ */ a("li", { children: [
-						at,
-						/* @__PURE__ */ a("b", { children: what }),
-						reason
-					] });
-				}) : /* @__PURE__ */ a("li", { children: "아직 기록이 없어요" }))
+			/* @__PURE__ */ a("h2", { children: title }),
+			filled.length ? /* @__PURE__ */ a("div", {
+				class: "share",
+				role: "img",
+				"aria-label": filled.map((item) => `${item.name} ${item.count}명`).join(", "),
+				children: filled.map((item) => /* @__PURE__ */ a("u", { style: vars({
+					"--v": item.count,
+					"--c": item.color
+				}) }, item.name))
+			}) : null,
+			items.map((item) => /* @__PURE__ */ a("p", { children: [
+				/* @__PURE__ */ a("span", {
+					class: "key",
+					style: vars({ "--c": item.color })
+				}),
+				item.name,
+				" ",
+				count(item.count)
+			] }, item.name)),
+			items.length ? null : /* @__PURE__ */ a("p", {
+				class: "sub",
+				children: empty
 			})
 		]
 	});
 }
-function MembersPage() {
-	const { stats } = view, out = stats?.withdraw;
-	const search = (event) => {
-		event.preventDefault();
-		query = searchRef.current.value.trim();
-		page = 1;
-		loadList();
-	};
+function Stats({ stats }) {
+	const { withdraw: out, daily } = stats, first = daily[0];
+	const left = new Map(out.daily.map((item) => [item.day, item.count]));
+	return /* @__PURE__ */ a("div", {
+		class: "three after",
+		children: [
+			/* @__PURE__ */ a("section", {
+				class: "paper",
+				children: [
+					/* @__PURE__ */ a("div", {
+						class: "hd",
+						children: [/* @__PURE__ */ a("h2", { children: [
+							"회원 ",
+							count(stats.total),
+							"명"
+						] }), /* @__PURE__ */ a("span", {
+							class: "sub",
+							children: [
+								"최근 ",
+								daily.length,
+								"일"
+							]
+						})]
+					}),
+					/* @__PURE__ */ a("p", {
+						class: "sub",
+						children: [
+							"가입 오늘 ",
+							count(stats.today),
+							", 7일 ",
+							count(stats.week),
+							", 30일 ",
+							count(stats.month),
+							". 탈퇴 오늘 ",
+							count(out.today),
+							", 7일 ",
+							count(out.week),
+							", 30일 ",
+							count(out.month),
+							", 모두 ",
+							count(out.total)
+						]
+					}),
+					first ? /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a(Lines, {
+						label: `최근 ${daily.length}일 날마다 가입과 탈퇴. 오늘 가입 ${stats.today}명, 탈퇴 ${out.today}명`,
+						lines: [{
+							name: `가입 ${stats.today}`,
+							color: "var(--ink)",
+							values: daily.map((item) => item.count)
+						}, {
+							name: `탈퇴 ${out.today}`,
+							color: "#ef7c1c",
+							values: daily.map((item) => left.get(item.day) ?? 0)
+						}]
+					}), /* @__PURE__ */ a("div", {
+						class: "axis",
+						children: [/* @__PURE__ */ a("span", { children: dayLabel(first.day) }), /* @__PURE__ */ a("span", { children: "오늘" })]
+					})] }) : null
+				]
+			}),
+			/* @__PURE__ */ a(Shares, {
+				title: "로그인 방법",
+				items: shares(stats.providers, (item) => provider(item.provider)),
+				empty: "아직 회원 없음"
+			}),
+			/* @__PURE__ */ a(Shares, {
+				title: "탈퇴 사유",
+				items: shares(out.reasons, (item) => withdrawName(item.reason)),
+				empty: "아직 탈퇴 없음"
+			})
+		]
+	});
+}
+function Photo({ id }) {
+	const [state, setState] = d("hidden");
+	if (state === "failed") return /* @__PURE__ */ a("span", {
+		class: "bad",
+		children: "사진을 못 받았어요"
+	});
+	if (state === "shown") return /* @__PURE__ */ a("img", {
+		class: "photo",
+		alt: "회원이 올린 프로필 사진",
+		width: "120",
+		height: "120",
+		src: `/api/admin/members/${id}/avatar`,
+		onError: () => setState("failed")
+	});
 	return /* @__PURE__ */ a(M, { children: [
-		/* @__PURE__ */ a("p", {
-			class: "login",
-			id: "login",
-			hidden: !view.login,
-			children: ["로그인이 풀렸어요. ", /* @__PURE__ */ a("a", {
-				href: "/admin/login.html?next=/admin/members",
-				children: "다시 로그인"
-			})]
+		/* @__PURE__ */ a("button", {
+			class: "link",
+			type: "button",
+			onClick: () => setState("shown"),
+			children: "사진 보기"
 		}),
-		/* @__PURE__ */ a("section", {
-			class: "stats",
-			"aria-label": "회원 수",
-			children: [
-				/* @__PURE__ */ a(Stat, {
-					label: "모든 회원",
-					id: "sTotal",
-					value: stats?.total.toLocaleString("ko-KR")
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "오늘 가입",
-					id: "sToday",
-					value: stats?.today
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "최근 7일 가입",
-					id: "sWeek",
-					value: stats?.week
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "최근 30일 가입",
-					id: "sMonth",
-					value: stats?.month
-				})
-			]
-		}),
-		/* @__PURE__ */ a("section", {
-			class: "box",
-			"aria-label": "가입 추이",
-			children: [/* @__PURE__ */ a("h2", { children: "가입 추이 · 최근 30일" }), /* @__PURE__ */ a("div", {
-				class: "trend",
-				children: [/* @__PURE__ */ a(Chart, {
-					id: "chart",
-					daily: stats?.daily,
-					label: "날짜별 가입 수",
-					barClass: "bar"
-				}), /* @__PURE__ */ a("div", { children: [/* @__PURE__ */ a("h3", {
-					style: { marginTop: 0 },
-					children: "로그인 방법"
-				}), /* @__PURE__ */ a(Kinds, {
-					id: "kinds",
-					lines: stats ? kindLines(stats.providers, (item) => provider(item.provider), "아직 회원 없음") : void 0
-				})] })]
-			})]
-		}),
-		/* @__PURE__ */ a("section", {
-			class: "stats",
-			"aria-label": "탈퇴 수",
-			children: [
-				/* @__PURE__ */ a(Stat, {
-					label: "모든 탈퇴",
-					id: "wTotal",
-					value: out?.total.toLocaleString("ko-KR")
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "오늘 탈퇴",
-					id: "wToday",
-					value: out?.today
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "최근 7일 탈퇴",
-					id: "wWeek",
-					value: out?.week
-				}),
-				/* @__PURE__ */ a(Stat, {
-					label: "최근 30일 탈퇴",
-					id: "wMonth",
-					value: out?.month
-				})
-			]
-		}),
-		/* @__PURE__ */ a("section", {
-			class: "box",
-			"aria-label": "탈퇴 추이",
-			children: [/* @__PURE__ */ a("h2", { children: "탈퇴 추이 · 최근 30일" }), /* @__PURE__ */ a("div", {
-				class: "trend",
-				children: [/* @__PURE__ */ a(Chart, {
-					id: "outChart",
-					daily: out?.daily,
-					label: "날짜별 탈퇴 수",
-					barClass: "bar out"
-				}), /* @__PURE__ */ a("div", { children: [/* @__PURE__ */ a("h3", {
-					style: { marginTop: 0 },
-					children: "탈퇴 사유"
-				}), /* @__PURE__ */ a(Kinds, {
-					id: "outKinds",
-					lines: out && kindLines(out.reasons, (item) => withdrawName(item.reason), "아직 탈퇴 없음")
-				})] })]
-			})]
-		}),
-		/* @__PURE__ */ a("section", {
-			class: "box",
-			"aria-label": "회원 목록",
-			children: [
-				/* @__PURE__ */ a("h2", { children: "회원 목록" }),
-				/* @__PURE__ */ a("form", {
-					class: "search",
-					id: "searchForm",
-					role: "search",
-					onSubmit: search,
-					children: [/* @__PURE__ */ a("input", {
-						id: "q",
-						type: "search",
-						maxlength: 40,
-						placeholder: "닉네임이나 회원번호",
-						"aria-label": "닉네임이나 회원번호로 찾기",
-						ref: searchRef
-					}), /* @__PURE__ */ a("button", {
-						class: "btn",
-						type: "submit",
-						children: "찾기"
-					})]
-				}),
-				/* @__PURE__ */ a("div", {
-					class: "tw",
-					children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-						/* @__PURE__ */ a("th", {
-							class: "n",
-							children: "번호"
-						}),
-						/* @__PURE__ */ a("th", { children: "닉네임" }),
-						/* @__PURE__ */ a("th", { children: "로그인 방법" }),
-						/* @__PURE__ */ a("th", { children: "가입" }),
-						/* @__PURE__ */ a("th", {
-							class: "n",
-							children: "승차권"
-						}),
-						/* @__PURE__ */ a("th", { children: "최근 로그인" }),
-						/* @__PURE__ */ a("th", {
-							class: "n",
-							children: "로그인 기기"
-						}),
-						/* @__PURE__ */ a("th", { children: "위치 동의" })
-					] }) }), /* @__PURE__ */ a("tbody", {
-						class: "pick",
-						id: "list",
-						onClick: (event) => pickRow(event.target),
-						onKeyDown: (event) => {
-							if (event.key === "Enter") pickRow(event.target);
-						},
-						children: /* @__PURE__ */ a(MemberList, {})
-					})] })
-				}),
-				/* @__PURE__ */ a("div", {
-					class: "pager",
-					children: [
-						/* @__PURE__ */ a("span", {
-							id: "pageText",
-							children: view.pager.text
-						}),
-						/* @__PURE__ */ a("button", {
-							class: "btn quiet",
-							type: "button",
-							id: "prev",
-							disabled: !view.pager.prev,
-							onClick: () => {
-								page -= 1;
-								loadList();
-							},
-							children: "이전"
-						}),
-						/* @__PURE__ */ a("button", {
-							class: "btn quiet",
-							type: "button",
-							id: "next",
-							disabled: !view.pager.next,
-							onClick: () => {
-								page += 1;
-								loadList();
-							},
-							children: "다음"
-						})
-					]
-				}),
-				/* @__PURE__ */ a("p", {
-					class: "note",
-					children: "승차권의 장소(출발지 · 도착지)는 목록과 상세에 보이지 않아요. 상세의 [장소 보기]에서 이유를 적어야 보이고, 그때 기록이 남아요."
-				})
-			]
-		}),
-		/* @__PURE__ */ a(Detail, {})
+		" ",
+		/* @__PURE__ */ a("span", {
+			class: "sub",
+			children: "볼 때마다 기록"
+		})
 	] });
 }
-main.textContent = "";
-set({});
-loadStats();
-loadList();
-var linked = new URLSearchParams(location.search).get("id");
-if (linked && /^[0-9]{1,12}$/.test(linked)) openMember(Number(linked));
+function Places({ id, refresh }) {
+	const { busy, message, send } = useSend();
+	const [asked, setAsked] = d(false), [reason, setReason] = d(""), [places, setPlaces] = d(null);
+	if (!asked) return /* @__PURE__ */ a("button", {
+		class: "link",
+		type: "button",
+		onClick: () => setAsked(true),
+		children: "이유 적고 보기"
+	});
+	return /* @__PURE__ */ a("form", {
+		onSubmit: (event) => {
+			event.preventDefault();
+			send(reason.trim() ? "" : "보는 이유를 적어 주세요", async () => {
+				const body = await api(`/members/${id}/places`, "POST", { reason: reason.trim() });
+				setPlaces(body.places);
+				refresh();
+				return "열람 기록을 남겼어요";
+			});
+		},
+		children: [
+			/* @__PURE__ */ a("label", {
+				class: "sub",
+				for: "place-why",
+				children: "보는 이유 (기록에 남음)"
+			}),
+			/* @__PURE__ */ a("input", {
+				id: "place-why",
+				maxlength: 200,
+				value: reason,
+				onInput: (event) => setReason(event.currentTarget.value)
+			}),
+			/* @__PURE__ */ a(Say, { message }),
+			/* @__PURE__ */ a("div", {
+				class: "acts",
+				children: /* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "submit",
+					disabled: busy,
+					children: "장소 보기"
+				})
+			}),
+			places?.map((place) => {
+				const [name, from, to] = placeRow(place);
+				return /* @__PURE__ */ a("p", { children: [
+					/* @__PURE__ */ a("b", { children: name }),
+					/* @__PURE__ */ a("br", {}),
+					"출발 ",
+					from,
+					/* @__PURE__ */ a("br", {}),
+					"도착 ",
+					to
+				] }, place.id);
+			})
+		]
+	});
+}
+function Actions({ member, refresh, removed }) {
+	const { busy, message, send } = useSend();
+	const [why, setWhy] = d(""), [again, setAgain] = d("");
+	const reason = why.trim(), path = `/members/${member.id}`, developer = developerAct(member);
+	const act = (job) => send(reason ? "" : "이유를 적어 주세요", async () => {
+		const done = await job();
+		setWhy("");
+		refresh();
+		return done;
+	});
+	const logout = () => act(async () => `로그인 기기 ${(await api(`${path}/logout`, "POST", { reason })).sessions}대에서 로그아웃했어요`);
+	const clearPhoto = () => act(async () => {
+		await api(`${path}/avatar`, "POST", { reason });
+		return "사진을 내렸어요(기본 캐릭터로)";
+	});
+	const resetName = () => act(async () => `닉네임을 '${(await api(`${path}/name`, "POST", { reason })).name}'(으)로 되돌렸어요`);
+	const toggleDeveloper = () => act(async () => {
+		await api(`${path}/developer`, "POST", {
+			on: developer.turnOn,
+			reason
+		});
+		return developer.turnOn ? "개발자로 지정했어요" : "개발자에서 해제했어요";
+	});
+	const withdraw = () => {
+		const problem = !reason ? "이유를 적어 주세요" : again.trim() === String(member.id) ? "" : "확인용 회원번호가 맞지 않아요";
+		send(problem, async () => {
+			const { removed: gone } = await api(path, "DELETE", {
+				reason,
+				confirm: again.trim()
+			});
+			const text = `${member.id}번 회원을 탈퇴 처리했어요(승차권 ${gone.tickets}장, 로그인 기기 ${gone.sessions}대 삭제)`;
+			removed(text);
+			return text;
+		});
+	};
+	return /* @__PURE__ */ a("details", { children: [
+		/* @__PURE__ */ a("summary", { children: "회원 조치" }),
+		/* @__PURE__ */ a("label", {
+			class: "sub",
+			for: "why",
+			children: "이유 (필수, 200자까지, 기록에 남음)"
+		}),
+		/* @__PURE__ */ a("input", {
+			id: "why",
+			maxlength: 200,
+			value: why,
+			onInput: (event) => setWhy(event.currentTarget.value)
+		}),
+		/* @__PURE__ */ a(Say, { message }),
+		/* @__PURE__ */ a("div", {
+			class: "acts",
+			children: [
+				/* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "button",
+					disabled: busy,
+					title: "모든 기기에서 로그아웃돼요. 회원 정보와 승차권은 그대로예요",
+					onClick: logout,
+					children: "강제 로그아웃"
+				}),
+				/* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "button",
+					disabled: busy || member.avatar?.type !== "photo",
+					title: "올린 사진 파일을 지우고 기본 캐릭터로 되돌려요",
+					onClick: clearPhoto,
+					children: "사진 내리기"
+				}),
+				/* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "button",
+					disabled: busy,
+					title: "로그인 방법의 기본 이름(카카오 사용자 등)으로 되돌려요",
+					onClick: resetName,
+					children: "닉네임 초기화"
+				}),
+				developer.locked ? null : /* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "button",
+					disabled: busy,
+					title: developer.text,
+					onClick: toggleDeveloper,
+					children: developer.turnOn ? "개발자 지정" : "개발자 해제"
+				})
+			]
+		}),
+		developer.locked ? /* @__PURE__ */ a("p", {
+			class: "sub",
+			children: developer.text
+		}) : null,
+		/* @__PURE__ */ a("p", {
+			class: "sub",
+			children: "탈퇴 처리하면 회원 정보, 로그인, 승차권, 올린 사진이 모두 지워지고 되돌릴 수 없어요"
+		}),
+		/* @__PURE__ */ a("label", {
+			class: "sub",
+			for: "again",
+			children: "탈퇴 처리하려면 회원번호를 다시 입력"
+		}),
+		/* @__PURE__ */ a("input", {
+			id: "again",
+			inputmode: "numeric",
+			autocomplete: "off",
+			value: again,
+			onInput: (event) => setAgain(event.currentTarget.value)
+		}),
+		/* @__PURE__ */ a("div", {
+			class: "acts",
+			children: /* @__PURE__ */ a("button", {
+				class: "soft bad",
+				type: "button",
+				disabled: busy,
+				onClick: withdraw,
+				children: "탈퇴 처리"
+			})
+		})
+	] });
+}
+var Lined = ({ title, lines }) => /* @__PURE__ */ a("details", { children: [/* @__PURE__ */ a("summary", { children: [
+	title,
+	" ",
+	lines.length,
+	"건"
+] }), lines.length ? /* @__PURE__ */ a("ul", {
+	class: "rows",
+	children: lines.map((line, index) => /* @__PURE__ */ a("li", { children: line }, index))
+}) : /* @__PURE__ */ a("p", {
+	class: "sub",
+	style: { paddingBottom: 12 },
+	children: "아직 없음"
+})] });
+function Detail({ member, refresh, removed }) {
+	const photo = member.avatar?.type === "photo";
+	return /* @__PURE__ */ a(M, { children: [
+		/* @__PURE__ */ a("div", {
+			class: "hd",
+			children: [/* @__PURE__ */ a("h2", { children: member.name }), /* @__PURE__ */ a("span", {
+				class: "sub",
+				children: [member.id, "번"]
+			})]
+		}),
+		/* @__PURE__ */ a("table", {
+			style: { marginTop: 8 },
+			children: /* @__PURE__ */ a("tbody", { children: [
+				facts(member).map(([name, value]) => /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+					scope: "row",
+					class: "sub",
+					style: { width: "34%" },
+					children: name
+				}), /* @__PURE__ */ a("td", {
+					class: "l",
+					style: { width: "66%" },
+					children: value
+				})] }, name)),
+				/* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+					scope: "row",
+					class: "sub",
+					children: "프로필 사진"
+				}), /* @__PURE__ */ a("td", {
+					class: "l",
+					children: photo ? /* @__PURE__ */ a(Photo, { id: member.id }) : avatarText(member.avatar)
+				})] }),
+				member.ticketList.length ? /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+					scope: "row",
+					class: "sub",
+					children: "저장한 장소"
+				}), /* @__PURE__ */ a("td", {
+					class: "l",
+					children: /* @__PURE__ */ a(Places, {
+						id: member.id,
+						refresh
+					})
+				})] }) : null,
+				/* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+					scope: "row",
+					class: "sub",
+					children: [
+						"승차권 ",
+						member.tickets,
+						"장"
+					]
+				}), /* @__PURE__ */ a("td", {
+					class: "l",
+					children: member.ticketList.length ? member.ticketList.map((ticket) => /* @__PURE__ */ a("div", { children: ticketLine(ticket) }, ticket.id)) : "없음"
+				})] })
+			] })
+		}),
+		/* @__PURE__ */ a(Lined, {
+			title: "위치 동의 기록",
+			lines: (member.locationConsentLog ?? []).map((item) => consentLine(item))
+		}),
+		/* @__PURE__ */ a(Lined, {
+			title: "관리 기록",
+			lines: member.log.map((item) => logLine(item))
+		}),
+		/* @__PURE__ */ a(Actions, {
+			member,
+			refresh,
+			removed
+		})
+	] });
+}
+function MembersPage() {
+	const shell = useShell();
+	const [stats, setStats] = d(null), [statsError, setStatsError] = d(null);
+	const [list, setList] = d(null), [listError, setListError] = d(null), [query, setQuery] = d("");
+	const [picked, setPicked] = d(null), [member, setMember] = d(null), [detailError, setDetailError] = d(null);
+	const [gone, setGone] = d(null);
+	const opening = T(latestOnly()).current, listing = T(latestOnly()).current;
+	const loadStats = () => {
+		api("/members/stats").then((body) => {
+			setStats(body);
+			setStatsError(null);
+		}, (error) => {
+			if (!shell.failed(error)) setStatsError(errorText(error));
+		});
+	};
+	async function loadList(wanted, page) {
+		try {
+			const path = `/members?q=${encodeURIComponent(wanted)}&page=${page}`;
+			const body = await listing(path, () => api(path));
+			if (body !== STALE) {
+				setList(body);
+				setListError(null);
+			}
+		} catch (error) {
+			if (!shell.failed(error)) setListError(errorText(error));
+		}
+	}
+	async function loadMember(id) {
+		try {
+			const body = await opening(String(id), () => api(`/members/${id}`));
+			if (body !== STALE) {
+				setMember(body);
+				setDetailError(null);
+			}
+		} catch (error) {
+			if (!shell.failed(error)) setDetailError(errorText(error));
+		}
+	}
+	const open = (id) => {
+		setPicked(id);
+		setMember(null);
+		setDetailError(null);
+		setGone(null);
+		loadMember(id);
+	};
+	const close = () => {
+		setPicked(null);
+		setMember(null);
+		setDetailError(null);
+	};
+	const page = list?.page ?? 1;
+	A(() => {
+		loadStats();
+		loadList("", 1);
+		const asked = new URLSearchParams(location.search).get("id");
+		if (asked && /^[0-9]{1,12}$/.test(asked)) open(Number(asked));
+	}, []);
+	A(() => {
+		document.querySelector("#app").dataset.open = picked == null ? "no" : "yes";
+		if (picked != null && innerWidth <= 760) scrollTo(0, 0);
+	}, [picked]);
+	const info = list && pageInfo(list, page);
+	return /* @__PURE__ */ a(M, { children: [
+		/* @__PURE__ */ a("h1", {
+			class: "away",
+			children: "회원"
+		}),
+		statsError ? /* @__PURE__ */ a("p", {
+			class: "paper bad",
+			role: "alert",
+			children: statsError
+		}) : null,
+		stats ? /* @__PURE__ */ a(Stats, { stats }) : null,
+		/* @__PURE__ */ a("div", {
+			class: "member",
+			children: [/* @__PURE__ */ a("section", {
+				class: "paper list",
+				children: [
+					gone ? /* @__PURE__ */ a("p", {
+						class: "good",
+						role: "status",
+						children: gone
+					}) : null,
+					/* @__PURE__ */ a("form", {
+						role: "search",
+						onSubmit: (event) => {
+							event.preventDefault();
+							const wanted = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+							setQuery(wanted);
+							loadList(wanted, 1);
+						},
+						children: [/* @__PURE__ */ a("label", {
+							class: "sub",
+							for: "q",
+							children: "닉네임이나 회원번호"
+						}), /* @__PURE__ */ a("div", {
+							class: "find",
+							children: [/* @__PURE__ */ a("input", {
+								id: "q",
+								name: "q",
+								type: "search",
+								maxlength: 40
+							}), /* @__PURE__ */ a("button", {
+								class: "soft",
+								type: "submit",
+								children: "찾기"
+							})]
+						})]
+					}),
+					listError ? /* @__PURE__ */ a("p", {
+						class: "bad",
+						role: "alert",
+						children: listError
+					}) : null,
+					list ? /* @__PURE__ */ a("div", {
+						class: "wide",
+						children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								style: { width: "12%" },
+								children: "번호"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "l",
+								style: { width: "24%" },
+								children: "닉네임"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "l pc",
+								style: { width: "11%" },
+								children: "로그인"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "pc",
+								style: { width: "12%" },
+								children: "가입"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "pc",
+								style: { width: "9%" },
+								children: "승차권"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								style: { width: "14%" },
+								children: "최근"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "pc",
+								style: { width: "7%" },
+								children: "기기"
+							}),
+							/* @__PURE__ */ a("th", {
+								scope: "col",
+								class: "pc",
+								style: { width: "11%" },
+								children: "위치 동의"
+							})
+						] }) }), /* @__PURE__ */ a("tbody", { children: list.members.map((row) => /* @__PURE__ */ a("tr", {
+							class: row.id === picked ? "on" : "",
+							children: [
+								/* @__PURE__ */ a("td", { children: row.id }),
+								/* @__PURE__ */ a("td", {
+									class: "l",
+									children: [/* @__PURE__ */ a("button", {
+										class: "link",
+										type: "button",
+										onClick: () => open(row.id),
+										children: row.name
+									}), row.developer ? /* @__PURE__ */ a(M, { children: [" ", /* @__PURE__ */ a("span", {
+										class: "sub",
+										children: "개발자"
+									})] }) : null]
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "l pc",
+									children: provider(row.provider)
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "pc day",
+									children: moment(row.createdAt).replace(/ [0-9:]+$/, "")
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "pc",
+									children: row.tickets
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "day",
+									children: lastText(row.lastLogin)
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "pc",
+									children: row.sessions
+								}),
+								/* @__PURE__ */ a("td", {
+									class: "pc",
+									children: consentText(row.locationConsent)
+								})
+							]
+						}, row.id)) })] })
+					}) : listError ? null : /* @__PURE__ */ a("p", {
+						class: "sub",
+						children: "불러오는 중"
+					}),
+					list && !list.members.length ? /* @__PURE__ */ a("p", {
+						class: "note",
+						children: query ? "찾는 회원이 없어요" : "아직 회원이 없어요"
+					}) : null,
+					info ? /* @__PURE__ */ a("div", {
+						class: "title",
+						style: { paddingTop: 12 },
+						children: [
+							/* @__PURE__ */ a("button", {
+								class: "soft",
+								type: "button",
+								disabled: !info.prev,
+								onClick: () => loadList(query, page - 1),
+								children: "이전"
+							}),
+							/* @__PURE__ */ a("span", {
+								class: "sub",
+								children: info.text
+							}),
+							/* @__PURE__ */ a("button", {
+								class: "soft",
+								type: "button",
+								disabled: !info.next,
+								onClick: () => loadList(query, page + 1),
+								children: "다음"
+							})
+						]
+					}) : null
+				]
+			}), /* @__PURE__ */ a("section", {
+				class: "paper detail",
+				"aria-label": "회원 상세",
+				children: [
+					picked == null ? /* @__PURE__ */ a("p", {
+						class: "sub",
+						children: "목록에서 회원을 고르세요"
+					}) : /* @__PURE__ */ a("button", {
+						class: "soft back",
+						type: "button",
+						onClick: close,
+						children: "목록"
+					}),
+					detailError ? /* @__PURE__ */ a("p", {
+						class: "bad",
+						role: "alert",
+						children: detailError
+					}) : null,
+					member ? /* @__PURE__ */ a(Detail, {
+						member,
+						refresh: () => {
+							loadMember(member.id);
+							loadList(query, page);
+						},
+						removed: (text) => {
+							close();
+							setGone(text);
+							loadStats();
+							loadList(query, page);
+						}
+					}, member.id) : null,
+					picked != null && !member && !detailError ? /* @__PURE__ */ a("p", {
+						class: "sub",
+						children: "불러오는 중"
+					}) : null
+				]
+			})]
+		})
+	] });
+}
+mount("members", /* @__PURE__ */ a(MembersPage, {}));

@@ -1,4 +1,5 @@
-import { when } from "./members_data.mjs";
+import { mapModeName } from "./debug_data.mjs";
+import { dayLabel, moment } from "./time.mjs";
 // src/bug_reports_data.mts
 var KINDS = {
 	app: "앱",
@@ -26,7 +27,7 @@ var NAV_OPS = {
 	back: "뒤로",
 	forward: "앞으로"
 };
-var dayText = (day) => /^\d{8}$/.test(day) ? `${day.slice(0, 4)}. ${day.slice(4, 6)}. ${day.slice(6, 8)}.` : day;
+var dayText = (day, thisYear) => /^\d{8}$/.test(day) ? dayLabel(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`, thisYear) : day;
 function pageInfo(body) {
 	const last = Math.max(1, Math.ceil(body.total / body.pageSize));
 	return {
@@ -35,28 +36,41 @@ function pageInfo(body) {
 		next: body.page < last
 	};
 }
-function appText(app) {
-	return [
-		app.build ? `${app.version ?? "–"} (${app.build})` : app.version,
-		[app.os, app.osVersion].filter(Boolean).join(" "),
-		app.model
-	].filter(Boolean).join(" · ") || "–";
-}
 var memberText = (memberId) => memberId == null ? "로그인 안 함" : `${memberId}번`;
+var OS_NAMES = {
+	ios: "iOS",
+	android: "Android"
+};
+var LANGS = {
+	ko: "한국어",
+	en: "영어",
+	ja: "일본어",
+	zh: "중국어"
+};
+var listed = (parts) => parts.filter(Boolean).join(", ");
+var mapName = (mode) => mode ? `${mapModeName(mode)} 지도` : "";
+var rowNote = (row, now) => listed([
+	row.seenAt ? "" : "안 봄",
+	moment(row.at, now),
+	[named(OS_NAMES, row.app.os), row.app.version].filter(Boolean).join(" "),
+	mapName(row.app.mapMode),
+	row.memberId == null ? "" : memberText(row.memberId)
+]);
 function facts(report) {
+	const { app } = report;
 	return [
-		["신고 번호", report.id],
-		["받은 때", when(report.at)],
-		["회원", memberText(report.memberId)],
-		["앱", appText(report.app)],
-		["언어", report.app.lang || "–"],
-		["지도 모드", report.app.mapMode || "–"],
-		["위치 같이 보냄", report.location ? "예" : "아니오"],
-		["처리방침 판", report.privacyVersion],
-		["위치약관 판", report.locationTermsVersion || "–"],
-		["사건", `${report.log.length.toLocaleString("ko-KR")}개`]
-	];
+		["앱", listed([app.version, app.build && `빌드 ${app.build}`])],
+		["기기", listed([app.model, [named(OS_NAMES, app.os), app.osVersion].filter(Boolean).join(" ")])],
+		["언어와 지도", listed([named(LANGS, app.lang), mapName(app.mapMode)])],
+		["위치", report.location ? "같이 보냄" : "보내지 않음"]
+	].map(([name, value]) => [name, value || "기록 없음"]);
 }
+var terms = (report) => [["처리방침 판", report.privacyVersion || "기록 없음"], ["위치약관 판", report.locationTermsVersion || "기록 없음"]];
+var FAILURES = [
+	"error",
+	"net",
+	"stall"
+];
 var eventTime = (ms) => new Intl.DateTimeFormat("ko-KR", {
 	timeZone: "Asia/Seoul",
 	month: "2-digit",
@@ -106,7 +120,8 @@ function eventRows(log) {
 		text: eventText(event),
 		place: placeText(event),
 		count: event.n ? `×${event.n}` : "",
-		stack: event.stack ?? ""
+		stack: event.stack ?? "",
+		failed: FAILURES.includes(event.k)
 	}));
 }
 var STALE = Symbol("stale");
@@ -123,4 +138,4 @@ function latestOnly() {
 		}
 	};
 }
-export { STALE, appText, dayText, eventRows, eventText, eventTime, facts, kindName, latestOnly, memberText, pageInfo, placeText };
+export { STALE, dayText, eventRows, eventText, eventTime, facts, kindName, latestOnly, memberText, pageInfo, placeText, rowNote, terms };

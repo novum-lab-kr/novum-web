@@ -173,12 +173,13 @@ var MAP_MODE_LABELS = {
 	paris: "파리",
 	egypt: "이집트"
 };
+var mapModeName = (id) => Object.hasOwn(MAP_MODE_LABELS, id) ? MAP_MODE_LABELS[id] : id;
 var percent = (level) => Math.round(level * 100);
 function phoneLine(ride) {
 	const { battery, thermal, lowPower, mapModes } = ride;
 	const change = battery ? percent(battery.end) - percent(battery.start) : 0;
 	return [
-		mapModes?.length && `지도 모드 ${mapModes.map((id) => MAP_MODE_LABELS[id] || id).join(", ")}`,
+		mapModes?.length && `지도 모드 ${mapModes.map(mapModeName).join(", ")}`,
 		battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? "+" : ""}${change}%)`,
 		thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
 		lowPower !== void 0 && `절전 ${lowPower ? "켜짐" : "꺼짐"}`
@@ -267,4 +268,4 @@ function alongRows(ride) {
 	});
 }
 var receivedLine = (at) => `마지막으로 받은 시각 ${fmt(at)}`;
-export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, phoneLine, receivedLine, rideLine, rideTitle, ridingView, shotLine };
+export { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, gapLabel, isFakeGps, lineGraph, lineStations, mapModeName, mapRides, motionChunks, nearest, phoneLine, receivedLine, rideLine, rideTitle, ridingView, shotLine };

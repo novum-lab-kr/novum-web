@@ -4,6 +4,8 @@
 // 개발자 칸(developer · developerSource)과 조치 set_developer 도 같다 — 칸이 없는 옛 응답은 개발자 아님(꺼짐)으로 본다.
 // 글자는 옛 인라인 스크립트(admin/members.html)가 만들던 것과 같다.
 
+import { moment } from './time.mts';
+
 export interface DayCount { day:string; count:number }
 export interface ProviderCount { provider:string; count:number }
 export interface ReasonCount { reason:string; count:number }
@@ -20,7 +22,7 @@ export interface MemberRow {
 export interface MemberPage { total:number; page:number; pageSize:number; members:MemberRow[] }
 export interface Avatar { type:'photo' | 'character'; id?:string }
 export interface Ticket { id:number; name:string; depart:string; days:number[]; hasRoute:boolean; createdAt:number; updatedAt:number }
-export interface LogItem { at:number; action:string; reason:string | null }
+export interface LogItem { at:number; action:string; reason:string | null; actor?:string | null }   // actor: 한 사람 · null 은 모르는 옛 기록
 // 위치 동의 기록 한 줄(최근 것 먼저): at 은 기기에서 동의 · 철회한 때 · recordedAt 은 서버가 받은 때(둘 다 유닉스 초)
 export interface ConsentItem { action:string; at:number; termsVersion:string | null; source:string; recordedAt:number }
 export interface MemberDetail extends MemberRow {
@@ -35,7 +37,8 @@ export interface Place { id:number; name:string; from:Spot; to:Spot }
 
 const PROVIDERS:Record<string, string> = { kakao: '카카오', google: '구글', apple: 'Apple' };
 const ACTIONS:Record<string, string> = { places: '장소 보기', logout: '강제 로그아웃', delete: '탈퇴 처리', avatar: '사진 내리기', avatar_view: '사진 보기', name: '닉네임 초기화',
-  developer_on: '개발자 지정', developer_off: '개발자 해제', bug_report_view: '버그 신고 보기', bug_report_delete: '버그 신고 지우기' };
+  developer_on: '개발자 지정', developer_off: '개발자 해제', bug_report_view: '버그 신고 보기', bug_report_delete: '버그 신고 지우기',
+  admin_add: '관리자 추가', admin_remove: '관리자 지움', admin_password: '비밀번호 바꿈' };
 const CHARACTERS:Record<string, string> = { sprout: '새싹 볼빵 후디', builder: '꼬마 건설 반장', seonbi: '갓 쓴 꼬마 선비', visitor: '두근두근 나들이',
   scv: '테란 SCV', drone: '저그 드론', probe: '프로토스 프로브' };
 const CONSENT_STATES:Record<string, string> = { agreed: '동의', withdrawn: '철회' };
@@ -56,40 +59,14 @@ export function avatarText(avatar:Avatar | null | undefined):string {
   return '기본 캐릭터';
 }
 
-// 초(UNIX) → 한국 시각 'YY. MM. DD. HH:MM'(withTime 이 false 면 날짜만) · 없으면 –
-export const when = (seconds:number | null | undefined, withTime = true):string => seconds == null ? '–' : new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul',
-  year: '2-digit', month: '2-digit', day: '2-digit', ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}) }).format(new Date(seconds * 1000));
-
 // 승차권이 타는 요일(1 = 월 … 7 = 일) → '월 화 수' · 없으면 –
 export const dayText = (days:number[]):string => days.map(day => DAYS[day]).join(' ') || '–';
 
-// ---- 가입 · 탈퇴 막대 그래프(viewBox 600×180) ----
-// 막대 하나: 사각형 칸 · 위 숫자(0 이면 없음) · 7일마다 아래 날짜 글자(맨 끝 날짜는 오른쪽 맞춤)
-export interface Bar {
-  x:string; y:string; width:string; height:string; title:string;
-  value:{ x:string; y:string; text:number } | null;
-  label:{ x:string; y:number; anchor:'end' | 'middle'; text:string } | null;
-}
-export function chartBars(daily:DayCount[]):Bar[] {
-  const width = 600, height = 180, top = 22, bottom = 22, most = Math.max(1, ...daily.map(day => day.count));
-  const step = width / daily.length;
-  return daily.map((day, index) => {
-    const tall = (height - top - bottom) * day.count / most, x = index * step + 2, y = height - bottom - tall, last = index === daily.length - 1;
-    return {
-      x: x.toFixed(1), y: y.toFixed(1), width: (step - 4).toFixed(1), height: Math.max(day.count ? 2 : 0, tall).toFixed(1), title: `${day.day} ${day.count}명`,
-      value: day.count ? { x: (x + (step - 4) / 2).toFixed(1), y: (y - 5).toFixed(1), text: day.count } : null,
-      label: (daily.length - 1 - index) % 7 === 0
-        ? { x: (last ? x + step - 4 : x + (step - 4) / 2).toFixed(1), y: height - 5, anchor: last ? 'end' : 'middle', text: day.day.slice(5).replace('-', '.') }
-        : null,
-    };
-  });
-}
-
-// 로그인 방법 · 탈퇴 사유 줄(없으면 '아직 …' 한 줄 · 0)
-export interface KindLine { name:string; count:number }
-export function kindLines<T extends { count:number }>(items:T[], name:(item:T) => string, empty:string):KindLine[] {
-  return items.length ? items.map(item => ({ name: name(item), count: item.count })) : [{ name: empty, count: 0 }];
-}
+// 로그인 방법 · 탈퇴 사유 몫 — 이름 · 수 · 색(많은 것부터 온 차례 그대로)
+const COLORS = ['#ffd400', 'var(--ink)', '#00a5de', '#ef7c1c', '#7c8a3f'];
+export interface Share { name:string; count:number; color:string }
+export const shares = <T extends { count:number }>(items:T[], name:(item:T) => string):Share[] =>
+  items.map((item, index) => ({ name: name(item), count: item.count, color: COLORS[index % COLORS.length]! }));
 
 // ---- 목록 ----
 // 쪽 글자 · 이전 · 다음을 누를 수 있나
@@ -117,27 +94,31 @@ export function developerAct(member:MemberDetail | null):DeveloperAct {
   return { locked: false, turnOn: true, text: '개발자 기능(타고 가기 시험 기록 · 앱 개발자 모드)이 켜져요.', label: '개발자 지정 이유', button: '개발자로 지정' };
 }
 
-// 상세 칸(이름 · 값)
-export function facts(member:MemberDetail):[string, string | number][] {
-  return [['회원번호', member.id], ['닉네임', member.name], ['가입', when(member.createdAt)],
-    ['로그인 방법', member.identities.map(item => provider(item.provider)).join(' · ') || '–'],
-    ['최근 로그인', when(member.lastLogin)], ['로그인 중인 기기', `${member.sessions}대`], ['승차권', `${member.tickets}장`],
-    ['프로필', avatarText(member.avatar)], ['위치 동의', consentText(member.locationConsent)],
-    ['개발자', developerText(member)]];
+// 상세 칸(이름 · 값) — 번호 · 닉네임은 제목에, 사진 · 장소 · 승차권은 화면이 따로 그린다
+export function facts(member:MemberDetail):[string, string][] {
+  const ways = member.identities.map(item => provider(item.provider)).join(', ') || '–';
+  return [['로그인', `${ways}, 기기 ${member.sessions}대`], ['가입', moment(member.createdAt) || '–'], ['최근 로그인', moment(member.lastLogin) || '기록 없음'],
+    ['위치 동의', consentText(member.locationConsent)], ['개발자', developerText(member)]];
 }
 
-// 승차권 한 줄: 이름 · 출발 시각 · 타는 날 · 고른 경로 · 만든 날
-export const ticketRow = (ticket:Ticket):string[] =>
-  [ticket.name, ticket.depart, dayText(ticket.days), ticket.hasRoute ? '있음' : '없음', when(ticket.createdAt, false)];
+// 목록의 '최근' 칸: 오늘이면 시각까지, 아니면 날짜만(자세한 시각은 상세에)
+export function lastText(seconds:number | null, now?:number):string {
+  const text = moment(seconds, now);
+  return text.startsWith('오늘') ? text : text.replace(/ [0-9:]+$/, '') || '없음';
+}
+
+// 승차권 한 줄: '출근 06:10, 월 화 수, 고른 경로 있음, 1월 2일 만듦'
+export const ticketLine = (ticket:Ticket, now?:number):string =>
+  [`${ticket.name} ${ticket.depart}`, dayText(ticket.days), ticket.hasRoute ? '고른 경로 있음' : '고른 경로 없음', `${moment(ticket.createdAt, now).replace(/ [0-9:]+$/, '')} 만듦`].join(', ');
 
 // 장소 한 줄: 승차권 · 출발지 · 도착지(이름 (위도, 경도))
 export const placeRow = (place:Place):string[] =>
   [place.name, `${place.from.name} (${place.from.lat}, ${place.from.lng})`, `${place.to.name} (${place.to.lat}, ${place.to.lng})`];
 
-// 위치 동의 기록 한 줄: 시각 · 동의/철회 · 약관 버전 · 보낸 곳 · 서버가 받은 때
-export const consentRow = (item:ConsentItem):string[] =>
-  [when(item.at), CONSENT_ACTIONS[item.action] || item.action, item.termsVersion || '–', CONSENT_SOURCES[item.source] || item.source, when(item.recordedAt)];
+// 위치 동의 기록 한 줄: '1월 2일 07:15 동의, 약관 1.2, 앱, 서버가 1월 2일 07:16 받음'
+export const consentLine = (item:ConsentItem, now?:number):string =>
+  [`${moment(item.at, now)} ${CONSENT_ACTIONS[item.action] || item.action}`, item.termsVersion ? `약관 ${item.termsVersion}` : '약관 판 기록 없음',
+    CONSENT_SOURCES[item.source] || item.source, `서버가 ${moment(item.recordedAt, now)} 받음`].join(', ');
 
-// 관리 기록 한 줄: '시각 · ' + 굵은 조치 이름 + ' · 이유'(없으면 빈 글자)
-export const logLine = (item:LogItem):[string, string, string] =>
-  [`${when(item.at)} · `, actionName(item.action), item.reason ? ` · ${item.reason}` : ''];
+// 관리 기록 한 줄: '오늘 17:00 강제 로그아웃, 분실, minchang' — 누구인지 모르는 옛 기록(actor null)은 이름 없이
+export const logLine = (item:LogItem, now?:number):string => [`${moment(item.at, now)} ${actionName(item.action)}`, item.reason, item.actor].filter(Boolean).join(', ');

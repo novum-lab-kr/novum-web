@@ -30,13 +30,10 @@ var byLineOrder = (left, right) => ORDER.indexOf(left) - ORDER.indexOf(right);
 var lineColor = (line) => COLORS[line] || "#888";
 var ENOUGH = 2e3;
 function fmt(count) {
-	if (count >= 1e6) return `${(count / 1e6).toFixed(1)}백만`;
+	if (count >= 1e8) return `${(count / 1e8).toFixed(1)}억`;
+	if (count >= 1e6) return `${Math.round(count / 1e4).toLocaleString("ko-KR")}만`;
 	return count >= 1e4 ? `${(count / 1e4).toFixed(1)}만` : Math.round(count).toLocaleString("ko-KR");
 }
-var md = (date) => {
-	const [, month = "", day = ""] = date.split("-");
-	return `${+month}/${+day}`;
-};
 var sightings = (day) => (day.samples?.sightings || 0) + (day.position?.sightings || 0);
 var events = (day) => (day.samples?.event || 0) + (day.position?.event || 0);
 var addDay = (date, count) => {
@@ -54,80 +51,55 @@ var scores = (history) => history.filter((item) => item.candidate?.mean != null)
 	result: item.result,
 	kinds: item.candidate
 }));
-function scoreChart(list) {
-	if (!list.length) return null;
-	const width = 560, height = 190, left = 16, right = 16, top = 26, values = list.flatMap((item) => [item.cand, item.cur].filter((value) => value != null));
-	const low = Math.floor(Math.min(...values)) - 1, high = Math.ceil(Math.max(...values)) + 1;
-	const xOf = (index) => list.length === 1 ? width / 2 : 76 + index * 444 / (list.length - 1);
-	const yOf = (value) => top + 130 * (high - value) / (high - low);
-	const grid = [];
-	for (let value = Math.ceil(low); value <= high; value += high - low > 8 ? 4 : 2) grid.push({
-		y: yOf(value),
-		label: value
-	});
-	return {
-		width,
-		height,
-		left,
-		right,
-		grid,
-		points: list.map((item, index) => ({
-			x: xOf(index),
-			cur: item.cur != null ? yOf(item.cur) : null,
-			candY: yOf(item.cand),
-			cand: item.cand,
-			label: md(item.day),
-			bottom: 182
-		}))
-	};
+function scoreTitle(last) {
+	return `예측 오차 평균 ${last.cand.toFixed(1)}초`;
 }
 function scoreDelta(last) {
-	const cur = last.cur, diff = cur != null ? +(last.cand - cur).toFixed(1) : 0;
-	if (cur == null) return {
-		cls: "delta same",
-		text: "첫 채점"
-	};
-	if (last.result === "kept current") return {
-		cls: "delta up",
-		text: `쓰던 값(${cur}초)이 더 나아 그대로 써요`
-	};
-	if (diff < 0) return {
-		cls: "delta down",
-		text: `▼ 같은 날 쓰던 값(${cur}초)보다 ${-diff}초 좋아졌어요`
-	};
-	return {
-		cls: "delta same",
-		text: diff > 0 ? `쓰던 값(${cur}초)과 거의 같아요` : `같은 날 쓰던 값도 ${cur}초 · 그대로예요`
-	};
+	if (last.cur == null) return "첫 채점";
+	const diff = Number((last.cand - last.cur).toFixed(1));
+	if (last.result === "kept current") return `쓰던 값(${last.cur}초)이 더 나아 그대로 씀`;
+	if (diff < 0) return `같은 날 쓰던 값(${last.cur}초)보다 ${-diff}초 줄음`;
+	return diff > 0 ? `쓰던 값(${last.cur}초)과 거의 같음` : `같은 날 쓰던 값도 ${last.cur}초`;
 }
-function growth(days, value) {
-	if (!days.length) return null;
-	let total = 0;
-	const points = days.map((day) => ({
-		date: day.date,
-		sum: total += value(day)
-	})), width = 560, height = 220, left = 12, right = 12, top = 28, most = total * 1.1;
-	const xOf = (index) => points.length === 1 ? width / 2 : 32 + index * 496 / (points.length - 1), yOf = (sum) => top + 166 * (1 - sum / most);
-	const line = points.map((point, index) => `${xOf(index)},${yOf(point.sum)}`).join(" ");
+var seconds = (value) => value == null ? "–" : `${r1(value)}초`;
+function change(before, after) {
+	if (after == null) return "–";
+	return before == null ? seconds(after) : `${r1(before)}→${seconds(after)}`;
+}
+var KINDS = [
+	["도착→출발", "역에 서 있는 시간"],
+	["출발→다음 도착", "출발→다음 역 도착"],
+	["도착→다음 도착", "도착→다음 역 도착"]
+];
+var scoreRows = (history) => history.filter((item) => item.candidate?.all != null).map((item) => {
+	const candidate = item.candidate, current = item.current ?? {};
 	return {
-		total,
-		width,
-		height,
-		left,
-		right,
-		base: yOf(0),
-		line,
-		polygon: `${xOf(0)},${yOf(0)} ${line} ${xOf(points.length - 1)},${yOf(0)}`,
-		points: points.map((point, index) => ({
-			x: xOf(index),
-			y: yOf(point.sum),
-			label: md(point.date),
-			value: index === points.length - 1 || index === 0 ? {
-				text: fmt(point.sum),
-				anchor: index === 0 ? "start" : "end"
-			} : null
-		}))
+		day: addDay(item.date, -1),
+		count: (candidate.n ?? 0).toLocaleString("ko-KR"),
+		mean: change(current.mean, candidate.mean),
+		cells: [...KINDS.map(([kind]) => kind), "all"].map((field) => change(current[field], candidate[field]))
 	};
+}).reverse();
+var RESULTS = {
+	published: "반영",
+	"kept current": "유지",
+	backfill: "나중에 계산"
+};
+function collectRows(days, history) {
+	const byDay = new Map(history.filter((item) => item.candidate?.all != null).map((item) => [addDay(item.date, -1), item]));
+	const count = (value) => (value ?? 0).toLocaleString("ko-KR");
+	return [...days].reverse().map((day) => {
+		const item = byDay.get(day.date), field = item?.candidate?.mean != null ? "mean" : "all";
+		return {
+			day: day.date,
+			arrivals: count(day.samples?.records),
+			positions: count(day.position?.records),
+			moves: count(sightings(day)),
+			used: count(events(day)),
+			score: item ? `${change(item.current?.[field], item.candidate?.[field])}${field === "all" ? " (중앙값)" : ""}` : "–",
+			result: RESULTS[item?.result ?? ""] ?? ""
+		};
+	});
 }
 function lineTiers(latest, history) {
 	const lines = latest.lines || {}, counts = latest.n || [...history].reverse().find((item) => item.n)?.n || {};
@@ -139,19 +111,19 @@ function lineTiers(latest, history) {
 	};
 	return [
 		[
-			"충분히 배웠어요",
-			"b-good",
-			"값을 믿고 써요"
+			"충분히 배움",
+			"good",
+			"배운 값을 씀"
 		],
 		[
 			"배우는 중",
-			"b-mid",
-			"며칠 더 모으면 정확해져요"
+			"warn",
+			"며칠 더 모으면 정확해짐"
 		],
 		[
-			"데이터 모으는 중",
-			"b-low",
-			"아직 대부분 기본값을 써요"
+			"모으는 중",
+			"sub",
+			"아직 대부분 기본값"
 		]
 	].map(([name, cls, hint], index) => ({
 		name,
@@ -173,24 +145,8 @@ function stopRows(latest, line) {
 			0
 		], timed = times >= 30, count = timed ? times : runs, mine = own[id];
 		let status;
-		if (mine != null) status = timed ? [
-			"b-good",
-			"따로 배움",
-			"따로"
-		] : [
-			"b-est",
-			"도착으로 추정",
-			"추정"
-		];
-		else status = timed || runs >= 30 ? [
-			"b-mid",
-			"평균과 비슷",
-			"비슷"
-		] : [
-			"b-low",
-			`모으는 중 ${count}/30`,
-			`${count}/30`
-		];
+		if (mine != null) status = timed ? ["good", "따로 배움"] : ["good", "도착으로 추정"];
+		else status = timed || runs >= 30 ? ["", "평균과 비슷"] : ["sub", `모으는 중 ${count}/30`];
 		return {
 			name: names[id] || `역 ${id}`,
 			times,
@@ -202,10 +158,10 @@ function stopRows(latest, line) {
 			status
 		};
 	});
-	const count = (cls) => rows.filter((row) => row.status[0] === cls).length;
+	const count = (text) => rows.filter((row) => row.status[1].startsWith(text)).length, guessed = count("도착으로 추정");
 	return {
 		rows,
-		summary: `${line} ${rows.length}개 역 · 따로 배움 ${count("b-good")}${count("b-est") ? ` · 도착으로 추정 ${count("b-est")}` : ""} · 평균과 비슷 ${count("b-mid")} · 모으는 중 ${count("b-low")} · 노선 평균 ${base}초${values.zone == null ? " (기본값)" : ""}`
+		summary: `${rows.length}개 역: 따로 배움 ${count("따로 배움")}${guessed ? `, 도착으로 추정 ${guessed}` : ""}, 평균과 비슷 ${count("평균과 비슷")}, 모으는 중 ${count("모으는 중")}. 노선 평균 ${base}초${values.zone == null ? "(기본값)" : ""}`
 	};
 }
 function firstStopLine(latest, lines) {
@@ -218,9 +174,31 @@ var CRITERIA = {
 	bias: 10,
 	stalls: 0
 };
-function openPass(windows, criteria) {
-	return windows.filter((win) => Math.abs(win.arrive?.signedMedian) <= criteria.bias && win.arrive?.absMedian <= criteria.absMedian && win.arrive?.p90 <= criteria.p90 && Math.abs(win.depart?.signedMedian) <= criteria.bias && win.depart?.absMedian <= criteria.absMedian && win.depart?.p90 <= criteria.p90 && win.stalls?.n <= criteria.stalls).length;
+var within = (value, limit) => Math.abs(value) <= limit;
+var passed = (win, criteria) => [win.arrive, win.depart].every((stat) => within(stat?.signedMedian, criteria.bias) && within(stat?.absMedian, criteria.absMedian) && within(stat?.p90, criteria.p90)) && within(win.stalls?.n, criteria.stalls);
+var openPass = (windows, criteria) => windows.filter((win) => passed(win, criteria)).length;
+function verdictRows(windows, criteria) {
+	const judge = (value, limit, text) => value == null ? {
+		text: "–",
+		over: false
+	} : {
+		text,
+		over: !within(value, limit)
+	};
+	return windows.map((win) => ({
+		name: `${win.line} ${win.window}`,
+		passed: passed(win, criteria),
+		trains: `${win.trains ?? "–"}`,
+		cells: [win.arrive, win.depart].map((stat) => ({
+			bias: judge(stat?.signedMedian, criteria.bias, `${(stat?.signedMedian ?? 0) > 0 ? "+" : ""}${stat?.signedMedian}초`),
+			middle: judge(stat?.absMedian, criteria.absMedian, `${stat?.absMedian}`),
+			tail: judge(stat?.p90, criteria.p90, `${stat?.p90}초`)
+		})),
+		stalls: judge(win.stalls?.n, criteria.stalls, `${win.stalls?.n}`),
+		matched: win.coverage == null ? "–" : `${Math.round(win.coverage * 100)}%`
+	})).sort((left, right) => Number(left.passed) - Number(right.passed));
 }
+var dashed = (day) => `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`;
 var BUS_TYPES = {
 	trunk: "간선",
 	branch: "지선",
@@ -228,4 +206,10 @@ var BUS_TYPES = {
 	express: "광역",
 	night: "심야"
 };
-export { BUS_TYPES, COLORS, CRITERIA, ENOUGH, addDay, byLineOrder, events, firstStopLine, fmt, growth, lineColor, lineTiers, md, openPass, pct, r1, scoreChart, scoreDelta, scores, sightings, stopRows };
+function busStep(bus) {
+	if (bus?.scores?.some((item) => item.results?.pace)) return 3;
+	return bus?.pace?.routes?.length ? 2 : 1;
+}
+var busShown = (list) => list.findLast((item) => (item.results.pace?.gap30?.n ?? 0) >= 1e3);
+var meters = (gap) => gap?.meanAbs == null || !gap.n ? "–" : `${gap.meanAbs}m`;
+export { BUS_TYPES, COLORS, CRITERIA, ENOUGH, KINDS, addDay, busShown, busStep, byLineOrder, change, collectRows, dashed, events, firstStopLine, fmt, lineColor, lineTiers, meters, openPass, passed, pct, r1, scoreDelta, scoreRows, scoreTitle, scores, seconds, sightings, stopRows, verdictRows };

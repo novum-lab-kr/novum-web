@@ -1,167 +1,148 @@
-// 관리 화면 '버그 신고'(admin/bug-reports.html 의 <main>): 날짜 고르기 · 그날 신고 목록(쪽) · 상세(글 · 앱 정보 · 사건 표 · 회원 상세로) · 지우기.
-// 셈은 admin/bug_reports_data.mts. 모양은 '회원'(members.tsx)을 따른다 — 날짜 · 쪽 · 고른 신고는 모듈 변수, 화면 상태는 view 하나.
-// 신고를 열면(GET /bug-reports/<번호>) 서버가 관리 기록에 남긴다 — 좌표 · 회원번호가 담겨 있어서.
-import { createRef, render } from 'preact';
-import type { TargetedEvent } from 'preact';
-import { when } from './members_data.mts';
-import { STALE, appText, dayText, eventRows, facts, latestOnly, memberText, pageInfo } from './bug_reports_data.mts';
-import type { ReportDetail, ReportPage } from './bug_reports_data.mts';
+// 관리 화면 '버그 신고': 최근 14일 · 앱 버전별 수, 신고 목록(모든 날짜 · 날짜별), 상세(글 · 앱 정보 · 실패 · 사용 기록 · 좌표), 지우기.
+// 신고를 열면 서버가 관리 기록에 남기고(좌표 · 회원번호가 있어서), 화면이 「봤음」(/seen)을 표시한다 — 그래서 저절로 열지 않는다.
+// 주소 ?id=<신고 번호> 로 오면 그 신고를 연다(홈의 신고 줄). 셈은 bug_reports_data.mts · 틀은 frame.tsx
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api, errorText } from './api.mts';
+import { STALE, dayText, eventRows, facts, latestOnly, memberText, pageInfo, rowNote, terms } from './bug_reports_data.mts';
+import type { EventRow, ReportDetail, ReportPage, ReportRow, ReportSummary } from './bug_reports_data.mts';
+import { Bars, Track } from './charts.tsx';
+import { mount, useShell } from './frame.tsx';
+import { Say, useSend } from './send.tsx';
+import { dayLabel, moment } from './time.mts';
 
-interface Msg { text:string; ok:boolean | null }
-interface View {
-  login:boolean;
-  day:string; days:string[];
-  pager:{ text:string; prev:boolean; next:boolean };
-  rows:{ reports:ReportPage['reports'] } | { error:string } | null; on:string | null;
-  shown:boolean; title:string; report:ReportDetail | null; confirm:string; msg:Msg; deleted:boolean;
+const FIRST_EVENTS = 5;
+type List = Pick<ReportPage, 'total' | 'page' | 'pageSize' | 'reports'>;
+
+function Counts({ summary }:{ summary:ReportSummary }) {
+  const { daily, versions } = summary, most = Math.max(1, ...versions.map(item => item.count)), today = daily.at(-1);
+  return <div class="half tight">
+    {today ? <div><p class="sub">최근 {daily.length}일</p>
+      <Bars height={72} values={daily.map(item => item.count)} titles={daily.map(item => `${dayLabel(item.day)} ${item.count}건`)} label={`최근 ${daily.length}일 버그 신고, 오늘 ${today.count}건`} />
+      <div class="axis"><span>{dayLabel(daily[0]!.day)}</span><span>오늘 {today.count}건</span></div></div> : null}
+    {versions.length ? <div><p class="sub">앱 버전별</p><div class="meters">{versions.slice(0, 3).map(item => <div class="meter" key={item.version}>
+      <span>{item.version ?? '기록 없음'}</span><Track share={item.count / most} /><span>{item.count.toLocaleString('ko-KR')}건</span></div>)}</div></div> : null}
+  </div>;
 }
 
-let day = '', page = 1, picked:string | null = null;
-let view:View = {
-  login: false, day: '', days: [], pager: { text: '', prev: false, next: false }, rows: null, on: null,
-  shown: false, title: '신고', report: null, confirm: '', msg: { text: '', ok: null }, deleted: false,
-};
-const main = document.querySelector('main')!;
-const detailRef = createRef<HTMLElement>();
-function set(patch:Partial<View>) { view = { ...view, ...patch }; render(<BugReportsPage />, main) }
-const say = (text:string, ok = false) => set({ msg: { text, ok } });
+const Facts = ({ rows }:{ rows:[string, string][] }) => <>{rows.map(([name, value]) => <tr key={name}><th scope="row" class="sub" style={{ width: '34%' }}>{name}</th><td class="l" style={{ width: '66%' }}>{value}</td></tr>)}</>;
 
-// 바꾸는 요청(GET 말고)은 서버가 X-Requested-With: syung 을 본다
-async function api<T>(path:string, options:RequestInit = {}):Promise<T | null> {
-  const init:RequestInit = { credentials: 'same-origin', ...options };
-  if (options.method && options.method !== 'GET') init.headers = { 'X-Requested-With': 'syung' };
-  const response = await fetch('/api/admin' + path, init);
-  if (response.status === 401) { set({ login: true }); throw new Error('로그인이 필요해요') }
-  set({ login: false });
-  if (response.status === 204) return null;
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error?.message || `요청 실패(${response.status})`);
-  return body as T;
-}
-const message = (error:unknown) => (error as Error).message;
+const Events = ({ rows }:{ rows:EventRow[] }) => <table><tbody>{rows.map((row, index) => <tr key={index}>
+  <td class={row.failed ? 'l bad' : 'l'} style={{ width: '34%' }}>{row.time}</td>
+  <td class={row.failed ? 'l bad' : 'l'} style={{ width: '66%' }}>{[row.kind, row.text, row.count].filter(Boolean).join(' ')}{row.stack ? <pre class="stack">{row.stack}</pre> : null}</td></tr>)}</tbody></table>;
 
-// ---- 목록 ----
-async function loadList() {
-  try {
-    const body = (await api<ReportPage>(`/bug-reports?day=${encodeURIComponent(day)}&page=${page}`))!;
-    day = body.day;
-    set({ day: body.day, days: body.days, pager: pageInfo(body), rows: { reports: body.reports }, on: picked });
-  } catch (error) { set({ rows: { error: message(error) } }) }
-}
-const pickDay = (event:TargetedEvent<HTMLSelectElement>) => { day = event.currentTarget.value; page = 1; loadList() };
-const pickRow = (target:EventTarget | null) => {
-  const row = (target as Element).closest<HTMLElement>('tr[data-id]');
-  if (row?.dataset.id) openReport(row.dataset.id);
-};
-
-// ---- 상세 · 지우기 ----
-const opening = latestOnly();
-async function openReport(id:string) {
-  picked = id;
-  set({ on: id, confirm: '', msg: { text: '', ok: null }, deleted: false, report: null });
-  try {
-    const report = await opening(id, () => api<ReportDetail>(`/bug-reports/${encodeURIComponent(id)}`));
-    if (report === STALE) return;   // 그사이 다른 신고를 골랐다
-    set({ shown: true, title: `신고 ${report!.id}`, report });
-  } catch (error) { set({ shown: true, title: message(error) }); return }
-  detailRef.current!.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function Remove({ id, removed }:{ id:string; removed:() => void }) {
+  const { busy, message, send } = useSend();
+  const [typed, setTyped] = useState('');
+  return <details><summary>신고 지우기</summary>
+    <form onSubmit={event => {
+      event.preventDefault();
+      send(typed.trim() === id ? '' : '신고 번호가 맞지 않아요', async () => { await api(`/bug-reports/${encodeURIComponent(id)}`, 'DELETE'); removed(); return '지웠어요' });
+    }}>
+      <p class="sub">글과 앱 사용 기록이 서버에서 지워지고 되돌릴 수 없어요</p>
+      <label class="sub" for="again">지우려면 신고 번호를 다시 입력</label><input id="again" autocomplete="off" value={typed} onInput={event => setTyped(event.currentTarget.value)} />
+      <Say message={message} />
+      <div class="acts"><button class="soft bad" type="submit" disabled={busy}>신고 지우기</button></div>
+    </form></details>;
 }
 
-async function removeReport() {
-  const id = picked;
-  if (!id || view.confirm.trim() !== id) return say('확인용 신고 번호가 맞지 않아요');
-  try {
-    await api(`/bug-reports/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    say('지웠어요', true);
-    set({ title: `신고 ${id} · 지워짐`, deleted: true, confirm: '' });
-    picked = null; loadList();
-  } catch (error) { say(message(error)) }
-}
-
-// ---- 그리기 ----
-function ReportList() {
-  const { rows } = view;
-  if (!rows) return <tr><td colSpan={6}>불러오는 중</td></tr>;
-  if ('error' in rows) return <tr><td colSpan={6}>{rows.error}</td></tr>;
-  if (!rows.reports.length) return <tr><td colSpan={6}>이날 받은 신고가 없어요</td></tr>;
-  return <>{rows.reports.map(report => <tr tabIndex={0} data-id={report.id} class={report.id === view.on ? 'on' : undefined}>
-    <td>{when(report.at)}</td><td class="clip">{report.text}</td><td>{appText(report.app)}</td>
-    <td class="n">{report.events.toLocaleString('ko-KR')}</td><td>{report.location ? '예' : '아니오'}</td><td>{memberText(report.memberId)}</td>
-  </tr>)}</>;
-}
-
-function Message() {
-  const { text, ok } = view.msg;
-  let cls = 'msg';
-  if (ok != null) cls = ok ? 'msg ok' : 'msg err';
-  return <div class={cls} id="delMsg" role="status">{text}</div>;
-}
-
-function Detail() {
-  const { report } = view;
-  const rows = report ? eventRows(report.log) : [];
-  return <section class="box" id="detail" aria-label="신고 상세" hidden={!view.shown} ref={detailRef}>
-    <h2 id="dTitle">{view.title}</h2>
-    {report && <>
-      <dl class="facts" id="dFacts">{facts(report).map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {report.memberId != null && <p class="note"><a href={`/admin/members?id=${report.memberId}`}>{report.memberId}번 회원 상세 보기</a></p>}
-
-      <h3>사용자가 쓴 글</h3>
-      <div class="said" id="dText">{report.text}</div>
-
-      <h3>앱 사용 기록 · 폰 시각 차례</h3>
-      <div class="tw"><table class="events">
-        <thead><tr><th>폰 시각</th><th>종류</th><th>내용</th><th>좌표</th><th class="n">되풀이</th></tr></thead>
-        <tbody id="dEvents">{rows.length
-          ? rows.map(row => <tr>
-            <td>{row.time}</td><td>{row.kind}</td>
-            <td>{row.text}{row.stack && <pre class="stack">{row.stack}</pre>}</td>
-            <td>{row.place}</td><td class="n">{row.count}</td>
-          </tr>)
-          : <tr><td colSpan={5}>기록이 없어요</td></tr>}</tbody>
-      </table></div>
-
-      <h3>지우기</h3>
-      <div class="act danger">
-        <p>이 신고(글 · 앱 사용 기록)가 서버에서 지워지고 되돌릴 수 없어요. 확인을 위해 신고 번호를 한 번 더 적어 주세요.</p>
-        <div class="row">
-          <input id="delConfirm" placeholder="신고 번호 다시 입력" aria-label="확인용 신고 번호" value={view.confirm}
-            onInput={(event:TargetedEvent<HTMLInputElement>) => set({ confirm: event.currentTarget.value })} disabled={view.deleted} />
-          <button class="btn danger" type="button" id="delBtn" disabled={view.deleted} onClick={removeReport}>지우기</button>
-        </div>
-        <Message />
-      </div>
-    </>}
-  </section>;
-}
-
-function BugReportsPage() {
+function Detail({ report, removed }:{ report:ReportDetail; removed:() => void }) {
+  const [all, setAll] = useState(false);
+  const rows = eventRows(report.log), failed = rows.filter(row => row.failed), latest = rows.toReversed();   // 사용 기록은 최근 것 먼저
+  const places = rows.filter(row => row.place), shown = all ? latest : latest.slice(0, FIRST_EVENTS);
   return <>
-    <p class="login" id="login" hidden={!view.login}>로그인이 풀렸어요. <a href="/admin/login.html?next=/admin/bug-reports">다시 로그인</a></p>
-
-    <section class="box" aria-label="신고 목록">
-      <h2>버그 신고</h2>
-      <div class="search">
-        <select id="day" aria-label="받은 날" value={view.day} onChange={pickDay}>
-          {view.days.map(item => <option value={item}>{dayText(item)}</option>)}
-        </select>
-        <button class="btn quiet" type="button" id="reload" onClick={loadList}>다시 보기</button>
-      </div>
-      <div class="tw"><table>
-        <thead><tr><th>받은 때</th><th>글(앞부분)</th><th>앱</th><th class="n">사건</th><th>위치</th><th>회원</th></tr></thead>
-        <tbody class="pick" id="list" onClick={event => pickRow(event.target)} onKeyDown={event => { if (event.key === 'Enter') pickRow(event.target) }}><ReportList /></tbody>
-      </table></div>
-      <div class="pager"><span id="pageText">{view.pager.text}</span>
-        <button class="btn quiet" type="button" id="prev" disabled={!view.pager.prev} onClick={() => { page -= 1; loadList() }}>이전</button>
-        <button class="btn quiet" type="button" id="next" disabled={!view.pager.next} onClick={() => { page += 1; loadList() }}>다음</button></div>
-      <p class="note">신고를 열면 좌표 · 회원번호가 보여서 볼 때마다 관리 기록에 남아요. 신고는 받은 날부터 90일 뒤 지워져요.</p>
-    </section>
-
-    <Detail />
+    <div class="hd"><h2>신고 {report.id}</h2><span class="sub">{moment(report.at)}</span></div>
+    <p class="said">{report.text}</p>
+    <table><tbody>
+      <Facts rows={facts(report)} />
+      <tr><th scope="row" class="sub">회원</th><td class="l">{report.memberId == null ? memberText(null) : <a href={`/admin/members?id=${report.memberId}`}>{memberText(report.memberId)} 회원 상세 보기</a>}</td></tr>
+    </tbody></table>
+    {failed.length ? <><h3 style={{ paddingTop: 14 }}>신고 전 실패 {failed.length.toLocaleString('ko-KR')}건</h3><Events rows={failed.slice(-FIRST_EVENTS).reverse()} /></> : null}
+    <details><summary>앱 사용 기록 {rows.length.toLocaleString('ko-KR')}건</summary>
+      {rows.length ? <Events rows={shown} /> : <p class="sub">기록이 없어요</p>}
+      {shown.length < rows.length ? <div class="acts"><button class="soft" type="button" onClick={() => setAll(true)}>{(rows.length - shown.length).toLocaleString('ko-KR')}건 더 보기</button></div> : null}
+    </details>
+    <details><summary>좌표와 약관 판</summary><table><tbody>
+      <Facts rows={terms(report)} />
+      {places.map((row, index) => <tr key={index}><th scope="row" class="sub">{row.time}</th><td class="l">{row.place}</td></tr>)}
+      {places.length ? null : <tr><th scope="row" class="sub">좌표</th><td class="l">기록 없음</td></tr>}
+    </tbody></table></details>
+    <Remove id={report.id} removed={removed} />
   </>;
 }
 
-// HTML 에 있던 첫 그림을 비우고 그 자리에 그린다
-main.textContent = '';
-set({});
-loadList();
+function ReportsPage() {
+  const shell = useShell();
+  const [summary, setSummary] = useState<ReportSummary | null>(null), [days, setDays] = useState<string[]>([]);
+  const [day, setDay] = useState(''), [list, setList] = useState<List | null>(null), [listError, setListError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), [report, setReport] = useState<ReportDetail | null>(null), [detailError, setDetailError] = useState<string | null>(null);
+  const opening = useRef(latestOnly()).current, listing = useRef(latestOnly()).current;
+
+  const loadSummary = () => {
+    api<ReportSummary>('/bug-reports/summary').then(body => { setSummary(body); shell.count('reports', body.unseen) }, shell.failed);   // 그래프는 덤 — 못 받으면 안 보인다
+    api<ReportPage>('/bug-reports?page=1').then(body => setDays(body.days), shell.failed);
+  };
+  // wanted: '' 는 모든 날짜
+  async function loadList(wanted:string, page:number) {
+    try {
+      const path = wanted ? `/bug-reports?day=${encodeURIComponent(wanted)}&page=${page}` : `/bug-reports/recent?page=${page}`;
+      const body = await listing(path, () => api<List>(path));
+      if (body !== STALE) { setList(body); setListError(null) }
+    } catch (error) { if (!shell.failed(error)) setListError(errorText(error)) }
+  }
+  async function markSeen(id:string) {
+    try {
+      const seen = await api<Pick<ReportRow, 'id' | 'seenAt' | 'seenBy'>>(`/bug-reports/${encodeURIComponent(id)}/seen`, 'POST');
+      setList(prev => prev && { ...prev, reports: prev.reports.map(row => row.id === id ? { ...row, ...seen } : row) });
+      loadSummary();
+    } catch (error) { if (!shell.failed(error)) setDetailError(`봤음으로 표시하지 못했어요. ${errorText(error)}`) }
+  }
+  async function open(id:string) {
+    setPicked(id); setReport(null); setDetailError(null);
+    try {
+      const body = await opening(id, () => api<ReportDetail>(`/bug-reports/${encodeURIComponent(id)}`));
+      if (body === STALE) return;   // 그사이 다른 신고를 골랐다
+      setReport(body);
+      markSeen(id);
+    } catch (error) { if (!shell.failed(error)) setDetailError(errorText(error)) }
+  }
+  const close = () => { setPicked(null); setReport(null); setDetailError(null) };
+  const refresh = () => { loadSummary(); loadList(day, list?.page ?? 1) };
+
+  useEffect(() => {
+    loadSummary(); loadList('', 1);
+    const asked = new URLSearchParams(location.search).get('id');
+    if (asked) open(asked);
+  }, []);
+  // 폰은 목록과 상세를 번갈아 보인다(admin.css .app[data-open])
+  useEffect(() => { document.querySelector<HTMLElement>('#app')!.dataset.open = picked ? 'yes' : 'no'; if (picked && innerWidth <= 760) scrollTo(0, 0) }, [picked]);
+
+  const pager = list && pageInfo(list), thisYear = days[0]?.slice(0, 4);
+  return <div class="member">
+    <section class="paper list">
+      <div class="hd"><h1>버그 신고</h1><button class="soft" type="button" onClick={refresh}>다시 보기</button></div>
+      {summary ? <Counts summary={summary} /> : null}
+      <label class="sub" for="day">날짜</label>
+      <select id="day" value={day} onChange={event => { const wanted = event.currentTarget.value; setDay(wanted); loadList(wanted, 1) }}>
+        <option value="">모든 날짜</option>{days.map(item => <option key={item} value={item}>{dayText(item, thisYear)}</option>)}
+      </select>
+      {listError ? <p class="bad" role="alert">{listError}</p> : null}
+      {list ? <ul class="rows">{list.reports.map(row => <li key={row.id}><a class={row.id === picked ? 'on' : ''} href={`/admin/bug-reports?id=${encodeURIComponent(row.id)}`}
+        onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); open(row.id) }}><b>{row.text}</b><span class="sub">{rowNote(row)}</span></a></li>)}</ul>
+        : listError ? null : <p class="sub">불러오는 중</p>}
+      {list && !list.reports.length ? <p class="note">받은 신고가 없어요</p> : null}
+      {pager && (pager.prev || pager.next) ? <div class="pager"><span class="sub">{pager.text}</span>
+        <button class="soft" type="button" disabled={!pager.prev} onClick={() => loadList(day, list.page - 1)}>이전</button>
+        <button class="soft" type="button" disabled={!pager.next} onClick={() => loadList(day, list.page + 1)}>다음</button></div> : null}
+    </section>
+    <section class="paper detail" aria-label="신고 상세">
+      {picked ? <button class="soft back" type="button" onClick={close}>목록</button> : null}
+      {detailError ? <p class="bad" role="alert">{detailError}</p> : null}
+      {report ? <Detail key={report.id} report={report} removed={() => { close(); refresh() }} /> : null}
+      {picked && !report && !detailError ? <p class="sub">불러오는 중</p> : null}
+      {picked ? null : <p class="sub">목록에서 신고를 고르세요</p>}
+      <p class="sub" style={{ paddingTop: 10 }}>열면 관리 기록에 남고, 받은 지 90일 뒤 지워짐</p>
+    </section>
+  </div>;
+}
+
+mount('bug-reports', <ReportsPage />);

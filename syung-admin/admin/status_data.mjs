@@ -14,16 +14,17 @@ var SHARED = {
 	gyeonggiSamples: "길찾기와 같은 한도를 나눠 써요"
 };
 function callLine(call) {
-	const shared = SHARED[call.key];
-	const share = call.used == null || !call.limit ? 0 : Math.min(1, call.used / call.limit);
+	const share = call.used == null ? null : call.limit ? Math.min(1, call.used / call.limit) : 0;
 	return {
+		key: call.key,
 		label: call.label,
-		count: call.used == null ? `? / ${call.limit.toLocaleString("ko-KR")}` : `${call.used.toLocaleString("ko-KR")} / ${call.limit.toLocaleString("ko-KR")}`,
-		width: `${(share * 100).toFixed(1)}%`,
-		level: level(share),
-		sub: (call.used == null ? "장부를 읽지 못했어요" : `${Math.round(share * 100)}% 사용 · 기준일 ${call.day || "아직 호출 없음"}`) + (shared ? ` · ${shared}` : "")
+		count: `${call.used == null ? "?" : call.used.toLocaleString("ko-KR")} / ${call.limit.toLocaleString("ko-KR")}`,
+		share,
+		level: level(share ?? 0),
+		note: call.used == null ? "장부를 읽지 못했어요" : SHARED[call.key] ?? ""
 	};
 }
+var callLines = (calls) => calls.map(callLine).sort((first, second) => (second.share ?? 2) - (first.share ?? 2));
 var FAILURES = {
 	timeout: "시간 넘김",
 	network: "연결 안 됨",
@@ -58,12 +59,16 @@ function serviceState(service) {
 	};
 }
 function serviceLine(service) {
-	const failure = service.lastFailureAt ? failureText(service) : "";
+	const { state, tone } = serviceState(service);
+	const quiet = !service.configured || !service.lastSuccessAt && !service.lastFailureAt;
 	return {
 		label: service.label,
-		...serviceState(service),
-		count: `호출 ${service.calls.toLocaleString("ko-KR")} · 실패 ${service.failures.toLocaleString("ko-KR")}`,
-		sub: `마지막 성공 ${when(service.lastSuccessAt, service.day)} · 마지막 실패 ${when(service.lastFailureAt, service.day)}${failure ? `, ${failure}` : ""}`
+		state,
+		tone,
+		calls: service.calls.toLocaleString("ko-KR"),
+		failures: service.failures.toLocaleString("ko-KR"),
+		success: service.lastSuccessAt ? when(service.lastSuccessAt, service.day) : "없음",
+		failure: service.lastFailureAt ? `${when(service.lastFailureAt, service.day)} ${failureText(service)}`.trim() : quiet ? state : "없음"
 	};
 }
 function sinceNote(body) {
@@ -75,4 +80,4 @@ var cacheRow = (item) => [
 	item.entries.toLocaleString("ko-KR"),
 	item.ageSeconds == null ? "–" : `${item.ageSeconds}초`
 ];
-export { cacheRow, callLine, clock, duration, level, serviceLine, sinceNote };
+export { cacheRow, callLine, callLines, clock, duration, level, serviceLine, sinceNote };

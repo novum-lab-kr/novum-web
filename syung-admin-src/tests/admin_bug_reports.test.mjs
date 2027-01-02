@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayText, pageInfo, appText, memberText, facts, eventTime, kindName, eventText, placeText, eventRows, latestOnly, STALE } from '../src/bug_reports_data.mts';
+import { dayText, pageInfo, memberText, facts, terms, rowNote, eventTime, kindName, eventText, placeText, eventRows, latestOnly, STALE } from '../src/bug_reports_data.mts';
 
 // 관리 화면 '버그 신고'의 셈(admin/bug_reports.tsx 가 그린다) — 응답 모양은 슝 server/services/bug_reports.py
 const AT = 1_800_000_000;   // 2027-01-15 17:00 KST
 const MS = AT * 1000;
 
 test('버그 신고: 날짜 · 쪽', () => {
-  assert.equal(dayText('20270115'), '2027. 01. 15.'); assert.equal(dayText('2027'), '2027');
+  assert.equal(dayText('20270115'), '1월 15일'); assert.equal(dayText('20261231', '2027'), '2026년 12월 31일'); assert.equal(dayText('2027'), '2027');
   const body = { day: '20270115', days: ['20270115'], total: 120, page: 1, pageSize: 50, reports: [] };
   assert.deepEqual(pageInfo(body), { text: '120건 · 1 / 3쪽', prev: false, next: true });
   assert.deepEqual(pageInfo({ ...body, page: 3 }), { text: '120건 · 3 / 3쪽', prev: true, next: false });
@@ -15,18 +15,24 @@ test('버그 신고: 날짜 · 쪽', () => {
 });
 
 test('버그 신고: 앱 정보 · 회원', () => {
-  assert.equal(appText({ version: '1.4.0', build: '52', os: 'ios', osVersion: '18.1', model: 'iPhone15,2' }), '1.4.0 (52) · ios 18.1 · iPhone15,2');
-  assert.equal(appText({ version: '1.4.0' }), '1.4.0'); assert.equal(appText({ build: '52' }), '– (52)'); assert.equal(appText({}), '–');
   assert.equal(memberText(7), '7번'); assert.equal(memberText(null), '로그인 안 함');
 });
 
 test('버그 신고: 상세 칸', () => {
   const report = { id: '20270115-0a1b2c3d', at: AT, memberId: null, text: '눌러도 안 열려요', privacyVersion: '2026-12-22',
     location: false, app: { version: '1.4.0', lang: 'ko' }, log: [{ t: MS, k: 'tap', id: 'menu' }] };
-  assert.deepEqual(facts(report), [['신고 번호', '20270115-0a1b2c3d'], ['받은 때', '27. 01. 15. 17:00'], ['회원', '로그인 안 함'], ['앱', '1.4.0'],
-    ['언어', 'ko'], ['지도 모드', '–'], ['위치 같이 보냄', '아니오'], ['처리방침 판', '2026-12-22'], ['위치약관 판', '–'], ['사건', '1개']]);
-  const located = facts({ ...report, memberId: 7, location: true, locationTermsVersion: 'v3' });
-  assert.equal(located[2]?.[1], '7번'); assert.equal(located[6]?.[1], '예'); assert.equal(located[8]?.[1], 'v3');
+  assert.deepEqual(facts(report), [['앱', '1.4.0'], ['기기', '기록 없음'], ['언어와 지도', '한국어'], ['위치', '보내지 않음']]);
+  assert.deepEqual(terms(report), [['처리방침 판', '2026-12-22'], ['위치약관 판', '기록 없음']]);
+  const full = { ...report, location: true, locationTermsVersion: 'v3', app: { version: '1.4.0', build: '52', os: 'ios', osVersion: '18.1', model: 'iPhone15,2', lang: 'ko', mapMode: 'joseon' } };
+  assert.deepEqual(facts(full), [['앱', '1.4.0, 빌드 52'], ['기기', 'iPhone15,2, iOS 18.1'], ['언어와 지도', '한국어, 조선 지도'], ['위치', '같이 보냄']]);
+  assert.equal(terms(full)[1]?.[1], 'v3');
+});
+
+test('버그 신고: 목록 둘째 줄(안 봄은 seenAt 이 null 이거나 칸이 없을 때)', () => {
+  const row = { id: '20270115-0a1b2c3d', at: AT, text: '안 열려요', app: { version: '1.4.0', os: 'ios' }, events: 1, memberId: 7, location: false, privacyVersion: '' };
+  assert.equal(rowNote(row, MS), '안 봄, 오늘 17:00, iOS 1.4.0, 7번');
+  assert.equal(rowNote({ ...row, seenAt: null }, MS), '안 봄, 오늘 17:00, iOS 1.4.0, 7번');
+  assert.equal(rowNote({ ...row, seenAt: AT, memberId: null }, MS), '오늘 17:00, iOS 1.4.0');
 });
 
 test('버그 신고: 사건 글자(종류마다)', () => {
@@ -60,8 +66,8 @@ test('버그 신고: 좌표 · 사건 표(폰 시각 차례)', () => {
     { t: MS, k: 'gps', lat: 37.5, lng: 127, acc: 5 },
   ]);
   assert.deepEqual(rows, [
-    { time: '01. 15. 17:00:00', kind: '위치', text: '', place: '37.5, 127 ±5m', count: '', stack: '' },
-    { time: '01. 15. 17:00:02', kind: '오류', text: 'web · boom', place: '', count: '×3', stack: 'at a\nat b' },
+    { time: '01. 15. 17:00:00', kind: '위치', text: '', place: '37.5, 127 ±5m', count: '', stack: '', failed: false },
+    { time: '01. 15. 17:00:02', kind: '오류', text: 'web · boom', place: '', count: '×3', stack: 'at a\nat b', failed: true },
   ]);
 });
 

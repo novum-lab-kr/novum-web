@@ -1,4 +1,4 @@
-// 관리 화면 '서버 상태'의 셈(그리기는 admin/status.tsx): 응답 모양 · 켠 지 글자 · 사용량 막대 · 캐시 줄.
+// 관리 화면 '서버 상태'의 셈(그리기는 status.tsx): 응답 모양 · 켠 지 글자 · 사용량 막대 · 캐시 줄.
 // 응답은 GET /api/admin/status(server/services/admin.py status) — 이 파일이 읽는 칸.
 
 export interface ApiCall { key:string; label:string; used:number | null; limit:number; day:string | null }
@@ -27,18 +27,19 @@ export function level(share:number):string {
 // 같은 포털 한도를 나눠 쓰는 줄 — 아래 글에 덧붙인다
 const SHARED:Record<string, string> = { gyeonggiArrival: '운행 기록과 같은 한도를 나눠 써요', gyeonggiSamples: '길찾기와 같은 한도를 나눠 써요' };
 
-// 바깥 API 한 줄: 이름 · 쓴 수 / 한도 · 막대 폭과 색 · 아래 글
-export interface CallLine { label:string; count:string; width:string; level:string; sub:string }
+// 바깥 API 한 줄: 이름 · 쓴 수 / 한도 · 쓴 몫(0~1 · 장부를 못 읽으면 null) · 막대 색 · 덧붙이는 글
+export interface CallLine { key:string; label:string; count:string; share:number | null; level:string; note:string }
 export function callLine(call:ApiCall):CallLine {
-  const shared = SHARED[call.key];
-  const share = call.used == null || !call.limit ? 0 : Math.min(1, call.used / call.limit);
+  const share = call.used == null ? null : call.limit ? Math.min(1, call.used / call.limit) : 0;
   return {
-    label: call.label,
-    count: call.used == null ? `? / ${call.limit.toLocaleString('ko-KR')}` : `${call.used.toLocaleString('ko-KR')} / ${call.limit.toLocaleString('ko-KR')}`,
-    width: `${(share * 100).toFixed(1)}%`, level: level(share),
-    sub: (call.used == null ? '장부를 읽지 못했어요' : `${Math.round(share * 100)}% 사용 · 기준일 ${call.day || '아직 호출 없음'}`) + (shared ? ` · ${shared}` : ''),
+    key: call.key, label: call.label,
+    count: `${call.used == null ? '?' : call.used.toLocaleString('ko-KR')} / ${call.limit.toLocaleString('ko-KR')}`,
+    share, level: level(share ?? 0),
+    note: call.used == null ? '장부를 읽지 못했어요' : SHARED[call.key] ?? '',
   };
 }
+// 많이 쓴 차례(장부를 못 읽은 줄은 맨 위 — 먼저 봐야 한다)
+export const callLines = (calls:ApiCall[]):CallLine[] => calls.map(callLine).sort((first, second) => (second.share ?? 2) - (first.share ?? 2));
 
 // 마지막 실패의 종류(서버가 보내는 고정 코드) → 쉬운 말
 const FAILURES:Record<string, string> = {
@@ -64,14 +65,16 @@ function serviceState(service:ApiService):{ state:string; tone:string } {
   return { state: '마지막이 성공', tone: 'good' };
 }
 
-// 한도 없는 바깥 API 한 줄: 이름 · 상태 · 오늘 호출과 실패 · 아래 글
-export interface ServiceLine { label:string; state:string; tone:string; count:string; sub:string }
+// 한도 없는 바깥 API 한 줄: 이름 · 상태 · 오늘 호출 · 실패 · 마지막 성공 · 마지막 실패(없으면 상태 글)
+export interface ServiceLine { label:string; state:string; tone:string; calls:string; failures:string; success:string; failure:string }
 export function serviceLine(service:ApiService):ServiceLine {
-  const failure = service.lastFailureAt ? failureText(service) : '';
+  const { state, tone } = serviceState(service);
+  const quiet = !service.configured || (!service.lastSuccessAt && !service.lastFailureAt);
   return {
-    label: service.label, ...serviceState(service),
-    count: `호출 ${service.calls.toLocaleString('ko-KR')} · 실패 ${service.failures.toLocaleString('ko-KR')}`,
-    sub: `마지막 성공 ${when(service.lastSuccessAt, service.day)} · 마지막 실패 ${when(service.lastFailureAt, service.day)}${failure ? `, ${failure}` : ''}`,
+    label: service.label, state, tone,
+    calls: service.calls.toLocaleString('ko-KR'), failures: service.failures.toLocaleString('ko-KR'),
+    success: service.lastSuccessAt ? when(service.lastSuccessAt, service.day) : '없음',
+    failure: service.lastFailureAt ? `${when(service.lastFailureAt, service.day)} ${failureText(service)}`.trim() : quiet ? state : '없음',
   };
 }
 

@@ -1,6 +1,8 @@
-import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
-import { useEffect as A, useRef as T } from "./npm/preact/hooks/dist/hooks.mjs";
+import { Fragment as M, createRef as $ } from "./npm/preact/dist/preact.mjs";
+import { useEffect as A, useRef as T, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
+import { LoginError } from "./api.mjs";
 import { alongRows, alongTitle, batchSize, busLabel, closeCell, compareRows, dayLabel, deviceLabel, elapsed, fmt, isFakeGps, lineGraph, lineStations, mapRides, motionChunks, nearest, phoneLine, receivedLine, rideLine, rideTitle, ridingView, shotLine } from "./debug_data.mjs";
+import { mount, useShell } from "./frame.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/debug.tsx
 var store = {
@@ -21,7 +23,6 @@ var store = {
 var QUEUE = "syung-debug-queue";
 var RIDE = "syung-debug-ride";
 var view = {
-	login: false,
 	tab: "ride",
 	lines: null,
 	linesFailed: false,
@@ -43,12 +44,10 @@ var view = {
 	sendDisabled: true,
 	status: {
 		text: "",
-		cls: "status"
+		cls: "sub"
 	},
 	recent: null
 };
-var main = document.querySelector("main");
-var tabs = document.querySelector("nav.tabs");
 var filesRef = $();
 var dayRef = $();
 function set(patch) {
@@ -56,10 +55,10 @@ function set(patch) {
 		...view,
 		...patch
 	};
-	K(/* @__PURE__ */ a(Tabs, {}), tabs);
-	K(/* @__PURE__ */ a(DebugPage, {}), main);
+	redraw();
 }
-var showLogin = (on) => set({ login: on });
+var redraw = () => {};
+var showLogin = () => {};
 var field = (name) => (event) => set({ [name]: event.currentTarget.value });
 var queue = store.get(QUEUE, []);
 var sending = false;
@@ -96,13 +95,15 @@ async function flush() {
 	try {
 		const response = await fetch("/api/admin/debug/ride", {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				"Content-Type": "application/json",
+				"X-Requested-With": "syung"
+			},
 			body: JSON.stringify({ events: batch }),
 			credentials: "same-origin"
 		});
-		if (response.status === 401) showLogin(true);
+		if (response.status === 401) showLogin();
 		else if (response.ok || response.status === 400) {
-			showLogin(false);
 			queue = queue.slice(batch.length);
 			store.set(QUEUE, queue);
 		}
@@ -281,7 +282,7 @@ async function findBus() {
 		return;
 	}
 	const response = await fetch(`/api/admin/debug/bus-route?name=${encodeURIComponent(name)}`, { credentials: "same-origin" });
-	if (response.status === 401) return showLogin(true);
+	if (response.status === 401) return showLogin();
 	const { routes = [] } = await response.json();
 	set({
 		routes,
@@ -477,7 +478,7 @@ async function send() {
 	set({ sendDisabled: true });
 	const status = (text, kind = "") => set({ status: {
 		text,
-		cls: `status ${kind}`
+		cls: kind || "sub"
 	} });
 	const note = view.note.trim(), state = JSON.stringify(deviceState());
 	try {
@@ -485,12 +486,15 @@ async function send() {
 			status(`올리는 중… ${index + 1}/${picked.length}`);
 			const file = picked[index], response = await fetch(`/api/admin/debug/shot?note=${encodeURIComponent(note)}&state=${encodeURIComponent(state)}`, {
 				method: "POST",
-				headers: { "Content-Type": file.type || "application/octet-stream" },
+				headers: {
+					"Content-Type": file.type || "application/octet-stream",
+					"X-Requested-With": "syung"
+				},
 				body: file,
 				credentials: "same-origin"
 			});
 			if (response.status === 401) {
-				showLogin(true);
+				showLogin();
 				throw new Error("로그인이 필요해요");
 			}
 			if (!response.ok) throw new Error((await response.json().catch(() => null))?.error?.message || `오류 ${response.status}`);
@@ -498,7 +502,7 @@ async function send() {
 		picked = [];
 		showPicked();
 		set({ note: "" });
-		status("올렸어요. 헤르메스 창에 \"올렸어\"라고 알려 주세요.", "ok");
+		status("올렸어요. 헤르메스 창에 \"올렸어\"라고 알려 주세요.", "good");
 	} catch (error) {
 		status(`못 올렸어요: ${error.message}`, "bad");
 		set({ sendDisabled: !picked.length });
@@ -509,7 +513,7 @@ var asks = 0;
 async function loadRecent(pick = dayRef.current?.value) {
 	const ask = ++asks;
 	const response = await fetch(`/api/admin/debug/recent${pick ? `?day=${pick}` : ""}`, { credentials: "same-origin" });
-	if (response.status === 401) return showLogin(true);
+	if (response.status === 401) return showLogin();
 	const recent = await response.json();
 	if (ask === asks) set({ recent: {
 		...recent,
@@ -535,12 +539,16 @@ function Tabs() {
 		onClick: () => openTab(id),
 		children: label
 	});
-	return /* @__PURE__ */ a(M, { children: [
-		tab("ride", "탑승 기록"),
-		tab("shot", "캡처 올리기"),
-		tab("list", "올린 것"),
-		tab("along", "타고 가기")
-	] });
+	return /* @__PURE__ */ a("div", {
+		class: "seg tabs",
+		role: "tablist",
+		children: [
+			tab("ride", "탑승 기록"),
+			tab("shot", "캡처 올리기"),
+			tab("list", "올린 것"),
+			tab("along", "타고 가기")
+		]
+	});
 }
 function MotionChart({ ride }) {
 	const plotRef = T(null);
@@ -588,7 +596,7 @@ function MotionChart({ ride }) {
 			ctx.moveTo(chart.bbox.left, zero);
 			ctx.lineTo(chart.bbox.left + chart.bbox.width, zero);
 			ctx.lineWidth = dpr;
-			ctx.strokeStyle = css("--secondary");
+			ctx.strokeStyle = css("--sub");
 			ctx.stroke();
 			ctx.setLineDash([]);
 			for (const tap of ride.taps || []) line(tap.t, tap.kind);
@@ -619,7 +627,7 @@ function MotionChart({ ride }) {
 					y: { range: [-top, top] }
 				},
 				axes: [{
-					stroke: css("--secondary"),
+					stroke: css("--sub"),
 					grid: { show: false },
 					ticks: { stroke: css("--rule") },
 					values: (_, values) => values.map(hms),
@@ -665,7 +673,7 @@ function MotionChart({ ride }) {
 		class: "motion-chart",
 		children: [
 			/* @__PURE__ */ a("figcaption", {
-				class: "motion-chart__note",
+				class: "sub",
 				children: "위로 솟으면 출발, 아래로 꺼지면 브레이크예요."
 			}),
 			/* @__PURE__ */ a("div", {
@@ -715,9 +723,9 @@ function RideItem({ ride }) {
 function Recently() {
 	const recent = view.recent;
 	if (!recent) return /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("div", {
-		class: "box",
+		class: "paper",
 		children: [/* @__PURE__ */ a("div", {
-			class: "row day-row",
+			class: "hd",
 			children: [/* @__PURE__ */ a("h2", { children: "탑승 기록" }), /* @__PURE__ */ a("select", {
 				id: "ride-day",
 				"aria-label": "날짜",
@@ -729,7 +737,7 @@ function Recently() {
 			id: "rides"
 		})]
 	}), /* @__PURE__ */ a("div", {
-		class: "box",
+		class: "paper",
 		children: [/* @__PURE__ */ a("h2", { children: "최근 캡처" }), /* @__PURE__ */ a("ul", {
 			class: "list",
 			id: "shots"
@@ -737,10 +745,10 @@ function Recently() {
 	})] });
 	const { day = "", days = [], rides = [], shots = [], load, at } = recent;
 	return /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("div", {
-		class: "box",
+		class: "paper",
 		children: [
 			/* @__PURE__ */ a("div", {
-				class: "row day-row",
+				class: "hd",
 				children: [/* @__PURE__ */ a("h2", { children: "탑승 기록" }), /* @__PURE__ */ a("select", {
 					id: "ride-day",
 					"aria-label": "날짜",
@@ -754,20 +762,20 @@ function Recently() {
 				})]
 			}),
 			/* @__PURE__ */ a("p", {
-				class: "muted received",
+				class: "sub",
 				children: receivedLine(at)
 			}),
 			/* @__PURE__ */ a("ul", {
 				class: "list",
 				id: "rides",
 				children: rides.length ? rides.map((ride, index) => /* @__PURE__ */ a(RideItem, { ride }, `${load}:${index}`)) : /* @__PURE__ */ a("li", {
-					class: "muted",
+					class: "sub",
 					children: [day === days[0] ? "오늘은" : "이날은", " 기록이 없어요."]
 				})
 			})
 		]
 	}), /* @__PURE__ */ a("div", {
-		class: "box",
+		class: "paper",
 		children: [/* @__PURE__ */ a("h2", { children: "최근 캡처" }), /* @__PURE__ */ a("ul", {
 			class: "list",
 			id: "shots",
@@ -776,7 +784,7 @@ function Recently() {
 				/* @__PURE__ */ a("br", {}),
 				/* @__PURE__ */ a("small", { children: shotLine(shot) })
 			] })) : /* @__PURE__ */ a("li", {
-				class: "muted",
+				class: "sub",
 				children: "아직 없어요."
 			})
 		})]
@@ -836,7 +844,7 @@ function AlongItem({ ride }) {
 			class: "timeline",
 			children: rows.map((row) => /* @__PURE__ */ a(AlongStep, { row }))
 		}) : /* @__PURE__ */ a("p", {
-			class: "muted",
+			class: "sub",
 			children: "판정 · 정답 기록이 없어요."
 		})
 	] });
@@ -845,10 +853,10 @@ function Along() {
 	const { day = "", days = [], rides = [], load = 0 } = view.recent || {};
 	const along = mapRides(rides);
 	return /* @__PURE__ */ a("div", {
-		class: "box",
+		class: "paper",
 		children: [
 			/* @__PURE__ */ a("div", {
-				class: "row day-row",
+				class: "hd",
 				children: [/* @__PURE__ */ a("h2", { children: "타고 가기 기록" }), /* @__PURE__ */ a("select", {
 					id: "along-day",
 					"aria-label": "날짜",
@@ -861,14 +869,14 @@ function Along() {
 				})]
 			}),
 			view.recent && /* @__PURE__ */ a("p", {
-				class: "muted received",
+				class: "sub",
 				children: receivedLine(view.recent.at)
 			}),
 			/* @__PURE__ */ a("ul", {
 				class: "list",
 				id: "along-rides",
 				children: view.recent && (along.length ? along.map((ride) => /* @__PURE__ */ a(AlongItem, { ride }, `${load}:${ride.device || ""}:${ride.ride}`)) : /* @__PURE__ */ a("li", {
-					class: "muted",
+					class: "sub",
 					children: [day === days[0] ? "오늘은" : "이날은", " 타고 가기 기록이 없어요."]
 				}))
 			})
@@ -876,29 +884,27 @@ function Along() {
 	});
 }
 function DebugPage() {
+	const shell = useShell(), [, tick] = d(0);
+	redraw = () => tick((count) => count + 1);
+	showLogin = () => {
+		shell.failed(new LoginError("로그인이 필요해요"));
+	};
 	const text = view.ridingText;
 	let lineOptions = view.lines?.map((line) => /* @__PURE__ */ a("option", { children: line }));
 	if (view.linesFailed) lineOptions = [/* @__PURE__ */ a("option", { children: "역 자료를 못 받았어요" })];
 	return /* @__PURE__ */ a(M, { children: [
-		/* @__PURE__ */ a("p", {
-			class: "login",
-			id: "login",
-			hidden: !view.login,
-			children: [
-				"로그인이 풀렸어요. ",
-				/* @__PURE__ */ a("a", {
-					href: "/admin/login.html?next=%2Fadmin%2Fdebug",
-					children: "다시 로그인"
-				}),
-				"하면 쌓아 둔 기록을 이어서 보내요."
-			]
+		/* @__PURE__ */ a("div", {
+			class: "title",
+			children: [/* @__PURE__ */ a("h1", { children: "디버깅" }), /* @__PURE__ */ a(Tabs, {})]
 		}),
 		/* @__PURE__ */ a("section", {
+			class: "form",
 			id: "ride",
 			role: "tabpanel",
+			"aria-labelledby": "tab-ride",
 			hidden: view.tab !== "ride",
 			children: [/* @__PURE__ */ a("div", {
-				class: "box",
+				class: "paper",
 				id: "setup",
 				hidden: view.riding,
 				children: [
@@ -954,9 +960,8 @@ function DebugPage() {
 									value: view.station,
 									onInput: field("station")
 								}), /* @__PURE__ */ a("button", {
-									class: "btn ghost",
+									class: "soft",
 									id: "near",
-									style: "margin:0;flex:0 0 auto;width:auto;padding:0 14px",
 									onClick: nearStation,
 									children: "가까운 역"
 								})]
@@ -1020,20 +1025,19 @@ function DebugPage() {
 						]
 					}),
 					/* @__PURE__ */ a("button", {
-						class: "btn",
+						class: "go",
 						id: "start",
 						disabled: !startable(),
 						onClick: start,
 						children: "탑승 시작"
 					}),
 					/* @__PURE__ */ a("p", {
-						class: "muted",
-						style: "margin-top:10px",
+						class: "sub",
 						children: "탑승 중에는 화면을 켜 두세요(GPS가 꺼지지 않게). 지하에서 끊겨도 기기에 쌓았다가 다시 연결되면 보내요."
 					})
 				]
 			}), /* @__PURE__ */ a("div", {
-				class: "box",
+				class: "paper",
 				id: "riding",
 				hidden: !view.riding,
 				children: [
@@ -1068,7 +1072,7 @@ function DebugPage() {
 						}))
 					}),
 					/* @__PURE__ */ a("button", {
-						class: "btn huge",
+						class: "go huge",
 						id: "act",
 						onClick: act,
 						children: text?.act
@@ -1076,12 +1080,12 @@ function DebugPage() {
 					/* @__PURE__ */ a("div", {
 						class: "row",
 						children: [/* @__PURE__ */ a("button", {
-							class: "btn ghost",
+							class: "soft",
 							id: "mark",
 							onClick: mark,
 							children: "이상한 순간 표시"
 						}), /* @__PURE__ */ a("button", {
-							class: "btn ghost",
+							class: "soft",
 							id: "undo",
 							onClick: undo,
 							children: "방금 것 취소"
@@ -1120,9 +1124,8 @@ function DebugPage() {
 						children: view.log.map((line) => /* @__PURE__ */ a("li", { children: line }))
 					}),
 					/* @__PURE__ */ a("button", {
-						class: "btn ghost",
+						class: "soft",
 						id: "end",
-						style: "margin-top:16px",
 						onClick: end,
 						children: "내렸어요(끝내기)"
 					})
@@ -1130,19 +1133,21 @@ function DebugPage() {
 			})]
 		}),
 		/* @__PURE__ */ a("section", {
+			class: "form",
 			id: "shot",
 			role: "tabpanel",
+			"aria-labelledby": "tab-shot",
 			hidden: view.tab !== "shot",
 			children: /* @__PURE__ */ a("div", {
-				class: "box",
+				class: "paper",
 				children: [
 					/* @__PURE__ */ a("h2", { children: "캡처 올리기" }),
 					/* @__PURE__ */ a("p", {
-						class: "muted",
+						class: "sub",
 						children: "이상한 화면 · 동영상을 올려 주세요. 기기 정보와 지금 탑승 기록이 같이 붙어요."
 					}),
 					/* @__PURE__ */ a("button", {
-						class: "btn",
+						class: "go",
 						id: "pick",
 						onClick: () => filesRef.current.click(),
 						children: "캡처 고르기"
@@ -1179,7 +1184,7 @@ function DebugPage() {
 						onInput: field("note")
 					}),
 					/* @__PURE__ */ a("button", {
-						class: "btn",
+						class: "go",
 						id: "send",
 						disabled: view.sendDisabled,
 						onClick: send,
@@ -1195,22 +1200,23 @@ function DebugPage() {
 			})
 		}),
 		/* @__PURE__ */ a("section", {
+			class: "duo",
 			id: "list",
 			role: "tabpanel",
+			"aria-labelledby": "tab-list",
 			hidden: view.tab !== "list",
 			children: /* @__PURE__ */ a(Recently, {})
 		}),
 		/* @__PURE__ */ a("section", {
 			id: "along",
 			role: "tabpanel",
+			"aria-labelledby": "tab-along",
 			hidden: view.tab !== "along",
 			children: /* @__PURE__ */ a(Along, {})
 		})
 	] });
 }
-main.textContent = "";
-tabs.textContent = "";
-set({});
+mount("debug", /* @__PURE__ */ a(DebugPage, {}), " 쌓아 둔 기록은 로그인하면 이어서 보내요.");
 loadSubway().then(() => {
 	if (ride.id) {
 		set({ log: [] });
@@ -1220,5 +1226,4 @@ loadSubway().then(() => {
 }).catch(() => {
 	set({ linesFailed: true });
 });
-fetch("/api/admin/debug/recent", { credentials: "same-origin" }).then((response) => showLogin(response.status === 401)).catch(() => {});
 flush();

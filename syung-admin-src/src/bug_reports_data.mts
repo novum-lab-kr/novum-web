@@ -1,14 +1,17 @@
 // 관리 화면 '버그 신고'의 셈(그리기는 admin/bug_reports.tsx): 응답 모양 · 날짜 글자 · 쪽 · 앱 정보 · 상세 칸 · 사건 표 줄.
 // 응답은 슝 server/services/bug_reports.py(recent · open · delete) — 이 파일이 읽는 칸.
 // 목록 줄은 받을 때 만든 요약(글 앞 80자 · 사건 수)이고, 좌표 · 기록 본문은 상세(열 때 서버가 관리 기록에 남긴다)에만 있다.
-import { when } from './members_data.mts';
+import { mapModeName } from './debug_data.mts';
+import { dayLabel, moment } from './time.mts';
 
 // 앱이 실어 보낸 판 · 기기(칸마다 40자 · 없는 칸은 빠진다)
 export interface ReportApp { version?:string; build?:string; os?:string; osVersion?:string; model?:string; lang?:string; mapMode?:string }
 export interface ReportRow {
   id:string; at:number; text:string; app:ReportApp; events:number;   // at: 서버가 받은 때(유닉스 초)
   memberId:number | null; location:boolean; privacyVersion:string;
+  seenAt?:number | null; seenBy?:string | null;   // 처음 본 때 · 사람. 안 봤으면 null(모든 날짜) 이거나 칸이 없다(날짜별)
 }
+export interface ReportSummary { total:number; unseen:number; daily:{ day:string; count:number }[]; versions:{ version:string | null; count:number }[] }
 export interface ReportPage { day:string; days:string[]; total:number; page:number; pageSize:number; reports:ReportRow[] }
 // 사건 하나: t 는 폰 시각(ms) · k 는 종류 · n 은 1초 안에 되풀이된 수 · lat · lng · acc 는 위치를 같이 보냈을 때 타고 가기 · 위치 사건에만
 export interface ReportEvent {
@@ -27,32 +30,41 @@ const APP_STATES:Record<string, string> = { start: '켬', fg: '앞으로', bg: '
 const SCREEN_OPS:Record<string, string> = { open: '열림', close: '닫힘' };
 const NAV_OPS:Record<string, string> = { back: '뒤로', forward: '앞으로' };
 
-// 'YYYYMMDD' → 'YYYY. MM. DD.'(모양이 다르면 그대로)
-export const dayText = (day:string):string => /^\d{8}$/.test(day) ? `${day.slice(0, 4)}. ${day.slice(4, 6)}. ${day.slice(6, 8)}.` : day;
+// 'YYYYMMDD' → '1월 2일' · 올해가 아니면 해까지(모양이 다르면 그대로)
+export const dayText = (day:string, thisYear?:string):string => /^\d{8}$/.test(day) ? dayLabel(`${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`, thisYear) : day;
 
 // 쪽 글자 · 이전 · 다음을 누를 수 있나
-export function pageInfo(body:ReportPage):{ text:string; prev:boolean; next:boolean } {
+export function pageInfo(body:Pick<ReportPage, 'total' | 'page' | 'pageSize'>):{ text:string; prev:boolean; next:boolean } {
   const last = Math.max(1, Math.ceil(body.total / body.pageSize));
   return { text: `${body.total.toLocaleString('ko-KR')}건 · ${body.page} / ${last}쪽`, prev: body.page > 1, next: body.page < last };
-}
-
-// 앱 판 · 기종 한 줄: '1.4.0 (52) · iOS 18.1 · iPhone15,2' · 아무것도 없으면 –
-export function appText(app:ReportApp):string {
-  const version = app.build ? `${app.version ?? '–'} (${app.build})` : app.version;
-  const os = [app.os, app.osVersion].filter(Boolean).join(' ');
-  return [version, os, app.model].filter(Boolean).join(' · ') || '–';
 }
 
 // 회원 칸: 로그인하고 보냈으면 회원번호 · 아니면 '로그인 안 함'
 export const memberText = (memberId:number | null):string => memberId == null ? '로그인 안 함' : `${memberId}번`;
 
-// 상세 칸(이름 · 값)
-export function facts(report:ReportDetail):[string, string][] {
-  return [['신고 번호', report.id], ['받은 때', when(report.at)], ['회원', memberText(report.memberId)], ['앱', appText(report.app)],
-    ['언어', report.app.lang || '–'], ['지도 모드', report.app.mapMode || '–'], ['위치 같이 보냄', report.location ? '예' : '아니오'],
-    ['처리방침 판', report.privacyVersion], ['위치약관 판', report.locationTermsVersion || '–'], ['사건', `${report.log.length.toLocaleString('ko-KR')}개`]];
-}
+const OS_NAMES:Record<string, string> = { ios: 'iOS', android: 'Android' };
+const LANGS:Record<string, string> = { ko: '한국어', en: '영어', ja: '일본어', zh: '중국어' };
+const listed = (parts:(string | undefined)[]):string => parts.filter(Boolean).join(', ');
+const mapName = (mode:string | undefined):string => mode ? `${mapModeName(mode)} 지도` : '';
 
+// 목록 둘째 줄: '안 봄, 오늘 21:52, iOS 1.4.0, 조선 지도'
+export const rowNote = (row:ReportRow, now?:number):string => listed([row.seenAt ? '' : '안 봄', moment(row.at, now),
+  [named(OS_NAMES, row.app.os), row.app.version].filter(Boolean).join(' '), mapName(row.app.mapMode), row.memberId == null ? '' : memberText(row.memberId)]);
+
+// 상세 칸(이름 · 값) — 없는 값은 '기록 없음'. 회원 · 약관 판은 화면이 따로 그린다
+export function facts(report:ReportDetail):[string, string][] {
+  const { app } = report;
+  return [
+    ['앱', listed([app.version, app.build && `빌드 ${app.build}`])],
+    ['기기', listed([app.model, [named(OS_NAMES, app.os), app.osVersion].filter(Boolean).join(' ')])],
+    ['언어와 지도', listed([named(LANGS, app.lang), mapName(app.mapMode)])],
+    ['위치', report.location ? '같이 보냄' : '보내지 않음'],
+  ].map(([name, value]) => [name!, value || '기록 없음']);
+}
+export const terms = (report:ReportDetail):[string, string][] => [['처리방침 판', report.privacyVersion || '기록 없음'], ['위치약관 판', report.locationTermsVersion || '기록 없음']];
+
+// 앱은 네트워크 사건을 실패했을 때만 남긴다(syung app/src/diag/watch.ts)
+const FAILURES = ['error', 'net', 'stall'];
 // 폰 시각(ms) → 한국 시각 'MM. DD. HH:MM:SS'
 export const eventTime = (ms:number):string => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul',
   month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ms));
@@ -89,11 +101,11 @@ export function placeText(event:ReportEvent):string {
 }
 
 // 사건 표 줄(폰 시각 차례 — 같은 시각은 받은 차례 그대로): 시각 · 종류 · 내용 · 좌표 · 되풀이 수 · 쌓인 자리
-export interface EventRow { time:string; kind:string; text:string; place:string; count:string; stack:string }
+export interface EventRow { time:string; kind:string; text:string; place:string; count:string; stack:string; failed:boolean }
 export function eventRows(log:ReportEvent[]):EventRow[] {
   return [...log].sort((first, second) => first.t - second.t).map(event => ({
     time: eventTime(event.t), kind: kindName(event.k), text: eventText(event), place: placeText(event),
-    count: event.n ? `×${event.n}` : '', stack: event.stack ?? '',
+    count: event.n ? `×${event.n}` : '', stack: event.stack ?? '', failed: FAILURES.includes(event.k),
   }));
 }
 

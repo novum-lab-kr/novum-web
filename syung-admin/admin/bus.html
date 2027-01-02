@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>슝 버스</title>
+<link rel="icon" href="/brand/favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<script>
+  // 지도와 같은 테마 선택(localStorage subway-theme: auto | light | dark)
+  (() => { let c = 'auto'; try { c = localStorage.getItem('subway-theme') || 'auto'; } catch {}
+    document.documentElement.dataset.theme = c === 'dark' || (c === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; })();
+</script>
+<link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+<div class="app side" id="app"></div>   <!-- 틀은 frame.tsx · 화면은 bus.tsx(Preact) — 빌드가 .mjs 로 낸다 -->
+<script type="module" src="./bus.mjs"></script>
+</body>
+</html>

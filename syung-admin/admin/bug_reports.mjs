@@ -1,374 +1,402 @@
-import { Fragment as M, createRef as $, render as K } from "./npm/preact/dist/preact.mjs";
-import { when } from "./members_data.mjs";
-import { STALE, appText, dayText, eventRows, facts, latestOnly, memberText, pageInfo } from "./bug_reports_data.mjs";
+import { Fragment as M } from "./npm/preact/dist/preact.mjs";
+import { useEffect as A, useRef as T, useState as d } from "./npm/preact/hooks/dist/hooks.mjs";
+import { api, errorText } from "./api.mjs";
+import { STALE, dayText, eventRows, facts, latestOnly, memberText, pageInfo, rowNote, terms } from "./bug_reports_data.mjs";
+import { Bars, Track } from "./charts.mjs";
+import { mount, useShell } from "./frame.mjs";
+import { Say, useSend } from "./send.mjs";
+import { dayLabel, moment } from "./time.mjs";
 import { jsx as a } from "./npm/preact/jsx-runtime/dist/jsxRuntime.mjs";
 // src/bug_reports.tsx
-var day = "";
-var page = 1;
-var picked = null;
-var view = {
-	login: false,
-	day: "",
-	days: [],
-	pager: {
-		text: "",
-		prev: false,
-		next: false
-	},
-	rows: null,
-	on: null,
-	shown: false,
-	title: "신고",
-	report: null,
-	confirm: "",
-	msg: {
-		text: "",
-		ok: null
-	},
-	deleted: false
-};
-var main = document.querySelector("main");
-var detailRef = $();
-function set(patch) {
-	view = {
-		...view,
-		...patch
-	};
-	K(/* @__PURE__ */ a(BugReportsPage, {}), main);
-}
-var say = (text, ok = false) => set({ msg: {
-	text,
-	ok
-} });
-async function api(path, options = {}) {
-	const init = {
-		credentials: "same-origin",
-		...options
-	};
-	if (options.method && options.method !== "GET") init.headers = { "X-Requested-With": "syung" };
-	const response = await fetch("/api/admin" + path, init);
-	if (response.status === 401) {
-		set({ login: true });
-		throw new Error("로그인이 필요해요");
-	}
-	set({ login: false });
-	if (response.status === 204) return null;
-	const body = await response.json().catch(() => ({}));
-	if (!response.ok) throw new Error(body.error?.message || `요청 실패(${response.status})`);
-	return body;
-}
-var message = (error) => error.message;
-async function loadList() {
-	try {
-		const body = await api(`/bug-reports?day=${encodeURIComponent(day)}&page=${page}`);
-		day = body.day;
-		set({
-			day: body.day,
-			days: body.days,
-			pager: pageInfo(body),
-			rows: { reports: body.reports },
-			on: picked
-		});
-	} catch (error) {
-		set({ rows: { error: message(error) } });
-	}
-}
-var pickDay = (event) => {
-	day = event.currentTarget.value;
-	page = 1;
-	loadList();
-};
-var pickRow = (target) => {
-	const row = target.closest("tr[data-id]");
-	if (row?.dataset.id) openReport(row.dataset.id);
-};
-var opening = latestOnly();
-async function openReport(id) {
-	picked = id;
-	set({
-		on: id,
-		confirm: "",
-		msg: {
-			text: "",
-			ok: null
-		},
-		deleted: false,
-		report: null
-	});
-	try {
-		const report = await opening(id, () => api(`/bug-reports/${encodeURIComponent(id)}`));
-		if (report === STALE) return;
-		set({
-			shown: true,
-			title: `신고 ${report.id}`,
-			report
-		});
-	} catch (error) {
-		set({
-			shown: true,
-			title: message(error)
-		});
-		return;
-	}
-	detailRef.current.scrollIntoView({
-		behavior: "smooth",
-		block: "start"
-	});
-}
-async function removeReport() {
-	const id = picked;
-	if (!id || view.confirm.trim() !== id) return say("확인용 신고 번호가 맞지 않아요");
-	try {
-		await api(`/bug-reports/${encodeURIComponent(id)}`, { method: "DELETE" });
-		say("지웠어요", true);
-		set({
-			title: `신고 ${id} · 지워짐`,
-			deleted: true,
-			confirm: ""
-		});
-		picked = null;
-		loadList();
-	} catch (error) {
-		say(message(error));
-	}
-}
-function ReportList() {
-	const { rows } = view;
-	if (!rows) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 6,
-		children: "불러오는 중"
-	}) });
-	if ("error" in rows) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 6,
-		children: rows.error
-	}) });
-	if (!rows.reports.length) return /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-		colSpan: 6,
-		children: "이날 받은 신고가 없어요"
-	}) });
-	return /* @__PURE__ */ a(M, { children: rows.reports.map((report) => /* @__PURE__ */ a("tr", {
-		tabIndex: 0,
-		"data-id": report.id,
-		class: report.id === view.on ? "on" : void 0,
-		children: [
-			/* @__PURE__ */ a("td", { children: when(report.at) }),
-			/* @__PURE__ */ a("td", {
-				class: "clip",
-				children: report.text
-			}),
-			/* @__PURE__ */ a("td", { children: appText(report.app) }),
-			/* @__PURE__ */ a("td", {
-				class: "n",
-				children: report.events.toLocaleString("ko-KR")
-			}),
-			/* @__PURE__ */ a("td", { children: report.location ? "예" : "아니오" }),
-			/* @__PURE__ */ a("td", { children: memberText(report.memberId) })
-		]
-	})) });
-}
-function Message() {
-	const { text, ok } = view.msg;
-	let cls = "msg";
-	if (ok != null) cls = ok ? "msg ok" : "msg err";
+var FIRST_EVENTS = 5;
+function Counts({ summary }) {
+	const { daily, versions } = summary, most = Math.max(1, ...versions.map((item) => item.count)), today = daily.at(-1);
 	return /* @__PURE__ */ a("div", {
-		class: cls,
-		id: "delMsg",
-		role: "status",
-		children: text
-	});
-}
-function Detail() {
-	const { report } = view;
-	const rows = report ? eventRows(report.log) : [];
-	return /* @__PURE__ */ a("section", {
-		class: "box",
-		id: "detail",
-		"aria-label": "신고 상세",
-		hidden: !view.shown,
-		ref: detailRef,
-		children: [/* @__PURE__ */ a("h2", {
-			id: "dTitle",
-			children: view.title
-		}), report && /* @__PURE__ */ a(M, { children: [
-			/* @__PURE__ */ a("dl", {
-				class: "facts",
-				id: "dFacts",
-				children: facts(report).map(([label, value]) => /* @__PURE__ */ a("div", { children: [/* @__PURE__ */ a("dt", { children: label }), /* @__PURE__ */ a("dd", { children: value })] }))
-			}),
-			report.memberId != null && /* @__PURE__ */ a("p", {
-				class: "note",
-				children: /* @__PURE__ */ a("a", {
-					href: `/admin/members?id=${report.memberId}`,
-					children: [report.memberId, "번 회원 상세 보기"]
-				})
-			}),
-			/* @__PURE__ */ a("h3", { children: "사용자가 쓴 글" }),
-			/* @__PURE__ */ a("div", {
-				class: "said",
-				id: "dText",
-				children: report.text
-			}),
-			/* @__PURE__ */ a("h3", { children: "앱 사용 기록 · 폰 시각 차례" }),
-			/* @__PURE__ */ a("div", {
-				class: "tw",
-				children: /* @__PURE__ */ a("table", {
-					class: "events",
-					children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-						/* @__PURE__ */ a("th", { children: "폰 시각" }),
-						/* @__PURE__ */ a("th", { children: "종류" }),
-						/* @__PURE__ */ a("th", { children: "내용" }),
-						/* @__PURE__ */ a("th", { children: "좌표" }),
-						/* @__PURE__ */ a("th", {
-							class: "n",
-							children: "되풀이"
-						})
-					] }) }), /* @__PURE__ */ a("tbody", {
-						id: "dEvents",
-						children: rows.length ? rows.map((row) => /* @__PURE__ */ a("tr", { children: [
-							/* @__PURE__ */ a("td", { children: row.time }),
-							/* @__PURE__ */ a("td", { children: row.kind }),
-							/* @__PURE__ */ a("td", { children: [row.text, row.stack && /* @__PURE__ */ a("pre", {
-								class: "stack",
-								children: row.stack
-							})] }),
-							/* @__PURE__ */ a("td", { children: row.place }),
-							/* @__PURE__ */ a("td", {
-								class: "n",
-								children: row.count
-							})
-						] })) : /* @__PURE__ */ a("tr", { children: /* @__PURE__ */ a("td", {
-							colSpan: 5,
-							children: "기록이 없어요"
-						}) })
-					})]
-				})
-			}),
-			/* @__PURE__ */ a("h3", { children: "지우기" }),
-			/* @__PURE__ */ a("div", {
-				class: "act danger",
+		class: "half tight",
+		children: [today ? /* @__PURE__ */ a("div", { children: [
+			/* @__PURE__ */ a("p", {
+				class: "sub",
 				children: [
-					/* @__PURE__ */ a("p", { children: "이 신고(글 · 앱 사용 기록)가 서버에서 지워지고 되돌릴 수 없어요. 확인을 위해 신고 번호를 한 번 더 적어 주세요." }),
-					/* @__PURE__ */ a("div", {
-						class: "row",
-						children: [/* @__PURE__ */ a("input", {
-							id: "delConfirm",
-							placeholder: "신고 번호 다시 입력",
-							"aria-label": "확인용 신고 번호",
-							value: view.confirm,
-							onInput: (event) => set({ confirm: event.currentTarget.value }),
-							disabled: view.deleted
-						}), /* @__PURE__ */ a("button", {
-							class: "btn danger",
-							type: "button",
-							id: "delBtn",
-							disabled: view.deleted,
-							onClick: removeReport,
-							children: "지우기"
-						})]
-					}),
-					/* @__PURE__ */ a(Message, {})
+					"최근 ",
+					daily.length,
+					"일"
 				]
+			}),
+			/* @__PURE__ */ a(Bars, {
+				height: 72,
+				values: daily.map((item) => item.count),
+				titles: daily.map((item) => `${dayLabel(item.day)} ${item.count}건`),
+				label: `최근 ${daily.length}일 버그 신고, 오늘 ${today.count}건`
+			}),
+			/* @__PURE__ */ a("div", {
+				class: "axis",
+				children: [/* @__PURE__ */ a("span", { children: dayLabel(daily[0].day) }), /* @__PURE__ */ a("span", { children: [
+					"오늘 ",
+					today.count,
+					"건"
+				] })]
 			})
-		] })]
+		] }) : null, versions.length ? /* @__PURE__ */ a("div", { children: [/* @__PURE__ */ a("p", {
+			class: "sub",
+			children: "앱 버전별"
+		}), /* @__PURE__ */ a("div", {
+			class: "meters",
+			children: versions.slice(0, 3).map((item) => /* @__PURE__ */ a("div", {
+				class: "meter",
+				children: [
+					/* @__PURE__ */ a("span", { children: item.version ?? "기록 없음" }),
+					/* @__PURE__ */ a(Track, { share: item.count / most }),
+					/* @__PURE__ */ a("span", { children: [item.count.toLocaleString("ko-KR"), "건"] })
+				]
+			}, item.version))
+		})] }) : null]
 	});
 }
-function BugReportsPage() {
+var Facts = ({ rows }) => /* @__PURE__ */ a(M, { children: rows.map(([name, value]) => /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+	scope: "row",
+	class: "sub",
+	style: { width: "34%" },
+	children: name
+}), /* @__PURE__ */ a("td", {
+	class: "l",
+	style: { width: "66%" },
+	children: value
+})] }, name)) });
+var Events = ({ rows }) => /* @__PURE__ */ a("table", { children: /* @__PURE__ */ a("tbody", { children: rows.map((row, index) => /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("td", {
+	class: row.failed ? "l bad" : "l",
+	style: { width: "34%" },
+	children: row.time
+}), /* @__PURE__ */ a("td", {
+	class: row.failed ? "l bad" : "l",
+	style: { width: "66%" },
+	children: [[
+		row.kind,
+		row.text,
+		row.count
+	].filter(Boolean).join(" "), row.stack ? /* @__PURE__ */ a("pre", {
+		class: "stack",
+		children: row.stack
+	}) : null]
+})] }, index)) }) });
+function Remove({ id, removed }) {
+	const { busy, message, send } = useSend();
+	const [typed, setTyped] = d("");
+	return /* @__PURE__ */ a("details", { children: [/* @__PURE__ */ a("summary", { children: "신고 지우기" }), /* @__PURE__ */ a("form", {
+		onSubmit: (event) => {
+			event.preventDefault();
+			send(typed.trim() === id ? "" : "신고 번호가 맞지 않아요", async () => {
+				await api(`/bug-reports/${encodeURIComponent(id)}`, "DELETE");
+				removed();
+				return "지웠어요";
+			});
+		},
+		children: [
+			/* @__PURE__ */ a("p", {
+				class: "sub",
+				children: "글과 앱 사용 기록이 서버에서 지워지고 되돌릴 수 없어요"
+			}),
+			/* @__PURE__ */ a("label", {
+				class: "sub",
+				for: "again",
+				children: "지우려면 신고 번호를 다시 입력"
+			}),
+			/* @__PURE__ */ a("input", {
+				id: "again",
+				autocomplete: "off",
+				value: typed,
+				onInput: (event) => setTyped(event.currentTarget.value)
+			}),
+			/* @__PURE__ */ a(Say, { message }),
+			/* @__PURE__ */ a("div", {
+				class: "acts",
+				children: /* @__PURE__ */ a("button", {
+					class: "soft bad",
+					type: "submit",
+					disabled: busy,
+					children: "신고 지우기"
+				})
+			})
+		]
+	})] });
+}
+function Detail({ report, removed }) {
+	const [all, setAll] = d(false);
+	const rows = eventRows(report.log), failed = rows.filter((row) => row.failed), latest = rows.toReversed();
+	const places = rows.filter((row) => row.place), shown = all ? latest : latest.slice(0, FIRST_EVENTS);
 	return /* @__PURE__ */ a(M, { children: [
-		/* @__PURE__ */ a("p", {
-			class: "login",
-			id: "login",
-			hidden: !view.login,
-			children: ["로그인이 풀렸어요. ", /* @__PURE__ */ a("a", {
-				href: "/admin/login.html?next=/admin/bug-reports",
-				children: "다시 로그인"
+		/* @__PURE__ */ a("div", {
+			class: "hd",
+			children: [/* @__PURE__ */ a("h2", { children: ["신고 ", report.id] }), /* @__PURE__ */ a("span", {
+				class: "sub",
+				children: moment(report.at)
 			})]
 		}),
-		/* @__PURE__ */ a("section", {
-			class: "box",
-			"aria-label": "신고 목록",
+		/* @__PURE__ */ a("p", {
+			class: "said",
+			children: report.text
+		}),
+		/* @__PURE__ */ a("table", { children: /* @__PURE__ */ a("tbody", { children: [/* @__PURE__ */ a(Facts, { rows: facts(report) }), /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+			scope: "row",
+			class: "sub",
+			children: "회원"
+		}), /* @__PURE__ */ a("td", {
+			class: "l",
+			children: report.memberId == null ? memberText(null) : /* @__PURE__ */ a("a", {
+				href: `/admin/members?id=${report.memberId}`,
+				children: [memberText(report.memberId), " 회원 상세 보기"]
+			})
+		})] })] }) }),
+		failed.length ? /* @__PURE__ */ a(M, { children: [/* @__PURE__ */ a("h3", {
+			style: { paddingTop: 14 },
 			children: [
-				/* @__PURE__ */ a("h2", { children: "버그 신고" }),
+				"신고 전 실패 ",
+				failed.length.toLocaleString("ko-KR"),
+				"건"
+			]
+		}), /* @__PURE__ */ a(Events, { rows: failed.slice(-FIRST_EVENTS).reverse() })] }) : null,
+		/* @__PURE__ */ a("details", { children: [
+			/* @__PURE__ */ a("summary", { children: [
+				"앱 사용 기록 ",
+				rows.length.toLocaleString("ko-KR"),
+				"건"
+			] }),
+			rows.length ? /* @__PURE__ */ a(Events, { rows: shown }) : /* @__PURE__ */ a("p", {
+				class: "sub",
+				children: "기록이 없어요"
+			}),
+			shown.length < rows.length ? /* @__PURE__ */ a("div", {
+				class: "acts",
+				children: /* @__PURE__ */ a("button", {
+					class: "soft",
+					type: "button",
+					onClick: () => setAll(true),
+					children: [(rows.length - shown.length).toLocaleString("ko-KR"), "건 더 보기"]
+				})
+			}) : null
+		] }),
+		/* @__PURE__ */ a("details", { children: [/* @__PURE__ */ a("summary", { children: "좌표와 약관 판" }), /* @__PURE__ */ a("table", { children: /* @__PURE__ */ a("tbody", { children: [
+			/* @__PURE__ */ a(Facts, { rows: terms(report) }),
+			places.map((row, index) => /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+				scope: "row",
+				class: "sub",
+				children: row.time
+			}), /* @__PURE__ */ a("td", {
+				class: "l",
+				children: row.place
+			})] }, index)),
+			places.length ? null : /* @__PURE__ */ a("tr", { children: [/* @__PURE__ */ a("th", {
+				scope: "row",
+				class: "sub",
+				children: "좌표"
+			}), /* @__PURE__ */ a("td", {
+				class: "l",
+				children: "기록 없음"
+			})] })
+		] }) })] }),
+		/* @__PURE__ */ a(Remove, {
+			id: report.id,
+			removed
+		})
+	] });
+}
+function ReportsPage() {
+	const shell = useShell();
+	const [summary, setSummary] = d(null), [days, setDays] = d([]);
+	const [day, setDay] = d(""), [list, setList] = d(null), [listError, setListError] = d(null);
+	const [picked, setPicked] = d(null), [report, setReport] = d(null), [detailError, setDetailError] = d(null);
+	const opening = T(latestOnly()).current, listing = T(latestOnly()).current;
+	const loadSummary = () => {
+		api("/bug-reports/summary").then((body) => {
+			setSummary(body);
+			shell.count("reports", body.unseen);
+		}, shell.failed);
+		api("/bug-reports?page=1").then((body) => setDays(body.days), shell.failed);
+	};
+	async function loadList(wanted, page) {
+		try {
+			const path = wanted ? `/bug-reports?day=${encodeURIComponent(wanted)}&page=${page}` : `/bug-reports/recent?page=${page}`;
+			const body = await listing(path, () => api(path));
+			if (body !== STALE) {
+				setList(body);
+				setListError(null);
+			}
+		} catch (error) {
+			if (!shell.failed(error)) setListError(errorText(error));
+		}
+	}
+	async function markSeen(id) {
+		try {
+			const seen = await api(`/bug-reports/${encodeURIComponent(id)}/seen`, "POST");
+			setList((prev) => prev && {
+				...prev,
+				reports: prev.reports.map((row) => row.id === id ? {
+					...row,
+					...seen
+				} : row)
+			});
+			loadSummary();
+		} catch (error) {
+			if (!shell.failed(error)) setDetailError(`봤음으로 표시하지 못했어요. ${errorText(error)}`);
+		}
+	}
+	async function open(id) {
+		setPicked(id);
+		setReport(null);
+		setDetailError(null);
+		try {
+			const body = await opening(id, () => api(`/bug-reports/${encodeURIComponent(id)}`));
+			if (body === STALE) return;
+			setReport(body);
+			markSeen(id);
+		} catch (error) {
+			if (!shell.failed(error)) setDetailError(errorText(error));
+		}
+	}
+	const close = () => {
+		setPicked(null);
+		setReport(null);
+		setDetailError(null);
+	};
+	const refresh = () => {
+		loadSummary();
+		loadList(day, list?.page ?? 1);
+	};
+	A(() => {
+		loadSummary();
+		loadList("", 1);
+		const asked = new URLSearchParams(location.search).get("id");
+		if (asked) open(asked);
+	}, []);
+	A(() => {
+		document.querySelector("#app").dataset.open = picked ? "yes" : "no";
+		if (picked && innerWidth <= 760) scrollTo(0, 0);
+	}, [picked]);
+	const pager = list && pageInfo(list), thisYear = days[0]?.slice(0, 4);
+	return /* @__PURE__ */ a("div", {
+		class: "member",
+		children: [/* @__PURE__ */ a("section", {
+			class: "paper list",
+			children: [
 				/* @__PURE__ */ a("div", {
-					class: "search",
-					children: [/* @__PURE__ */ a("select", {
-						id: "day",
-						"aria-label": "받은 날",
-						value: view.day,
-						onChange: pickDay,
-						children: view.days.map((item) => /* @__PURE__ */ a("option", {
-							value: item,
-							children: dayText(item)
-						}))
-					}), /* @__PURE__ */ a("button", {
-						class: "btn quiet",
+					class: "hd",
+					children: [/* @__PURE__ */ a("h1", { children: "버그 신고" }), /* @__PURE__ */ a("button", {
+						class: "soft",
 						type: "button",
-						id: "reload",
-						onClick: loadList,
+						onClick: refresh,
 						children: "다시 보기"
 					})]
 				}),
-				/* @__PURE__ */ a("div", {
-					class: "tw",
-					children: /* @__PURE__ */ a("table", { children: [/* @__PURE__ */ a("thead", { children: /* @__PURE__ */ a("tr", { children: [
-						/* @__PURE__ */ a("th", { children: "받은 때" }),
-						/* @__PURE__ */ a("th", { children: "글(앞부분)" }),
-						/* @__PURE__ */ a("th", { children: "앱" }),
-						/* @__PURE__ */ a("th", {
-							class: "n",
-							children: "사건"
-						}),
-						/* @__PURE__ */ a("th", { children: "위치" }),
-						/* @__PURE__ */ a("th", { children: "회원" })
-					] }) }), /* @__PURE__ */ a("tbody", {
-						class: "pick",
-						id: "list",
-						onClick: (event) => pickRow(event.target),
-						onKeyDown: (event) => {
-							if (event.key === "Enter") pickRow(event.target);
-						},
-						children: /* @__PURE__ */ a(ReportList, {})
-					})] })
+				summary ? /* @__PURE__ */ a(Counts, { summary }) : null,
+				/* @__PURE__ */ a("label", {
+					class: "sub",
+					for: "day",
+					children: "날짜"
 				}),
-				/* @__PURE__ */ a("div", {
+				/* @__PURE__ */ a("select", {
+					id: "day",
+					value: day,
+					onChange: (event) => {
+						const wanted = event.currentTarget.value;
+						setDay(wanted);
+						loadList(wanted, 1);
+					},
+					children: [/* @__PURE__ */ a("option", {
+						value: "",
+						children: "모든 날짜"
+					}), days.map((item) => /* @__PURE__ */ a("option", {
+						value: item,
+						children: dayText(item, thisYear)
+					}, item))]
+				}),
+				listError ? /* @__PURE__ */ a("p", {
+					class: "bad",
+					role: "alert",
+					children: listError
+				}) : null,
+				list ? /* @__PURE__ */ a("ul", {
+					class: "rows",
+					children: list.reports.map((row) => /* @__PURE__ */ a("li", { children: /* @__PURE__ */ a("a", {
+						class: row.id === picked ? "on" : "",
+						href: `/admin/bug-reports?id=${encodeURIComponent(row.id)}`,
+						onClick: (event) => {
+							if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+							event.preventDefault();
+							open(row.id);
+						},
+						children: [/* @__PURE__ */ a("b", { children: row.text }), /* @__PURE__ */ a("span", {
+							class: "sub",
+							children: rowNote(row)
+						})]
+					}) }, row.id))
+				}) : listError ? null : /* @__PURE__ */ a("p", {
+					class: "sub",
+					children: "불러오는 중"
+				}),
+				list && !list.reports.length ? /* @__PURE__ */ a("p", {
+					class: "note",
+					children: "받은 신고가 없어요"
+				}) : null,
+				pager && (pager.prev || pager.next) ? /* @__PURE__ */ a("div", {
 					class: "pager",
 					children: [
 						/* @__PURE__ */ a("span", {
-							id: "pageText",
-							children: view.pager.text
+							class: "sub",
+							children: pager.text
 						}),
 						/* @__PURE__ */ a("button", {
-							class: "btn quiet",
+							class: "soft",
 							type: "button",
-							id: "prev",
-							disabled: !view.pager.prev,
-							onClick: () => {
-								page -= 1;
-								loadList();
-							},
+							disabled: !pager.prev,
+							onClick: () => loadList(day, list.page - 1),
 							children: "이전"
 						}),
 						/* @__PURE__ */ a("button", {
-							class: "btn quiet",
+							class: "soft",
 							type: "button",
-							id: "next",
-							disabled: !view.pager.next,
-							onClick: () => {
-								page += 1;
-								loadList();
-							},
+							disabled: !pager.next,
+							onClick: () => loadList(day, list.page + 1),
 							children: "다음"
 						})
 					]
+				}) : null
+			]
+		}), /* @__PURE__ */ a("section", {
+			class: "paper detail",
+			"aria-label": "신고 상세",
+			children: [
+				picked ? /* @__PURE__ */ a("button", {
+					class: "soft back",
+					type: "button",
+					onClick: close,
+					children: "목록"
+				}) : null,
+				detailError ? /* @__PURE__ */ a("p", {
+					class: "bad",
+					role: "alert",
+					children: detailError
+				}) : null,
+				report ? /* @__PURE__ */ a(Detail, {
+					report,
+					removed: () => {
+						close();
+						refresh();
+					}
+				}, report.id) : null,
+				picked && !report && !detailError ? /* @__PURE__ */ a("p", {
+					class: "sub",
+					children: "불러오는 중"
+				}) : null,
+				picked ? null : /* @__PURE__ */ a("p", {
+					class: "sub",
+					children: "목록에서 신고를 고르세요"
 				}),
 				/* @__PURE__ */ a("p", {
-					class: "note",
-					children: "신고를 열면 좌표 · 회원번호가 보여서 볼 때마다 관리 기록에 남아요. 신고는 받은 날부터 90일 뒤 지워져요."
+					class: "sub",
+					style: { paddingTop: 10 },
+					children: "열면 관리 기록에 남고, 받은 지 90일 뒤 지워짐"
 				})
 			]
-		}),
-		/* @__PURE__ */ a(Detail, {})
-	] });
+		})]
+	});
 }
-main.textContent = "";
-set({});
-loadList();
+mount("bug-reports", /* @__PURE__ */ a(ReportsPage, {}));

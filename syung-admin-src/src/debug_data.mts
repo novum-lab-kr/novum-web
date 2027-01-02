@@ -178,12 +178,13 @@ const MAP_MODE_LABELS:Record<string, string> = {
   basic: '기본', simcity: '심시티', joseon: '조선', coaster: '롤러코스터', terran: '테란', zerg: '저그', protoss: '프로토스',
   retro: '레트로', greece: '그리스', netherlands: '네덜란드', paris: '파리', egypt: '이집트',
 };
+export const mapModeName = (id:string):string => Object.hasOwn(MAP_MODE_LABELS, id) ? MAP_MODE_LABELS[id]! : id;
 const percent = (level:number):number => Math.round(level * 100);
 export function phoneLine(ride:RideSummary):string {
   const { battery, thermal, lowPower, mapModes } = ride;
   const change = battery ? percent(battery.end) - percent(battery.start) : 0;
   return [
-    mapModes?.length && `지도 모드 ${mapModes.map(id => MAP_MODE_LABELS[id] || id).join(', ')}`,
+    mapModes?.length && `지도 모드 ${mapModes.map(mapModeName).join(', ')}`,
     battery && `배터리 ${percent(battery.start)}% → ${percent(battery.end)}% (${change > 0 ? '+' : ''}${change}%)`,
     thermal && `발열 최고 ${THERMAL_LABELS[thermal] || thermal}`,
     lowPower !== undefined && `절전 ${lowPower ? '켜짐' : '꺼짐'}`,

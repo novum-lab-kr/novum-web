@@ -1,3 +1,4 @@
+import { moment } from "./time.mjs";
 // src/members_data.mts
 var PROVIDERS = {
 	kakao: "카카오",
@@ -14,7 +15,10 @@ var ACTIONS = {
 	developer_on: "개발자 지정",
 	developer_off: "개발자 해제",
 	bug_report_view: "버그 신고 보기",
-	bug_report_delete: "버그 신고 지우기"
+	bug_report_delete: "버그 신고 지우기",
+	admin_add: "관리자 추가",
+	admin_remove: "관리자 지움",
+	admin_password: "비밀번호 바꿈"
 };
 var CHARACTERS = {
 	sprout: "새싹 볼빵 후디",
@@ -61,52 +65,19 @@ function avatarText(avatar) {
 	if (avatar?.type === "character") return `캐릭터 · ${avatar.id && CHARACTERS[avatar.id] || avatar.id}`;
 	return "기본 캐릭터";
 }
-var when = (seconds, withTime = true) => seconds == null ? "–" : new Intl.DateTimeFormat("ko-KR", {
-	timeZone: "Asia/Seoul",
-	year: "2-digit",
-	month: "2-digit",
-	day: "2-digit",
-	...withTime ? {
-		hour: "2-digit",
-		minute: "2-digit",
-		hour12: false
-	} : {}
-}).format(/* @__PURE__ */ new Date(seconds * 1e3));
 var dayText = (days) => days.map((day) => DAYS[day]).join(" ") || "–";
-function chartBars(daily) {
-	const width = 600, most = Math.max(1, ...daily.map((day) => day.count));
-	const step = width / daily.length;
-	return daily.map((day, index) => {
-		const tall = 136 * day.count / most, x = index * step + 2, y = 158 - tall, last = index === daily.length - 1;
-		return {
-			x: x.toFixed(1),
-			y: y.toFixed(1),
-			width: (step - 4).toFixed(1),
-			height: Math.max(day.count ? 2 : 0, tall).toFixed(1),
-			title: `${day.day} ${day.count}명`,
-			value: day.count ? {
-				x: (x + (step - 4) / 2).toFixed(1),
-				y: (y - 5).toFixed(1),
-				text: day.count
-			} : null,
-			label: (daily.length - 1 - index) % 7 === 0 ? {
-				x: (last ? x + step - 4 : x + (step - 4) / 2).toFixed(1),
-				y: 175,
-				anchor: last ? "end" : "middle",
-				text: day.day.slice(5).replace("-", ".")
-			} : null
-		};
-	});
-}
-function kindLines(items, name, empty) {
-	return items.length ? items.map((item) => ({
-		name: name(item),
-		count: item.count
-	})) : [{
-		name: empty,
-		count: 0
-	}];
-}
+var COLORS = [
+	"#ffd400",
+	"var(--ink)",
+	"#00a5de",
+	"#ef7c1c",
+	"#7c8a3f"
+];
+var shares = (items, name) => items.map((item, index) => ({
+	name: name(item),
+	count: item.count,
+	color: COLORS[index % COLORS.length]
+}));
 function pageInfo(body, page) {
 	const last = Math.max(1, Math.ceil(body.total / body.pageSize));
 	return {
@@ -144,40 +115,37 @@ function developerAct(member) {
 }
 function facts(member) {
 	return [
-		["회원번호", member.id],
-		["닉네임", member.name],
-		["가입", when(member.createdAt)],
-		["로그인 방법", member.identities.map((item) => provider(item.provider)).join(" · ") || "–"],
-		["최근 로그인", when(member.lastLogin)],
-		["로그인 중인 기기", `${member.sessions}대`],
-		["승차권", `${member.tickets}장`],
-		["프로필", avatarText(member.avatar)],
+		["로그인", `${member.identities.map((item) => provider(item.provider)).join(", ") || "–"}, 기기 ${member.sessions}대`],
+		["가입", moment(member.createdAt) || "–"],
+		["최근 로그인", moment(member.lastLogin) || "기록 없음"],
 		["위치 동의", consentText(member.locationConsent)],
 		["개발자", developerText(member)]
 	];
 }
-var ticketRow = (ticket) => [
-	ticket.name,
-	ticket.depart,
+function lastText(seconds, now) {
+	const text = moment(seconds, now);
+	return text.startsWith("오늘") ? text : text.replace(/ [0-9:]+$/, "") || "없음";
+}
+var ticketLine = (ticket, now) => [
+	`${ticket.name} ${ticket.depart}`,
 	dayText(ticket.days),
-	ticket.hasRoute ? "있음" : "없음",
-	when(ticket.createdAt, false)
-];
+	ticket.hasRoute ? "고른 경로 있음" : "고른 경로 없음",
+	`${moment(ticket.createdAt, now).replace(/ [0-9:]+$/, "")} 만듦`
+].join(", ");
 var placeRow = (place) => [
 	place.name,
 	`${place.from.name} (${place.from.lat}, ${place.from.lng})`,
 	`${place.to.name} (${place.to.lat}, ${place.to.lng})`
 ];
-var consentRow = (item) => [
-	when(item.at),
-	CONSENT_ACTIONS[item.action] || item.action,
-	item.termsVersion || "–",
+var consentLine = (item, now) => [
+	`${moment(item.at, now)} ${CONSENT_ACTIONS[item.action] || item.action}`,
+	item.termsVersion ? `약관 ${item.termsVersion}` : "약관 판 기록 없음",
 	CONSENT_SOURCES[item.source] || item.source,
-	when(item.recordedAt)
-];
-var logLine = (item) => [
-	`${when(item.at)} · `,
-	actionName(item.action),
-	item.reason ? ` · ${item.reason}` : ""
-];
-export { actionName, avatarText, chartBars, consentRow, consentText, dayText, developerAct, developerText, facts, kindLines, logLine, pageInfo, placeRow, provider, ticketRow, when, withdrawName };
+	`서버가 ${moment(item.recordedAt, now)} 받음`
+].join(", ");
+var logLine = (item, now) => [
+	`${moment(item.at, now)} ${actionName(item.action)}`,
+	item.reason,
+	item.actor
+].filter(Boolean).join(", ");
+export { actionName, avatarText, consentLine, consentText, dayText, developerAct, developerText, facts, lastText, logLine, pageInfo, placeRow, provider, shares, ticketLine, withdrawName };
